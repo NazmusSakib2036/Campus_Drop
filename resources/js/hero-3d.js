@@ -834,7 +834,7 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
         ));
 
         // Razor-sharp 1:1 conformal Campus Drop chest crest (clears curved chest cleanly)
-        g.add(buildCurvedCrestMesh(0.56, 0.56, 0.18, 0.440, 0.085));
+        g.add(buildCurvedCrestMesh(0.56, 0.56, 0.18, 0.460, 0.055));
 
         g.position.y = -0.02;
         return g;
