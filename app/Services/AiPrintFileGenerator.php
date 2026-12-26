@@ -169,45 +169,83 @@ class AiPrintFileGenerator
             $stream[] = "{$cx} " . $fy($cy - 10) . " m {$cx} " . $fy($cy + 10) . " l S";
         }
 
-        // 1. FRONT BODICE PANEL (x=40..360, y=95..530)
+        // 1 & 2. FRONT / BACK PANELS (Product-specific geometry & dimensions)
+        $frontTitle = match ($garmentRaw) {
+            'cap' => '01. FRONT CROWN PANEL  [7.2" x 4.6"  |  BLEED: 0.25"]',
+            'bag' => '01. FRONT BAG PANEL  [14" x 16"  |  BLEED: 0.25"]',
+            default => '01. FRONT BODICE PANEL  [21" x 29"  |  BLEED: 0.25"]',
+        };
+        $backTitle = match ($garmentRaw) {
+            'cap' => '02. REAR ARCH & SNAPBACK PANEL  [7.2" x 4.2"  |  BLEED: 0.25"]',
+            'bag' => '02. BACK BAG PANEL  [14" x 16"  |  BLEED: 0.25"]',
+            default => '02. BACK BODICE PANEL  [21" x 29"  |  BLEED: 0.25"]',
+        };
+
         self::appendPdfPanel(
             $stream, $hPt, 40, 95, 320, 435,
             $c1, $c2, $acc, $col,
             $pattern, $collarStyle, 'front', $garmentRaw, $gradientAngle
         );
-        $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(86)} Td (01. FRONT BODICE PANEL  [21\" x 29\"  |  BLEED: 0.25\"]) Tj ET";
+        $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(86)} Td ({$frontTitle}) Tj ET";
 
-        // 2. BACK BODICE PANEL (x=395..715, y=95..530)
         self::appendPdfPanel(
             $stream, $hPt, 395, 95, 320, 435,
             $c1, $c2, $acc, $col,
             $pattern, $collarStyle, 'back', $garmentRaw, $gradientAngle
         );
-        $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 395 {$fy(86)} Td (02. BACK BODICE PANEL  [21\" x 29\"  |  BLEED: 0.25\"]) Tj ET";
+        $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 395 {$fy(86)} Td ({$backTitle}) Tj ET";
 
-        // 3. LEFT SLEEVE BELL PANEL (x=40..360, y=575..765)
-        self::appendPdfSleeve($stream, $hPt, 40, 575, 320, 190, $c1, $c2, $cuff, $acc, $pattern, $gradientAngle, (bool) ($spec['sleeve_stripe'] ?? true), $sleeveText);
-        $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(566)} Td (03. LEFT SLEEVE PANEL  [14.5\" x 9.5\"]) Tj ET";
+        // 3, 4 & 5. PRODUCT-SPECIFIC SECONDARY PANELS (NO sleeves or collar on Cap / Bag!)
+        if ($garmentRaw === 'cap') {
+            self::appendPdfCapBrim($stream, $hPt, 40, 575, 320, 190, $c1, $c2, $col, $acc, $pattern, $gradientAngle);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(566)} Td (03. CURVED BRIM / VISOR PANEL  [7.5\" x 2.8\"]) Tj ET";
 
-        // 4. RIGHT SLEEVE BELL PANEL (x=395..715, y=575..765)
-        self::appendPdfSleeve($stream, $hPt, 395, 575, 320, 190, $c1, $c2, $cuff, $acc, $pattern, $gradientAngle, (bool) ($spec['sleeve_stripe'] ?? true), $sleeveText);
-        $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 395 {$fy(566)} Td (04. RIGHT SLEEVE PANEL  [14.5\" x 9.5\"]) Tj ET";
+            self::appendPdfCapSweatband($stream, $hPt, 395, 575, 320, 190, $col, $cuff, $acc);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 395 {$fy(566)} Td (04. SWEATBAND, STRAP & TOP BUTTON  [23\" x 1.5\"]) Tj ET";
 
-        // 5. COLLAR RIBBING STRIP
-        $stream[] = "/GSfull gs {$col['pdf']} k";
-        $stream[] = "40 {$fy(826)} 675 30 re f";
-        $stream[] = "{$acc['pdf']} k";
-        $stream[] = "40 {$fy(802)} 675 4 re f";
-        $stream[] = '0 0 0 1 K 0.7 w [5 3] 0 d';
-        $stream[] = "40 {$fy(826)} 675 30 re S [] 0 d";
-        $stream[] = "BT /F2 9 Tf 0 0 0 0 k 52 {$fy(816)} Td (05. COLLAR NECKBAND STRIP  [STYLE: {$collarLabel}  |  {$col['formatted']}]) Tj ET";
+            $stream[] = "/GSfull gs 0.04 0.02 0.00 0.04 k";
+            $stream[] = "40 {$fy(826)} 675 30 re f";
+            $stream[] = '0.2 0.2 0.2 0.45 K 0.7 w [5 3] 0 d';
+            $stream[] = "40 {$fy(826)} 675 30 re S [] 0 d";
+            $stream[] = "BT /F2 8.5 Tf 0 0 0 0.75 k 52 {$fy(816)} Td (NOTE: 6-PANEL SNAPBACK CAP — NO SLEEVE OR COLLAR PANELS REQUIRED) Tj ET";
+        } elseif ($garmentRaw === 'bag') {
+            self::appendPdfBagHandles($stream, $hPt, 40, 575, 320, 190, $col, $acc);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(566)} Td (03. CARRY STRAP / HANDLE PAIR  [2 x 26\" x 1.25\"]) Tj ET";
+
+            self::appendPdfBagGusset($stream, $hPt, 395, 575, 320, 190, $c1, $c2, $cuff, $acc, $gradientAngle);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 395 {$fy(566)} Td (04. BOTTOM GUSSET & BASE PANEL  [14\" x 4\"]) Tj ET";
+
+            $stream[] = "/GSfull gs 0.04 0.02 0.00 0.04 k";
+            $stream[] = "40 {$fy(826)} 675 30 re f";
+            $stream[] = '0.2 0.2 0.2 0.45 K 0.7 w [5 3] 0 d';
+            $stream[] = "40 {$fy(826)} 675 30 re S [] 0 d";
+            $stream[] = "BT /F2 8.5 Tf 0 0 0 0.75 k 52 {$fy(816)} Td (NOTE: HEAVYWEIGHT TOTE BAG — NO SLEEVE OR COLLAR PANELS REQUIRED) Tj ET";
+        } else {
+            // 3. LEFT SLEEVE BELL PANEL (x=40..360, y=575..765)
+            self::appendPdfSleeve($stream, $hPt, 40, 575, 320, 190, $c1, $c2, $cuff, $acc, $pattern, $gradientAngle, (bool) ($spec['sleeve_stripe'] ?? true), $sleeveText);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(566)} Td (03. LEFT SLEEVE PANEL  [14.5\" x 9.5\"]) Tj ET";
+
+            // 4. RIGHT SLEEVE BELL PANEL (x=395..715, y=575..765)
+            self::appendPdfSleeve($stream, $hPt, 395, 575, 320, 190, $c1, $c2, $cuff, $acc, $pattern, $gradientAngle, (bool) ($spec['sleeve_stripe'] ?? true), $sleeveText);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 395 {$fy(566)} Td (04. RIGHT SLEEVE PANEL  [14.5\" x 9.5\"]) Tj ET";
+
+            // 5. COLLAR RIBBING STRIP
+            $stream[] = "/GSfull gs {$col['pdf']} k";
+            $stream[] = "40 {$fy(826)} 675 30 re f";
+            $stream[] = "{$acc['pdf']} k";
+            $stream[] = "40 {$fy(802)} 675 4 re f";
+            $stream[] = '0 0 0 1 K 0.7 w [5 3] 0 d';
+            $stream[] = "40 {$fy(826)} 675 30 re S [] 0 d";
+            $stream[] = "BT /F2 9 Tf 0 0 0 0 k 52 {$fy(816)} Td (05. COLLAR NECKBAND STRIP  [STYLE: {$collarLabel}  |  {$col['formatted']}]) Tj ET";
+        }
 
         // 6. RIGHT TOP: DARK ASSEMBLED COMPOSITE MOCKUP CARD
         $stream[] = '/GSfull gs 0.78 0.62 0.25 0.85 k';
         $stream[] = "745 {$fy(530)} 405 435 re f";
         $stream[] = '0.2 0.2 0.2 0.4 K 1 w';
         $stream[] = "745 {$fy(530)} 405 435 re S";
-        $stream[] = "BT /F2 10 Tf 0 0 0 0.9 k 745 {$fy(86)} Td (06. ASSEMBLED FRONT & BACK MOCKUPS + CMYK ARTWORK) Tj ET";
+        $mockHeading = $hasSleeves ? '06. ASSEMBLED FRONT & BACK MOCKUPS + CMYK ARTWORK' : '05. ASSEMBLED FRONT & BACK MOCKUPS + CMYK ARTWORK';
+        $stream[] = "BT /F2 10 Tf 0 0 0 0.9 k 745 {$fy(86)} Td ({$mockHeading}) Tj ET";
 
         self::appendPdfAssembledMockup($stream, $hPt, 758, 122, 180, 225, $c1, $c2, $acc, $col, $cuff, $pattern, $collarStyle, 'front', $garmentRaw, $gradientAngle);
         self::appendPdfAssembledMockup($stream, $hPt, 958, 122, 180, 225, $c1, $c2, $acc, $col, $cuff, $pattern, $collarStyle, 'back', $garmentRaw, $gradientAngle);
@@ -221,13 +259,29 @@ class AiPrintFileGenerator
         $stream[] = "745 {$fy(826)} 405 251 re S";
         $stream[] = "BT /F2 10 Tf 0 0 0 0.9 k 760 {$fy(588)} Td (PRINT SHOP CMYK COLOR SEPARATION SPEC) Tj ET";
 
-        $swatches = [
-            ['Body Primary', $c1],
-            ['Body Gradient End', $c2],
-            ['Pattern & Trim Accent', $acc],
-            ['Collar Neckband', $col],
-            ['Sleeve Cuff', $cuff],
-        ];
+        $swatches = match ($garmentRaw) {
+            'cap' => [
+                ['Crown Primary', $c1],
+                ['Crown Gradient End', $c2],
+                ['Pattern & Brim Accent', $acc],
+                ['Brim / Visor Trim', $col],
+                ['Sweatband / Button', $cuff],
+            ],
+            'bag' => [
+                ['Bag Body Primary', $c1],
+                ['Body Gradient End', $c2],
+                ['Pattern & Print Accent', $acc],
+                ['Handle Strap', $col],
+                ['Base Gusset Trim', $cuff],
+            ],
+            default => [
+                ['Body Primary', $c1],
+                ['Body Gradient End', $c2],
+                ['Pattern & Trim Accent', $acc],
+                ['Collar Neckband', $col],
+                ['Sleeve Cuff', $cuff],
+            ],
+        };
         $sy = 612;
         foreach ($swatches as [$label, $cmyk]) {
             $stream[] = "{$cmyk['pdf']} k";
@@ -246,6 +300,7 @@ class AiPrintFileGenerator
         $extraObjs = [];
         $objIdx = 6;
 
+        // Place Front & Back Artwork cleanly inside product geometry
         $frontImgData = self::resolveImageBytes($spec['preview_front'] ?? null);
         if ($frontImgData) {
             $parsed = self::buildPdfImageObjects($frontImgData, $objIdx);
@@ -255,7 +310,13 @@ class AiPrintFileGenerator
                     $extraObjs[$id] = $body;
                 }
                 $xObjects['ImFront'] = $parsed['imageId'];
-                $stream[] = "/GSfull gs q 220 0 0 290 90 {$fy(482)} cm /ImFront Do Q";
+                if ($garmentRaw === 'cap') {
+                    $stream[] = "/GSfull gs q 168 0 0 132 116 {$fy(395)} cm /ImFront Do Q";
+                } elseif ($garmentRaw === 'bag') {
+                    $stream[] = "/GSfull gs q 220 0 0 265 90 {$fy(445)} cm /ImFront Do Q";
+                } else {
+                    $stream[] = "/GSfull gs q 220 0 0 290 90 {$fy(482)} cm /ImFront Do Q";
+                }
                 [$ax, $ay, $aw, $ah] = self::assembledArtworkRect($garmentRaw, 758, 122, 180, 225);
                 $stream[] = "/GSfull gs q {$aw} 0 0 {$ah} {$ax} {$fy($ay + $ah)} cm /ImFront Do Q";
             }
@@ -270,45 +331,45 @@ class AiPrintFileGenerator
                     $extraObjs[$id] = $body;
                 }
                 $xObjects['ImBack'] = $parsed['imageId'];
-                $stream[] = "/GSfull gs q 220 0 0 290 445 {$fy(482)} cm /ImBack Do Q";
+                if ($garmentRaw === 'cap') {
+                    $stream[] = "/GSfull gs q 154 0 0 105 478 {$fy(350)} cm /ImBack Do Q";
+                } elseif ($garmentRaw === 'bag') {
+                    $stream[] = "/GSfull gs q 220 0 0 265 445 {$fy(445)} cm /ImBack Do Q";
+                } else {
+                    $stream[] = "/GSfull gs q 220 0 0 290 445 {$fy(482)} cm /ImBack Do Q";
+                }
                 [$ax, $ay, $aw, $ah] = self::assembledArtworkRect($garmentRaw, 958, 122, 180, 225);
                 $stream[] = "/GSfull gs q {$aw} 0 0 {$ah} {$ax} {$fy($ay + $ah)} cm /ImBack Do Q";
             }
         }
 
-        $leftSleeveImgData = self::resolveImageBytes($spec['preview_left_sleeve'] ?? null);
-        if ($leftSleeveImgData) {
-            $parsed = self::buildPdfImageObjects($leftSleeveImgData, $objIdx);
-            if ($parsed) {
-                $objIdx = $parsed['nextId'];
-                foreach ($parsed['objects'] as $id => $body) {
-                    $extraObjs[$id] = $body;
-                }
-                $xObjects['ImLSleeve'] = $parsed['imageId'];
-                // Panel 03 bell sleeve center
-                $stream[] = "/GSfull gs q 160 0 0 92 120 {$fy(732)} cm /ImLSleeve Do Q";
-                if ($hasSleeves) {
-                    // Assembled Front Left Sleeve (angled +22deg) & Assembled Back Right Sleeve (-22deg)
+        if ($hasSleeves) {
+            $leftSleeveImgData = self::resolveImageBytes($spec['preview_left_sleeve'] ?? null);
+            if ($leftSleeveImgData) {
+                $parsed = self::buildPdfImageObjects($leftSleeveImgData, $objIdx);
+                if ($parsed) {
+                    $objIdx = $parsed['nextId'];
+                    foreach ($parsed['objects'] as $id => $body) {
+                        $extraObjs[$id] = $body;
+                    }
+                    $xObjects['ImLSleeve'] = $parsed['imageId'];
+                    $stream[] = "/GSfull gs q 160 0 0 92 120 {$fy(732)} cm /ImLSleeve Do Q";
                     $syOff = $garmentRaw === 'hoodie' ? 84 : 58;
                     self::appendRotatedXObject($stream, 'ImLSleeve', 758 + 26, $fy(122 + $syOff), 26, 15, 22);
                     self::appendRotatedXObject($stream, 'ImLSleeve', 958 + 154, $fy(122 + $syOff), 26, 15, -22);
                 }
             }
-        }
 
-        $rightSleeveImgData = self::resolveImageBytes($spec['preview_right_sleeve'] ?? null);
-        if ($rightSleeveImgData) {
-            $parsed = self::buildPdfImageObjects($rightSleeveImgData, $objIdx);
-            if ($parsed) {
-                $objIdx = $parsed['nextId'];
-                foreach ($parsed['objects'] as $id => $body) {
-                    $extraObjs[$id] = $body;
-                }
-                $xObjects['ImRSleeve'] = $parsed['imageId'];
-                // Panel 04 bell sleeve center
-                $stream[] = "/GSfull gs q 160 0 0 92 475 {$fy(732)} cm /ImRSleeve Do Q";
-                if ($hasSleeves) {
-                    // Assembled Front Right Sleeve (-22deg) & Assembled Back Left Sleeve (+22deg)
+            $rightSleeveImgData = self::resolveImageBytes($spec['preview_right_sleeve'] ?? null);
+            if ($rightSleeveImgData) {
+                $parsed = self::buildPdfImageObjects($rightSleeveImgData, $objIdx);
+                if ($parsed) {
+                    $objIdx = $parsed['nextId'];
+                    foreach ($parsed['objects'] as $id => $body) {
+                        $extraObjs[$id] = $body;
+                    }
+                    $xObjects['ImRSleeve'] = $parsed['imageId'];
+                    $stream[] = "/GSfull gs q 160 0 0 92 475 {$fy(732)} cm /ImRSleeve Do Q";
                     $syOff = $garmentRaw === 'hoodie' ? 84 : 58;
                     self::appendRotatedXObject($stream, 'ImRSleeve', 758 + 154, $fy(122 + $syOff), 26, 15, -22);
                     self::appendRotatedXObject($stream, 'ImRSleeve', 958 + 26, $fy(122 + $syOff), 26, 15, 22);
@@ -422,10 +483,104 @@ class AiPrintFileGenerator
 
         $patMarkup = self::buildPatternSvgMarkup($pattern, $acc);
 
-        $collarCut = $collarStyle === 'crew'
-            ? 'M95,0 C115,38 185,38 205,0 L285,22 L285,360 L15,360 L15,22 Z'
-            : 'M95,0 L150,52 L205,0 L285,22 L285,360 L15,360 L15,22 Z';
-        $backCut = 'M95,0 C118,22 182,22 205,0 L285,22 L285,360 L15,360 L15,22 Z';
+        $frontCut = match ($garmentRaw) {
+            'cap' => 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 Z',
+            'bag' => 'M35,38 L265,38 L256,338 L44,338 Z',
+            default => ($collarStyle === 'crew'
+                ? 'M95,0 C115,38 185,38 205,0 L285,22 L285,360 L15,360 L15,22 Z'
+                : 'M95,0 L150,52 L205,0 L285,22 L285,360 L15,360 L15,22 Z'),
+        };
+        $backCut = match ($garmentRaw) {
+            'cap' => 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 L205,275 A55,55 0 0 0 95,275 Z',
+            'bag' => 'M35,38 L265,38 L256,338 L44,338 Z',
+            default => 'M95,0 C118,22 182,22 205,0 L285,22 L285,360 L15,360 L15,22 Z',
+        };
+        $collarCut = $frontCut;
+
+        $svgFrontLabel = match ($garmentRaw) {
+            'cap' => '01. FRONT CROWN PANEL (7.2&quot; x 4.6&quot;)',
+            'bag' => '01. FRONT BAG PANEL (14&quot; x 16&quot;)',
+            default => '01. FRONT PANEL (CUT PIECE • 21&quot; x 29&quot;)',
+        };
+        $svgBackLabel = match ($garmentRaw) {
+            'cap' => '02. REAR ARCH &amp; SNAPBACK (7.2&quot; x 4.2&quot;)',
+            'bag' => '02. BACK BAG PANEL (14&quot; x 16&quot;)',
+            default => '02. BACK PANEL (CUT PIECE • 21&quot; x 29&quot;)',
+        };
+
+        $svgLowerPanels = match ($garmentRaw) {
+            'cap' => <<<SUB
+  <g transform="translate(36, 510)">
+    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. CURVED BRIM / VISOR PANEL (7.5" x 2.8")</text>
+    <path d="M18,125 C55,22 225,22 262,125 Q140,86 18,125 Z" fill="{$col}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
+    <path d="M46,108 C80,44 200,44 234,108" fill="none" stroke="{$acc}" stroke-width="2" opacity="0.65" />
+    <path d="M68,100 C95,60 185,60 212,100" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="4 3" opacity="0.4" />
+  </g>
+  <g transform="translate(376, 510)">
+    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">04. SWEATBAND &amp; TOP BUTTON (23" x 1.5")</text>
+    <rect x="16" y="42" width="248" height="34" rx="4" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <rect x="16" y="68" width="248" height="4" fill="{$acc}" />
+    <circle cx="140" cy="116" r="18" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 2" />
+    <text x="140" y="148" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">TOP CROWN BUTTON SPEC</text>
+  </g>
+  <g transform="translate(36, 700)">
+    <rect x="0" y="0" width="640" height="42" rx="8" fill="#111827" stroke="#334155" stroke-width="1" stroke-dasharray="5 3" />
+    <text x="320" y="26" fill="#94A3B8" font-size="11" font-weight="700" text-anchor="middle">6-PANEL SNAPBACK CAP — NO SLEEVE OR COLLAR PANELS REQUIRED</text>
+  </g>
+SUB,
+            'bag' => <<<SUB
+  <g transform="translate(36, 510)">
+    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. CARRY STRAP / HANDLE PAIR (2 x 26" x 1.25")</text>
+    <rect x="14" y="34" width="252" height="28" rx="4" fill="{$col}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <rect x="14" y="88" width="252" height="28" rx="4" fill="{$col}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <rect x="26" y="34" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
+    <rect x="230" y="34" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
+    <rect x="26" y="88" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
+    <rect x="230" y="88" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
+  </g>
+  <g transform="translate(376, 510)">
+    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">04. BOTTOM GUSSET &amp; BASE PANEL (14" x 4")</text>
+    <rect x="16" y="42" width="248" height="72" rx="6" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <line x1="16" y1="78" x2="264" y2="78" stroke="#FFFFFF" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.55" />
+    <text x="140" y="138" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">FOLD &amp; REINFORCED BOX CORNER LINE</text>
+  </g>
+  <g transform="translate(36, 700)">
+    <rect x="0" y="0" width="640" height="42" rx="8" fill="#111827" stroke="#334155" stroke-width="1" stroke-dasharray="5 3" />
+    <text x="320" y="26" fill="#94A3B8" font-size="11" font-weight="700" text-anchor="middle">HEAVYWEIGHT TOTE BAG — NO SLEEVE OR COLLAR PANELS REQUIRED</text>
+  </g>
+SUB,
+            default => <<<SUB
+  <g transform="translate(36, 510)">
+    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. LEFT SLEEVE (14.5" x 9.5")</text>
+    <g clip-path="url(#clipSleeve)">
+      <rect x="0" y="0" width="280" height="160" fill="{$gradFillAttr}" />
+      {$patMarkup}
+      <rect x="20" y="132" width="240" height="22" fill="{$cuff}" />
+    </g>
+    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
+    {$leftSleeveHref}
+    <text x="140" y="96" fill="#FFFFFF" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
+  </g>
+
+  <g transform="translate(376, 510)">
+    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">04. RIGHT SLEEVE (14.5" x 9.5")</text>
+    <g clip-path="url(#clipSleeve)">
+      <rect x="0" y="0" width="280" height="160" fill="{$gradFillAttr}" />
+      {$patMarkup}
+      <rect x="20" y="132" width="240" height="22" fill="{$cuff}" />
+    </g>
+    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
+    {$rightSleeveHref}
+    <text x="140" y="96" fill="#FFFFFF" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
+  </g>
+
+  <g transform="translate(36, 700)">
+    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">05. COLLAR / NECKBAND TRIM (20" x 1.5")</text>
+    <rect x="0" y="0" width="640" height="42" rx="4" fill="{$col}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <rect x="0" y="28" width="640" height="6" fill="{$acc}" />
+  </g>
+SUB,
+        };
 
         $mockupBodyClip = match ($garmentRaw) {
             'hoodie' => 'M55,44 C75,62 145,62 165,44 L206,72 L190,152 L166,144 L166,244 L54,244 L54,144 L30,152 L14,72 Z',
@@ -474,7 +629,7 @@ class AiPrintFileGenerator
   <text x="28" y="49" fill="#94A3B8" font-size="11" font-weight="700">SIZE: {$size}  •  FABRIC: {$fabric}  •  {$cmyk1['formatted']} / {$cmyk2['formatted']}  •  ACCENT: {$cmykAcc['formatted']}</text>
 
   <g transform="translate(36, 92)">
-    <text x="0" y="-10" fill="#A78BFA" font-size="11" font-weight="800">01. FRONT PANEL (CUT PIECE • 21" x 29")</text>
+    <text x="0" y="-10" fill="#A78BFA" font-size="11" font-weight="800">{$svgFrontLabel}</text>
     <g clip-path="url(#clipFrontPanel)">
       <rect x="0" y="0" width="300" height="365" fill="{$gradFillAttr}" />
       {$patMarkup}
@@ -484,7 +639,7 @@ class AiPrintFileGenerator
   </g>
 
   <g transform="translate(376, 92)">
-    <text x="0" y="-10" fill="#34D399" font-size="11" font-weight="800">02. BACK PANEL (CUT PIECE • 21" x 29")</text>
+    <text x="0" y="-10" fill="#34D399" font-size="11" font-weight="800">{$svgBackLabel}</text>
     <g clip-path="url(#clipBackPanel)">
       <rect x="0" y="0" width="300" height="365" fill="{$gradFillAttr}" />
       {$patMarkup}
@@ -493,35 +648,7 @@ class AiPrintFileGenerator
     {$backHref}
   </g>
 
-  <g transform="translate(36, 510)">
-    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. LEFT SLEEVE (14.5" x 9.5")</text>
-    <g clip-path="url(#clipSleeve)">
-      <rect x="0" y="0" width="280" height="160" fill="{$gradFillAttr}" />
-      {$patMarkup}
-      <rect x="20" y="132" width="240" height="22" fill="{$cuff}" />
-    </g>
-    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
-    {$leftSleeveHref}
-    <text x="140" y="96" fill="#FFFFFF" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
-  </g>
-
-  <g transform="translate(376, 510)">
-    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">04. RIGHT SLEEVE (14.5" x 9.5")</text>
-    <g clip-path="url(#clipSleeve)">
-      <rect x="0" y="0" width="280" height="160" fill="{$gradFillAttr}" />
-      {$patMarkup}
-      <rect x="20" y="132" width="240" height="22" fill="{$cuff}" />
-    </g>
-    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
-    {$rightSleeveHref}
-    <text x="140" y="96" fill="#FFFFFF" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
-  </g>
-
-  <g transform="translate(36, 700)">
-    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">05. COLLAR / NECKBAND TRIM (20" x 1.5")</text>
-    <rect x="0" y="0" width="640" height="42" rx="4" fill="{$col}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
-    <rect x="0" y="28" width="640" height="6" fill="{$acc}" />
-  </g>
+  {$svgLowerPanels}
 
   <g transform="translate(740, 82)">
     <rect x="0" y="0" width="504" height="660" rx="18" fill="#111827" stroke="#334155" stroke-width="1.5" />
@@ -842,7 +969,7 @@ SVG;
         $mx = $x + $w / 2;
         $neckDepth = ($side === 'front' && $collarStyle === 'vneck') ? 54 : 24;
 
-        $buildOutline = function () use ($x, $y, $w, $h, $mx, $neckDepth, $fy, $garmentType): string {
+        $buildOutline = function () use ($x, $y, $w, $h, $mx, $neckDepth, $fy, $garmentType, $side): string {
             if ($garmentType === 'bag') {
                 return implode(' ', [
                     ($x + 18) . " {$fy($y + 18)} m",
@@ -852,9 +979,18 @@ SVG;
                 ]);
             }
             if ($garmentType === 'cap') {
+                if ($side === 'back') {
+                    // Rear Arch & Snapback Strap Cutout
+                    return implode(' ', [
+                        ($x + 30) . " {$fy($y + $h - 70)} m",
+                        ($x + 42) . " {$fy($y + 62)} " . ($x + $w - 42) . " {$fy($y + 62)} " . ($x + $w - 30) . " {$fy($y + $h - 70)} c",
+                        ($x + $w - 95) . " {$fy($y + $h - 70)} l",
+                        ($x + $w - 102) . " {$fy($y + $h - 120)} " . ($x + 102) . " {$fy($y + $h - 120)} " . ($x + 95) . " {$fy($y + $h - 70)} c h",
+                    ]);
+                }
                 return implode(' ', [
-                    ($x + 30) . " {$fy($y + $h - 24)} m",
-                    ($x + 42) . " {$fy($y + 60)} " . ($x + $w - 42) . " {$fy($y + 60)} " . ($x + $w - 30) . " {$fy($y + $h - 24)} c h",
+                    ($x + 30) . " {$fy($y + $h - 70)} m",
+                    ($x + 42) . " {$fy($y + 62)} " . ($x + $w - 42) . " {$fy($y + 62)} " . ($x + $w - 30) . " {$fy($y + $h - 70)} c h",
                 ]);
             }
             return implode(' ', [
@@ -924,6 +1060,133 @@ SVG;
         if ($sleeveText !== '') {
             $stream[] = 'BT /F2 11 Tf 0 0 0 0 k ' . ($x + 136) . ' ' . $fy($y + 112) . " Td ({$sleeveText}) Tj ET";
         }
+    }
+
+    private static function appendPdfCapBrim(
+        array &$stream,
+        int $pageH,
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        array $c1,
+        array $c2,
+        array $col,
+        array $acc,
+        string $pattern,
+        string $gradientAngle
+    ): void {
+        $fy = fn (float $val) => round($pageH - $val, 2);
+        $brimPath = implode(' ', [
+            ($x + 22) . " {$fy($y + 148)} m",
+            ($x + 70) . " {$fy($y + 26)} " . ($x + $w - 70) . " {$fy($y + 26)} " . ($x + $w - 22) . " {$fy($y + 148)} c",
+            ($x + $w / 2) . " {$fy($y + 106)} " . ($x + 22) . " {$fy($y + 148)} v h",
+        ]);
+        $stream[] = 'q';
+        $stream[] = $brimPath . ' W n';
+        self::appendPdfSmoothGradient($stream, $pageH, $x, $y + 20, $w, $h - 32, $col, $c1, $gradientAngle);
+        $stream[] = "/GSfull gs {$acc['pdf']} K 1.8 w";
+        $stream[] = ($x + 56) . " {$fy($y + 132)} m " . ($x + 92) . " {$fy($y + 52)} " . ($x + $w - 92) . " {$fy($y + 52)} " . ($x + $w - 56) . " {$fy($y + 132)} c S";
+        $stream[] = ($x + 84) . " {$fy($y + 124)} m " . ($x + 110) . " {$fy($y + 74)} " . ($x + $w - 110) . " {$fy($y + 74)} " . ($x + $w - 84) . " {$fy($y + 124)} c S";
+        $stream[] = 'Q';
+        $stream[] = '/GSfull gs 0 0 0 0.85 K 1 w [5 3] 0 d';
+        $stream[] = $brimPath . ' S [] 0 d';
+        $stream[] = 'BT /F1 8 Tf 0 0 0 0.65 k ' . ($x + 98) . " {$fy($y + 168)} Td (CONCENTRIC BRIM STITCHING LINES) Tj ET";
+    }
+
+    private static function appendPdfCapSweatband(
+        array &$stream,
+        int $pageH,
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        array $col,
+        array $cuff,
+        array $acc
+    ): void {
+        $fy = fn (float $val) => round($pageH - $val, 2);
+        // Sweatband circumference strip
+        $stream[] = "/GSfull gs {$cuff['pdf']} k";
+        $stream[] = ($x + 16) . " {$fy($y + 76)} " . ($w - 32) . " 38 re f";
+        $stream[] = "{$acc['pdf']} k";
+        $stream[] = ($x + 16) . " {$fy($y + 76)} " . ($w - 32) . " 6 re f";
+        $stream[] = '0 0 0 0.8 K 0.9 w [5 3] 0 d';
+        $stream[] = ($x + 16) . " {$fy($y + 76)} " . ($w - 32) . " 38 re S [] 0 d";
+        $stream[] = 'BT /F2 8 Tf 0 0 0 0.85 k ' . ($x + 28) . " {$fy($y + 52)} Td (INNER SWEATBAND TAPE  [23\" CIRCUMFERENCE]) Tj ET";
+
+        // Snapback strap & Top crown button swatch
+        $stream[] = "/GSfull gs {$col['pdf']} k";
+        $stream[] = ($x + 28) . " {$fy($y + 148)} 165 24 re f";
+        $stream[] = '0 0 0 0.8 K 0.8 w [4 2] 0 d';
+        $stream[] = ($x + 28) . " {$fy($y + 148)} 165 24 re S [] 0 d";
+        $stream[] = 'BT /F1 7.5 Tf 0 0 0 0.75 k ' . ($x + 36) . " {$fy($y + 162)} Td (SNAPBACK ADJUSTER STRAP) Tj ET";
+
+        $cx = $x + 250;
+        $cy = $fy($y + 136);
+        $r = 22;
+        $k = 0.5522847 * $r;
+        $stream[] = "/GSfull gs {$cuff['pdf']} k";
+        $stream[] = sprintf(
+            '%.2f %.2f m %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c f',
+            $cx + $r, $cy, $cx + $r, $cy + $k, $cx + $k, $cy + $r, $cx, $cy + $r,
+            $cx - $k, $cy + $r, $cx - $r, $cy + $k, $cx - $r, $cy,
+            $cx - $r, $cy - $k, $cx - $k, $cy - $r, $cx, $cy - $r,
+            $cx + $k, $cy - $r, $cx + $r, $cy - $k, $cx + $r, $cy
+        );
+        $stream[] = 'BT /F1 7.5 Tf 0 0 0 0.75 k ' . ($x + 220) . " {$fy($y + 172)} Td (TOP BUTTON) Tj ET";
+    }
+
+    private static function appendPdfBagHandles(
+        array &$stream,
+        int $pageH,
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        array $col,
+        array $acc
+    ): void {
+        $fy = fn (float $val) => round($pageH - $val, 2);
+        foreach ([$y + 42, $y + 108] as $sy) {
+            $stream[] = "/GSfull gs {$col['pdf']} k";
+            $stream[] = ($x + 18) . " {$fy($sy + 32)} " . ($w - 36) . " 32 re f";
+            $stream[] = '0 0 0 0.8 K 0.9 w [5 3] 0 d';
+            $stream[] = ($x + 18) . " {$fy($sy + 32)} " . ($w - 36) . " 32 re S [] 0 d";
+            // X-box reinforcement stitch markers at both strap ends
+            $stream[] = "{$acc['pdf']} K 1.2 w";
+            foreach ([$x + 28, $x + $w - 52] as $bx) {
+                $stream[] = "{$bx} {$fy($sy + 30)} 24 28 re S";
+                $stream[] = "{$bx} {$fy($sy + 2)} m " . ($bx + 24) . " {$fy($sy + 30)} l S";
+                $stream[] = ($bx + 24) . " {$fy($sy + 2)} m {$bx} {$fy($sy + 30)} l S";
+            }
+        }
+        $stream[] = 'BT /F1 7.5 Tf 0 0 0 0.7 k ' . ($x + 68) . " {$fy($y + 165)} Td (FLAT WEBBING STRAPS + X-BOX STITCHING) Tj ET";
+    }
+
+    private static function appendPdfBagGusset(
+        array &$stream,
+        int $pageH,
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        array $c1,
+        array $c2,
+        array $cuff,
+        array $acc,
+        string $gradientAngle
+    ): void {
+        $fy = fn (float $val) => round($pageH - $val, 2);
+        $stream[] = 'q';
+        $stream[] = ($x + 20) . " {$fy($y + 128)} " . ($w - 40) . " 84 re W n";
+        self::appendPdfSmoothGradient($stream, $pageH, $x + 20, $y + 44, $w - 40, 84, $cuff, $c1, $gradientAngle);
+        $stream[] = 'Q';
+        $stream[] = '0 0 0 0.85 K 1 w [5 3] 0 d';
+        $stream[] = ($x + 20) . " {$fy($y + 128)} " . ($w - 40) . " 84 re S [] 0 d";
+        $stream[] = "{$acc['pdf']} K 1.2 w [6 4] 0 d";
+        $stream[] = ($x + 20) . " {$fy($y + 86)} m " . ($x + $w - 20) . " {$fy($y + 86)} l S [] 0 d";
+        $stream[] = 'BT /F1 7.5 Tf 0 0 0 0.7 k ' . ($x + 64) . " {$fy($y + 150)} Td (BOTTOM GUSSET FOLD & BOX-CORNER LINE) Tj ET";
     }
 
     private static function appendPdfAssembledMockup(

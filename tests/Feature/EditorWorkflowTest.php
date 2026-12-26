@@ -520,4 +520,99 @@ class EditorWorkflowTest extends TestCase
         }
         $this->assertGreaterThanOrEqual(15, substr_count($themesJs, 'data:image/svg+xml;utf8,'));
     }
+
+    public function test_cap_and_bag_have_product_specific_panels_without_sleeves_or_collar(): void
+    {
+        $user = User::where('role', 'customer')->first();
+        $this->assertNotNull($user);
+
+        // 1. Editor page hides L/R Sleeve and Collar for non-sleeve garments and shows Cap/Bag panels
+        $editorRes = $this->actingAs($user)->get('/editor');
+        $editorRes->assertStatus(200);
+        $editorRes->assertSee('x-show="hasSleeves"', false);
+        $editorRes->assertSee('Curved Brim / Visor', false);
+        $editorRes->assertSee('Sweatband &amp; Top Button', false);
+        $editorRes->assertSee('Carry Strap Pair', false);
+        $editorRes->assertSee('Bottom Gusset Panel', false);
+
+        $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+        // 2. Snapback Cap .AI export + Admin SVG preview have cap panels only (no sleeves/collar)
+        $capRes = $this->actingAs($user)->post('/editor/export-ai', [
+            'title' => 'Campus Snapback Cap',
+            'garment_type' => 'cap',
+            'garment_size' => 'OS',
+            'color_mode' => 'gradient',
+            'product_color' => '#0F172A',
+            'product_color_secondary' => '#1D4ED8',
+            'jersey_accent_color' => '#06B6D4',
+            'collar_color' => '#0B132B',
+            'cuff_color' => '#06B6D4',
+            'preview_front' => $tinyPng,
+            'preview_back' => $tinyPng,
+            'preview_left_sleeve' => $tinyPng,
+            'preview_right_sleeve' => $tinyPng,
+        ]);
+        $capRes->assertStatus(200);
+        $capAi = $capRes->getContent();
+        $this->assertStringContainsString('FRONT CROWN PANEL', $capAi);
+        $this->assertStringContainsString('REAR ARCH & SNAPBACK PANEL', $capAi);
+        $this->assertStringContainsString('CURVED BRIM / VISOR PANEL', $capAi);
+        $this->assertStringContainsString('SWEATBAND, STRAP & TOP BUTTON', $capAi);
+        $this->assertStringNotContainsString('LEFT SLEEVE PANEL', $capAi);
+        $this->assertStringNotContainsString('RIGHT SLEEVE PANEL', $capAi);
+        $this->assertStringNotContainsString('COLLAR NECKBAND STRIP', $capAi);
+        $this->assertStringNotContainsString('/ImLSleeve Do', $capAi);
+        $this->assertStringNotContainsString('/ImRSleeve Do', $capAi);
+
+        $capSvg = \App\Services\AiPrintFileGenerator::buildAllSectionsSvg([
+            'title' => 'Campus Snapback Cap',
+            'garment_type' => 'cap',
+            'preview_front' => $tinyPng,
+            'preview_back' => $tinyPng,
+        ]);
+        $this->assertStringContainsString('FRONT CROWN PANEL', $capSvg);
+        $this->assertStringContainsString('CURVED BRIM / VISOR PANEL', $capSvg);
+        $this->assertStringNotContainsString('LEFT SLEEVE', $capSvg);
+        $this->assertStringNotContainsString('COLLAR / NECKBAND TRIM', $capSvg);
+
+        // 3. Tote Bag .AI export + Admin SVG preview have bag panels only (no sleeves/collar)
+        $bagRes = $this->actingAs($user)->post('/editor/export-ai', [
+            'title' => 'Campus Tote Bag',
+            'garment_type' => 'bag',
+            'garment_size' => 'OS',
+            'color_mode' => 'gradient',
+            'product_color' => '#0F172A',
+            'product_color_secondary' => '#1D4ED8',
+            'jersey_accent_color' => '#06B6D4',
+            'collar_color' => '#0B132B',
+            'cuff_color' => '#06B6D4',
+            'preview_front' => $tinyPng,
+            'preview_back' => $tinyPng,
+            'preview_left_sleeve' => $tinyPng,
+            'preview_right_sleeve' => $tinyPng,
+        ]);
+        $bagRes->assertStatus(200);
+        $bagAi = $bagRes->getContent();
+        $this->assertStringContainsString('FRONT BAG PANEL', $bagAi);
+        $this->assertStringContainsString('BACK BAG PANEL', $bagAi);
+        $this->assertStringContainsString('CARRY STRAP / HANDLE PAIR', $bagAi);
+        $this->assertStringContainsString('BOTTOM GUSSET & BASE PANEL', $bagAi);
+        $this->assertStringNotContainsString('LEFT SLEEVE PANEL', $bagAi);
+        $this->assertStringNotContainsString('RIGHT SLEEVE PANEL', $bagAi);
+        $this->assertStringNotContainsString('COLLAR NECKBAND STRIP', $bagAi);
+        $this->assertStringNotContainsString('/ImLSleeve Do', $bagAi);
+        $this->assertStringNotContainsString('/ImRSleeve Do', $bagAi);
+
+        $bagSvg = \App\Services\AiPrintFileGenerator::buildAllSectionsSvg([
+            'title' => 'Campus Tote Bag',
+            'garment_type' => 'bag',
+            'preview_front' => $tinyPng,
+            'preview_back' => $tinyPng,
+        ]);
+        $this->assertStringContainsString('FRONT BAG PANEL', $bagSvg);
+        $this->assertStringContainsString('CARRY STRAP / HANDLE PAIR', $bagSvg);
+        $this->assertStringNotContainsString('LEFT SLEEVE', $bagSvg);
+        $this->assertStringNotContainsString('COLLAR / NECKBAND TRIM', $bagSvg);
+    }
 }

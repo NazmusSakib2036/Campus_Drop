@@ -257,6 +257,7 @@
                     Back
                 </button>
                 <button type="button" 
+                        x-show="hasSleeves"
                         @click="switchView('left_sleeve')" 
                         :class="activeView === 'left_sleeve' ? 'bg-gradient-to-r from-cyan-600 to-teal-500 text-white font-black shadow-md shadow-cyan-500/30' : 'text-cyan-700 dark:text-cyan-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-2 py-1 rounded-xl text-xs font-bold transition-all"
@@ -264,6 +265,7 @@
                     L Sleeve
                 </button>
                 <button type="button" 
+                        x-show="hasSleeves"
                         @click="switchView('right_sleeve')" 
                         :class="activeView === 'right_sleeve' ? 'bg-gradient-to-r from-cyan-600 to-teal-500 text-white font-black shadow-md shadow-cyan-500/30' : 'text-cyan-700 dark:text-cyan-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-2 py-1 rounded-xl text-xs font-bold transition-all"
@@ -274,7 +276,7 @@
                         @click="switchView('all_sections')" 
                         :class="activeView === 'all_sections' ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-black shadow-md shadow-amber-500/30' : 'text-amber-600 dark:text-amber-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-2 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1"
-                        title="View Front, Back, Left/Right Sleeves, Collar & Assembled Mockups together">
+                        title="View all cut-and-sew production panels & assembled mockups">
                     <span>⊞</span>
                     <span>All Sections</span>
                 </button>
@@ -417,31 +419,31 @@
                         </select>
                     </div>
 
-                    <!-- Collar & Sleeve Trim Controls (Pro Cut-and-Sew) -->
+                    <!-- Product-Specific Trim Controls (Apparel Collar/Sleeve vs Cap Visor vs Bag Straps) -->
                     <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Collar, Sleeve &amp; Cuff Trim</span>
-                            <label class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400" x-text="hasSleeves ? 'Collar, Sleeve & Cuff Trim' : (garmentType === 'cap' ? 'Brim / Visor & Sweatband Spec' : 'Handle Strap & Gusset Spec')"></span>
+                            <label x-show="hasSleeves" class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
                                 <input type="checkbox" x-model="sleeveStripe" class="rounded accent-violet-600">
                                 <span>Sleeve Trim</span>
                             </label>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <select x-model="collarStyle" class="px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] font-bold text-slate-900 dark:text-white">
+                        <div class="grid gap-1.5" :class="hasSleeves ? 'grid-cols-3' : 'grid-cols-2'">
+                            <select x-show="hasSleeves" x-model="collarStyle" class="px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] font-bold text-slate-900 dark:text-white">
                                 <option value="vneck">V-Neck</option>
                                 <option value="crew">Crew Neck</option>
                                 <option value="mandarin">Mandarin</option>
                             </select>
                             <label class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                                 <input type="color" x-model="collarColor" class="w-4 h-4 rounded border-0 bg-transparent cursor-pointer shrink-0">
-                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate">Collar</span>
+                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate" x-text="hasSleeves ? 'Collar' : (garmentType === 'cap' ? 'Brim/Visor' : 'Handle Strap')"></span>
                             </label>
                             <label class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                                 <input type="color" x-model="cuffColor" class="w-4 h-4 rounded border-0 bg-transparent cursor-pointer shrink-0">
-                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate">Cuff</span>
+                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate" x-text="hasSleeves ? 'Cuff' : (garmentType === 'cap' ? 'Sweatband' : 'Base Gusset')"></span>
                             </label>
                         </div>
-                        <input type="text" x-model="sleeveText" maxlength="12" placeholder="Sleeve Patch / Batch Text (e.g. CSE 26)" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-900 dark:text-white">
+                        <input x-show="hasSleeves" type="text" x-model="sleeveText" maxlength="12" placeholder="Sleeve Patch / Batch Text (e.g. CSE 26)" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-900 dark:text-white">
                     </div>
                 </div>
             </div>
@@ -465,8 +467,8 @@
                 <div class="lg:hidden flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-xl border border-slate-200 dark:border-white/10 shrink-0">
                     <button type="button" @click="switchView('front')" :class="activeView === 'front' ? 'bg-violet-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400'" class="px-1.5 py-1 rounded-lg text-[10px] transition">F</button>
                     <button type="button" @click="switchView('back')" :class="activeView === 'back' ? 'bg-violet-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400'" class="px-1.5 py-1 rounded-lg text-[10px] transition">B</button>
-                    <button type="button" @click="switchView('left_sleeve')" :class="activeView === 'left_sleeve' ? 'bg-cyan-600 text-white font-bold' : 'text-cyan-600 dark:text-cyan-400'" class="px-1.5 py-1 rounded-lg text-[10px] transition">LS</button>
-                    <button type="button" @click="switchView('right_sleeve')" :class="activeView === 'right_sleeve' ? 'bg-cyan-600 text-white font-bold' : 'text-cyan-600 dark:text-cyan-400'" class="px-1.5 py-1 rounded-lg text-[10px] transition">RS</button>
+                    <button type="button" x-show="hasSleeves" @click="switchView('left_sleeve')" :class="activeView === 'left_sleeve' ? 'bg-cyan-600 text-white font-bold' : 'text-cyan-600 dark:text-cyan-400'" class="px-1.5 py-1 rounded-lg text-[10px] transition">LS</button>
+                    <button type="button" x-show="hasSleeves" @click="switchView('right_sleeve')" :class="activeView === 'right_sleeve' ? 'bg-cyan-600 text-white font-bold' : 'text-cyan-600 dark:text-cyan-400'" class="px-1.5 py-1 rounded-lg text-[10px] transition">RS</button>
                     <button type="button" @click="switchView('all_sections')" :class="activeView === 'all_sections' ? 'bg-amber-500 text-white font-bold' : 'text-amber-600 dark:text-amber-400'" class="px-1.5 py-1 rounded-lg text-[10px] transition">All</button>
                 </div>
 
@@ -901,8 +903,8 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" @click="switchView('front')" class="px-2.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow transition">Edit Front</button>
                             <button type="button" @click="switchView('back')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">Edit Back</button>
-                            <button type="button" @click="switchView('left_sleeve')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow transition">Edit L Sleeve</button>
-                            <button type="button" @click="switchView('right_sleeve')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow transition">Edit R Sleeve</button>
+                            <button type="button" x-show="hasSleeves" @click="switchView('left_sleeve')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow transition">Edit L Sleeve</button>
+                            <button type="button" x-show="hasSleeves" @click="switchView('right_sleeve')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow transition">Edit R Sleeve</button>
                             <button type="button" @click="exportAllSectionsPNG()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow transition">⬇ Sheet PNG</button>
                             <button type="button" @click="exportAI()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs font-black shadow transition">⬇ .AI Print File</button>
                         </div>
@@ -913,10 +915,10 @@
                         <!-- LEFT: Cut Panels -->
                         <div class="lg:col-span-8 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-white/10 rounded-3xl p-4 shadow-xl space-y-4">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <!-- 01. Front Bodice Panel -->
+                                <!-- 01. Front Panel (Product-Accurate Shape) -->
                                 <div @click="switchView('front')" class="cursor-pointer group p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-violet-500 transition">
                                     <div class="flex items-center justify-between mb-2">
-                                        <span class="text-[10px] font-black uppercase tracking-wider text-violet-600 dark:text-violet-400">01. Front Body Panel (21&quot;&times;29&quot;)</span>
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-violet-600 dark:text-violet-400" x-text="garmentType === 'cap' ? '01. Front Crown Panel (7.2&quot;×4.6&quot;)' : (garmentType === 'bag' ? '01. Front Bag Panel (14&quot;×16&quot;)' : '01. Front Body Panel (21&quot;×29&quot;)')"></span>
                                         <span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-500 font-bold group-hover:bg-violet-600 group-hover:text-white transition">Click to Edit</span>
                                     </div>
                                     <div class="relative aspect-[3/4] max-h-80 mx-auto flex items-center justify-center">
@@ -931,7 +933,7 @@
                                                     <stop offset="100%" :stop-color="colorMode === 'gradient' ? productColorSecondary : productColor"/>
                                                 </radialGradient>
                                                 <clipPath id="sheetFrontClip">
-                                                    <path :d="collarStyle === 'crew' ? 'M95,4 C115,40 185,40 205,4 L285,28 L285,358 L15,358 L15,28 Z' : 'M95,4 L150,56 L205,4 L285,28 L285,358 L15,358 L15,28 Z'"/>
+                                                    <path :d="garmentType === 'cap' ? 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 Z' : (garmentType === 'bag' ? 'M35,38 L265,38 L256,338 L44,338 Z' : (collarStyle === 'crew' ? 'M95,4 C115,40 185,40 205,4 L285,28 L285,358 L15,358 L15,28 Z' : 'M95,4 L150,56 L205,4 L285,28 L285,358 L15,358 L15,28 Z'))"/>
                                                 </clipPath>
                                                 <pattern id="sheetHexPat" width="20" height="34" patternUnits="userSpaceOnUse">
                                                     <path d="M10,0 L20,6 L20,18 L10,24 L0,18 L0,6 Z" fill="none" :stroke="jerseyAccentColor" stroke-width="1.3" opacity="0.45"/>
@@ -955,40 +957,45 @@
                                                 <rect x="0" y="0" width="300" height="365" :fill="(colorMode === 'gradient' && gradientAngle === 'radial') ? 'url(#sheetPanelRadial)' : 'url(#sheetPanelGrad)'"/>
                                                 @include('editor.partials.sheet-pattern-layers')
                                             </g>
-                                            <path :d="collarStyle === 'crew' ? 'M95,4 C115,40 185,40 205,4 L285,28 L285,358 L15,358 L15,28 Z' : 'M95,4 L150,56 L205,4 L285,28 L285,358 L15,358 L15,28 Z'" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3"/>
-                                            <path :d="collarStyle === 'crew' ? 'M95,4 C120,28 180,28 205,4' : 'M95,4 L150,56 L205,4'" fill="none" :stroke="collarColor" stroke-width="5" stroke-linecap="round"/>
+                                            <path :d="garmentType === 'cap' ? 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 Z' : (garmentType === 'bag' ? 'M35,38 L265,38 L256,338 L44,338 Z' : (collarStyle === 'crew' ? 'M95,4 C115,40 185,40 205,4 L285,28 L285,358 L15,358 L15,28 Z' : 'M95,4 L150,56 L205,4 L285,28 L285,358 L15,358 L15,28 Z'))" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3"/>
+                                            <path x-show="hasSleeves" :d="collarStyle === 'crew' ? 'M95,4 C120,28 180,28 205,4' : 'M95,4 L150,56 L205,4'" fill="none" :stroke="collarColor" stroke-width="5" stroke-linecap="round"/>
+                                            <line x-show="garmentType === 'cap'" x1="150" y1="65" x2="150" y2="275" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/>
+                                            <circle x-show="garmentType === 'cap'" cx="150" cy="65" r="7" :fill="cuffColor" stroke="#94A3B8" stroke-width="1"/>
+                                            <line x-show="garmentType === 'bag'" x1="35" y1="58" x2="265" y2="58" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.65"/>
                                         </svg>
-                                        <img x-show="sheetFrontPreview" :src="sheetFrontPreview" alt="Front Artwork Overlay" class="absolute inset-0 w-[68%] h-[76%] m-auto object-contain pointer-events-none">
+                                        <img x-show="sheetFrontPreview" :src="sheetFrontPreview" alt="Front Artwork Overlay" :class="garmentType === 'cap' ? 'w-[52%] h-[42%] mt-8' : (garmentType === 'bag' ? 'w-[62%] h-[68%]' : 'w-[68%] h-[76%]')" class="absolute inset-0 m-auto object-contain pointer-events-none">
                                     </div>
                                 </div>
 
-                                <!-- 02. Back Bodice Panel -->
+                                <!-- 02. Back Panel (Product-Accurate Shape) -->
                                 <div @click="switchView('back')" class="cursor-pointer group p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 transition">
                                     <div class="flex items-center justify-between mb-2">
-                                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">02. Back Body Panel (21&quot;&times;29&quot;)</span>
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400" x-text="garmentType === 'cap' ? '02. Rear Arch & Snapback (7.2&quot;×4.2&quot;)' : (garmentType === 'bag' ? '02. Back Bag Panel (14&quot;×16&quot;)' : '02. Back Body Panel (21&quot;×29&quot;)')"></span>
                                         <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold group-hover:bg-emerald-600 group-hover:text-white transition">Click to Edit</span>
                                     </div>
                                     <div class="relative aspect-[3/4] max-h-80 mx-auto flex items-center justify-center">
                                         <svg class="w-full h-full drop-shadow-lg" viewBox="0 0 300 365" xmlns="http://www.w3.org/2000/svg">
                                             <defs>
                                                 <clipPath id="sheetBackClip">
-                                                    <path d="M95,4 C120,24 180,24 205,4 L285,28 L285,358 L15,358 L15,28 Z"/>
+                                                    <path :d="garmentType === 'cap' ? 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 L205,275 A55,55 0 0 0 95,275 Z' : (garmentType === 'bag' ? 'M35,38 L265,38 L256,338 L44,338 Z' : 'M95,4 C120,24 180,24 205,4 L285,28 L285,358 L15,358 L15,28 Z')"/>
                                                 </clipPath>
                                             </defs>
                                             <g clip-path="url(#sheetBackClip)">
                                                 <rect x="0" y="0" width="300" height="365" :fill="(colorMode === 'gradient' && gradientAngle === 'radial') ? 'url(#sheetPanelRadial)' : 'url(#sheetPanelGrad)'"/>
                                                 @include('editor.partials.sheet-pattern-layers')
                                             </g>
-                                            <path d="M95,4 C120,24 180,24 205,4 L285,28 L285,358 L15,358 L15,28 Z" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3"/>
-                                            <path d="M95,4 C120,24 180,24 205,4" fill="none" :stroke="collarColor" stroke-width="5" stroke-linecap="round"/>
+                                            <path :d="garmentType === 'cap' ? 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 L205,275 A55,55 0 0 0 95,275 Z' : (garmentType === 'bag' ? 'M35,38 L265,38 L256,338 L44,338 Z' : 'M95,4 C120,24 180,24 205,4 L285,28 L285,358 L15,358 L15,28 Z')" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3"/>
+                                            <path x-show="hasSleeves" d="M95,4 C120,24 180,24 205,4" fill="none" :stroke="collarColor" stroke-width="5" stroke-linecap="round"/>
+                                            <rect x-show="garmentType === 'cap'" x="95" y="256" width="110" height="16" rx="4" :fill="collarColor" stroke="#94A3B8" stroke-width="1"/>
+                                            <line x-show="garmentType === 'bag'" x1="35" y1="58" x2="265" y2="58" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.65"/>
                                         </svg>
-                                        <img x-show="sheetBackPreview" :src="sheetBackPreview" alt="Back Artwork Overlay" class="absolute inset-0 w-[68%] h-[76%] m-auto object-contain pointer-events-none">
+                                        <img x-show="sheetBackPreview" :src="sheetBackPreview" alt="Back Artwork Overlay" :class="garmentType === 'cap' ? 'w-[50%] h-[34%] mt-2' : (garmentType === 'bag' ? 'w-[62%] h-[68%]' : 'w-[68%] h-[76%]')" class="absolute inset-0 m-auto object-contain pointer-events-none">
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Bottom Row: Left Sleeve, Right Sleeve (Interactive Click-to-Edit) & Collar Ribbing Strip -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Bottom Row: Sleeves (Apparel) OR Visor/Sweatband (Cap) OR Handles/Gusset (Bag) -->
+                            <div x-show="hasSleeves" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div @click="switchView('left_sleeve')" class="cursor-pointer group p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-cyan-500 transition relative">
                                     <div class="flex items-center justify-between mb-2">
                                         <span class="text-[10px] font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400">03. Left Sleeve (14.5&quot;&times;9.5&quot;)</span>
@@ -1030,8 +1037,68 @@
                                 </div>
                             </div>
 
-                            <!-- 05. Collar Band Cut Strip -->
-                            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                            <!-- Snapback Cap Specific Panels: 03 Brim/Visor + 04 Sweatband & Top Button -->
+                            <div x-show="garmentType === 'cap'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400">03. Curved Brim / Visor (7.5&quot;&times;2.8&quot;)</span>
+                                        <span class="text-[9px] font-mono text-slate-400" x-text="cmykLabel(collarColor).short"></span>
+                                    </div>
+                                    <svg class="w-full h-32" viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M22,112 C62,18 218,18 258,112 Q140,76 22,112 Z" :fill="collarColor" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 3"/>
+                                        <path d="M48,96 C82,36 198,36 232,96" fill="none" :stroke="jerseyAccentColor" stroke-width="2" opacity="0.7"/>
+                                        <path d="M72,88 C98,52 182,52 208,88" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="4 3" opacity="0.45"/>
+                                    </svg>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">04. Sweatband &amp; Top Button (23&quot;&times;1.5&quot;)</span>
+                                        <span class="text-[9px] font-mono text-slate-400" x-text="cmykLabel(cuffColor).short"></span>
+                                    </div>
+                                    <div class="h-32 flex flex-col justify-center gap-3 px-2">
+                                        <div class="h-8 rounded-lg border border-dashed border-slate-400/70 relative overflow-hidden" :style="'background-color:' + cuffColor">
+                                            <div class="absolute inset-x-0 bottom-0 h-1.5" :style="'background-color:' + jerseyAccentColor"></div>
+                                        </div>
+                                        <div class="flex items-center justify-between">
+                                            <div class="h-6 flex-1 mr-4 rounded border border-dashed border-slate-400/70 flex items-center justify-center text-[9px] font-bold text-white/90" :style="'background-color:' + collarColor">Snapback Strap</div>
+                                            <div class="w-9 h-9 rounded-full border border-dashed border-slate-400/80 shrink-0 shadow-sm" :style="'background-color:' + cuffColor" title="Top Crown Button"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tote Bag Specific Panels: 03 Carry Straps + 04 Bottom Gusset -->
+                            <div x-show="garmentType === 'bag'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400">03. Carry Strap Pair (2 &times; 26&quot;&times;1.25&quot;)</span>
+                                        <span class="text-[9px] font-mono text-slate-400" x-text="cmykLabel(collarColor).short"></span>
+                                    </div>
+                                    <svg class="w-full h-32" viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+                                        <rect x="14" y="26" width="252" height="28" rx="4" :fill="collarColor" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3"/>
+                                        <rect x="26" y="26" width="24" height="28" fill="none" :stroke="jerseyAccentColor" stroke-width="1.5"/>
+                                        <rect x="230" y="26" width="24" height="28" fill="none" :stroke="jerseyAccentColor" stroke-width="1.5"/>
+                                        <rect x="14" y="78" width="252" height="28" rx="4" :fill="collarColor" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3"/>
+                                        <rect x="26" y="78" width="24" height="28" fill="none" :stroke="jerseyAccentColor" stroke-width="1.5"/>
+                                        <rect x="230" y="78" width="24" height="28" fill="none" :stroke="jerseyAccentColor" stroke-width="1.5"/>
+                                        <text x="140" y="128" fill="#64748B" font-size="10" font-weight="700" text-anchor="middle">Flat Webbing + X-Box Stitch</text>
+                                    </svg>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">04. Bottom Gusset Panel (14&quot;&times;4&quot;)</span>
+                                        <span class="text-[9px] font-mono text-slate-400" x-text="cmykLabel(cuffColor).short"></span>
+                                    </div>
+                                    <svg class="w-full h-32" viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+                                        <rect x="16" y="28" width="248" height="72" rx="6" :fill="cuffColor" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 3"/>
+                                        <line x1="16" y1="64" x2="264" y2="64" :stroke="jerseyAccentColor" stroke-width="1.8" stroke-dasharray="6 4"/>
+                                        <text x="140" y="124" fill="#64748B" font-size="10" font-weight="700" text-anchor="middle">Fold &amp; Box-Corner Base Line</text>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- 05. Collar Band Cut Strip (Apparel Only — hidden for Cap & Bag) -->
+                            <div x-show="hasSleeves" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">05. Collar / Neckband Ribbing Strip (20&quot;&times;1.5&quot;)</span>
                                     <span class="text-[10px] font-mono text-slate-400" x-text="collarStyle.toUpperCase() + ' • ' + cmykLabel(collarColor).short"></span>
@@ -1061,13 +1128,7 @@
                             <!-- CMYK Color Swatch Matrix -->
                             <div class="bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-white/10 rounded-3xl p-4 shadow-xl space-y-2.5">
                                 <div class="text-[10px] font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400">CMYK Production Separation Spec</div>
-                                <template x-for="sw in [
-                                    { label: 'Body Primary', hex: productColor },
-                                    { label: 'Body Gradient End', hex: colorMode === 'gradient' ? productColorSecondary : productColor },
-                                    { label: 'Pattern & Trim Accent', hex: jerseyAccentColor },
-                                    { label: 'Collar Neckband', hex: collarColor },
-                                    { label: 'Sleeve Cuff', hex: cuffColor }
-                                ]" :key="sw.label">
+                                <template x-for="sw in cmykSpecRows" :key="sw.label">
                                     <div class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                                         <span class="w-6 h-6 rounded-lg border border-white/30 shadow-xs shrink-0" :style="'background-color:' + sw.hex"></span>
                                         <div class="min-w-0 flex-1">
@@ -2480,8 +2541,44 @@ function editorApp() {
         },
 
         /* ==================== WORKSPACE CONTROLS ==================== */
+        get hasSleeves() {
+            return ['jersey', 'tshirt', 'hoodie'].includes(this.garmentType);
+        },
+
+        get cmykSpecRows() {
+            if (this.garmentType === 'cap') {
+                return [
+                    { label: 'Crown Primary', hex: this.productColor },
+                    { label: 'Crown Gradient End', hex: this.colorMode === 'gradient' ? this.productColorSecondary : this.productColor },
+                    { label: 'Pattern & Brim Accent', hex: this.jerseyAccentColor },
+                    { label: 'Brim / Visor Trim', hex: this.collarColor },
+                    { label: 'Sweatband / Button', hex: this.cuffColor },
+                ];
+            }
+            if (this.garmentType === 'bag') {
+                return [
+                    { label: 'Bag Body Primary', hex: this.productColor },
+                    { label: 'Body Gradient End', hex: this.colorMode === 'gradient' ? this.productColorSecondary : this.productColor },
+                    { label: 'Pattern & Print Accent', hex: this.jerseyAccentColor },
+                    { label: 'Handle Strap', hex: this.collarColor },
+                    { label: 'Base Gusset Trim', hex: this.cuffColor },
+                ];
+            }
+            return [
+                { label: 'Body Primary', hex: this.productColor },
+                { label: 'Body Gradient End', hex: this.colorMode === 'gradient' ? this.productColorSecondary : this.productColor },
+                { label: 'Pattern & Trim Accent', hex: this.jerseyAccentColor },
+                { label: 'Collar Neckband', hex: this.collarColor },
+                { label: 'Sleeve Cuff', hex: this.cuffColor },
+            ];
+        },
+
         switchGarmentType(type, silent = false) {
             this.garmentType = type;
+            if (!['jersey', 'tshirt', 'hoodie'].includes(type) && (this.activeView === 'left_sleeve' || this.activeView === 'right_sleeve')) {
+                this.activeView = 'front';
+                if (this.editor) this.editor.switchView('front');
+            }
             const fallbackMap = {
                 'hoodie': 3,
                 'tshirt': 4,
@@ -2538,15 +2635,15 @@ function editorApp() {
                 const [frontArt, backArt, leftSleeveArt, rightSleeveArt] = await Promise.all([
                     this.editor.getViewArtworkAsync('front', 'png', 1.5, fCfg.width, fCfg.height),
                     this.editor.getViewArtworkAsync('back', 'png', 1.5, bCfg.width, bCfg.height),
-                    this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190),
-                    this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190) : Promise.resolve(''),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190) : Promise.resolve(''),
                 ]);
                 this.sheetFrontPreview = frontArt || '';
                 this.sheetBackPreview = backArt || '';
-                this.sheetLeftSleevePreview = leftSleeveArt || '';
-                this.sheetRightSleevePreview = rightSleeveArt || '';
-                const frontMock = await this.renderSingleMockupCanvas('front', frontArt, leftSleeveArt, rightSleeveArt);
-                const backMock = await this.renderSingleMockupCanvas('back', backArt, leftSleeveArt, rightSleeveArt);
+                this.sheetLeftSleevePreview = this.hasSleeves ? (leftSleeveArt || '') : '';
+                this.sheetRightSleevePreview = this.hasSleeves ? (rightSleeveArt || '') : '';
+                const frontMock = await this.renderSingleMockupCanvas('front', frontArt, this.hasSleeves ? leftSleeveArt : '', this.hasSleeves ? rightSleeveArt : '');
+                const backMock = await this.renderSingleMockupCanvas('back', backArt, this.hasSleeves ? leftSleeveArt : '', this.hasSleeves ? rightSleeveArt : '');
                 this.sheetFrontMockup = frontMock.toDataURL('image/png');
                 this.sheetBackMockup = backMock.toDataURL('image/png');
             } catch (e) {
@@ -2555,8 +2652,11 @@ function editorApp() {
         },
 
         async switchView(v) {
+            if (!this.hasSleeves && (v === 'left_sleeve' || v === 'right_sleeve')) {
+                v = 'front';
+            }
             const prev = this.activeView;
-            if (this.editor && (prev === 'left_sleeve' || prev === 'right_sleeve') && prev !== v) {
+            if (this.hasSleeves && this.editor && (prev === 'left_sleeve' || prev === 'right_sleeve') && prev !== v) {
                 try {
                     const art = await this.editor.getViewArtworkAsync(prev, 'png', 1.5, 340, 190);
                     if (prev === 'left_sleeve') this.sheetLeftSleevePreview = art || '';
@@ -3204,8 +3304,10 @@ function editorApp() {
             if (typeof this.editor.getViewArtworkAsync === 'function') {
                 previewFront = await this.editor.getViewArtworkAsync('front', 'png', 1.5);
                 previewBack = await this.editor.getViewArtworkAsync('back', 'png', 1.5);
-                previewLeftSleeve = await this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190);
-                previewRightSleeve = await this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190);
+                if (this.hasSleeves) {
+                    previewLeftSleeve = await this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190);
+                    previewRightSleeve = await this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190);
+                }
             } else {
                 previewFront = this.editor.exportPrintArtwork('png', 1.5);
             }
@@ -3242,12 +3344,12 @@ function editorApp() {
                         template_id: this.activeTemplateId,
                         front_canvas: fullConfig.front_canvas,
                         back_canvas: fullConfig.back_canvas,
-                        left_sleeve_canvas: fullConfig.left_sleeve_canvas || { version: '6.0.0', objects: [] },
-                        right_sleeve_canvas: fullConfig.right_sleeve_canvas || { version: '6.0.0', objects: [] },
+                        left_sleeve_canvas: this.hasSleeves ? (fullConfig.left_sleeve_canvas || { version: '6.0.0', objects: [] }) : { version: '6.0.0', objects: [] },
+                        right_sleeve_canvas: this.hasSleeves ? (fullConfig.right_sleeve_canvas || { version: '6.0.0', objects: [] }) : { version: '6.0.0', objects: [] },
                         preview_front: previewFront,
                         preview_back: previewBack,
-                        preview_left_sleeve: previewLeftSleeve,
-                        preview_right_sleeve: previewRightSleeve,
+                        preview_left_sleeve: this.hasSleeves ? previewLeftSleeve : null,
+                        preview_right_sleeve: this.hasSleeves ? previewRightSleeve : null,
                     })
                 });
 
@@ -3698,8 +3800,8 @@ function editorApp() {
                 const [frontArt, backArt, leftSleeveArt, rightSleeveArt] = await Promise.all([
                     this.editor.getViewArtworkAsync('front', 'png', 2, frontCfg.width, frontCfg.height),
                     this.editor.getViewArtworkAsync('back', 'png', 2, backCfg.width, backCfg.height),
-                    this.editor.getViewArtworkAsync('left_sleeve', 'png', 2, 340, 190),
-                    this.editor.getViewArtworkAsync('right_sleeve', 'png', 2, 340, 190),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('left_sleeve', 'png', 2, 340, 190) : Promise.resolve(''),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('right_sleeve', 'png', 2, 340, 190) : Promise.resolve(''),
                 ]);
                 const composite = await this.renderCombinedStudioMockup(frontArt, backArt, leftSleeveArt, rightSleeveArt);
 
@@ -3730,8 +3832,8 @@ function editorApp() {
 
                 const [artworkUrl, leftSleeveArt, rightSleeveArt] = await Promise.all([
                     this.editor.getViewArtworkAsync(targetView, 'png', 2, cfg.width, cfg.height),
-                    this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190),
-                    this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190) : Promise.resolve(''),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190) : Promise.resolve(''),
                 ]);
                 const canvas = await this.renderSingleMockupCanvas(targetView, artworkUrl, leftSleeveArt, rightSleeveArt);
 
@@ -3774,8 +3876,8 @@ function editorApp() {
                 const [frontArt, backArt, leftSleeveArt, rightSleeveArt] = await Promise.all([
                     this.editor.getViewArtworkAsync('front', 'png', 2, frontCfg.width, frontCfg.height),
                     this.editor.getViewArtworkAsync('back', 'png', 2, backCfg.width, backCfg.height),
-                    this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190),
-                    this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190) : Promise.resolve(''),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190) : Promise.resolve(''),
                 ]);
 
                 const frontCanvas = await this.renderSingleMockupCanvas('front', frontArt, leftSleeveArt, rightSleeveArt);
@@ -3914,8 +4016,8 @@ function editorApp() {
                 const [frontArt, backArt, leftSleeveArt, rightSleeveArt] = await Promise.all([
                     this.editor.getViewArtworkAsync('front', 'png', 2, fCfg.width, fCfg.height),
                     this.editor.getViewArtworkAsync('back', 'png', 2, bCfg.width, bCfg.height),
-                    this.editor.getViewArtworkAsync('left_sleeve', 'png', 2, 340, 190),
-                    this.editor.getViewArtworkAsync('right_sleeve', 'png', 2, 340, 190),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('left_sleeve', 'png', 2, 340, 190) : Promise.resolve(null),
+                    this.hasSleeves ? this.editor.getViewArtworkAsync('right_sleeve', 'png', 2, 340, 190) : Promise.resolve(null),
                 ]);
 
                 const res = await fetch("{{ route('editor.export-ai') }}", {
@@ -3942,12 +4044,12 @@ function editorApp() {
                         sleeve_text: this.sleeveText,
                         front_canvas: fullConfig.front_canvas,
                         back_canvas: fullConfig.back_canvas,
-                        left_sleeve_canvas: fullConfig.left_sleeve_canvas || { version: '6.0.0', objects: [] },
-                        right_sleeve_canvas: fullConfig.right_sleeve_canvas || { version: '6.0.0', objects: [] },
+                        left_sleeve_canvas: this.hasSleeves ? (fullConfig.left_sleeve_canvas || { version: '6.0.0', objects: [] }) : { version: '6.0.0', objects: [] },
+                        right_sleeve_canvas: this.hasSleeves ? (fullConfig.right_sleeve_canvas || { version: '6.0.0', objects: [] }) : { version: '6.0.0', objects: [] },
                         preview_front: frontArt,
                         preview_back: backArt,
-                        preview_left_sleeve: leftSleeveArt,
-                        preview_right_sleeve: rightSleeveArt,
+                        preview_left_sleeve: this.hasSleeves ? leftSleeveArt : null,
+                        preview_right_sleeve: this.hasSleeves ? rightSleeveArt : null,
                     })
                 });
 
@@ -4022,6 +4124,28 @@ function editorApp() {
 
             if (panelType === 'front_panel' || panelType === 'back_panel') {
                 const isFront = panelType === 'front_panel';
+                if (this.garmentType === 'cap') {
+                    const pathD = isFront
+                        ? 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 Z'
+                        : 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 L205,275 A55,55 0 0 0 95,275 Z';
+                    const capExtra = isFront
+                        ? `<line x1="150" y1="65" x2="150" y2="275" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/><circle cx="150" cy="65" r="7" fill="${cuffCol}" stroke="#94A3B8" stroke-width="1"/>`
+                        : `<rect x="95" y="256" width="110" height="16" rx="4" fill="${colCol}" stroke="#94A3B8" stroke-width="1"/>`;
+                    return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="365" viewBox="0 0 300 365">
+                        <defs>${defs}<clipPath id="fpClip"><path d="${pathD}"/></clipPath></defs>
+                        <g clip-path="url(#fpClip)"><rect x="0" y="0" width="300" height="365" fill="url(#fpGrad)"/>${patSvg()}</g>
+                        <path d="${pathD}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3"/>${capExtra}
+                    </svg>`;
+                }
+                if (this.garmentType === 'bag') {
+                    const pathD = 'M35,38 L265,38 L256,338 L44,338 Z';
+                    return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="365" viewBox="0 0 300 365">
+                        <defs>${defs}<clipPath id="fpClip"><path d="${pathD}"/></clipPath></defs>
+                        <g clip-path="url(#fpClip)"><rect x="0" y="0" width="300" height="365" fill="url(#fpGrad)"/>${patSvg()}</g>
+                        <path d="${pathD}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3"/>
+                        <line x1="35" y1="58" x2="265" y2="58" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.65"/>
+                    </svg>`;
+                }
                 const pathD = (isFront && cStyle === 'vneck')
                     ? 'M95,4 L150,56 L205,4 L285,28 L285,358 L15,358 L15,28 Z'
                     : (isFront && cStyle === 'crew'
@@ -4037,7 +4161,46 @@ function editorApp() {
                 </svg>`;
             }
 
-            // Bell-shaped Sleeve panel (Left / Right)
+            if (panelType === 'cap_brim') {
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
+                    <path d="M22,112 C62,18 218,18 258,112 Q140,76 22,112 Z" fill="${colCol}" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 3"/>
+                    <path d="M48,96 C82,36 198,36 232,96" fill="none" stroke="${accent}" stroke-width="2" opacity="0.7"/>
+                    <path d="M72,88 C98,52 182,52 208,88" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="4 3" opacity="0.45"/>
+                </svg>`;
+            }
+
+            if (panelType === 'cap_sweatband') {
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
+                    <rect x="16" y="24" width="248" height="32" rx="4" fill="${cuffCol}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3"/>
+                    <rect x="16" y="50" width="248" height="6" fill="${accent}"/>
+                    <rect x="16" y="76" width="175" height="26" rx="4" fill="${colCol}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 2"/>
+                    <text x="103" y="93" fill="#FFFFFF" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle">SNAPBACK STRAP</text>
+                    <circle cx="236" cy="89" r="18" fill="${cuffCol}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 2"/>
+                    <text x="236" y="124" fill="#94A3B8" font-family="sans-serif" font-size="9" font-weight="700" text-anchor="middle">TOP BUTTON</text>
+                </svg>`;
+            }
+
+            if (panelType === 'bag_handles') {
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
+                    <rect x="14" y="26" width="252" height="28" rx="4" fill="${colCol}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3"/>
+                    <rect x="26" y="26" width="24" height="28" fill="none" stroke="${accent}" stroke-width="1.5"/>
+                    <rect x="230" y="26" width="24" height="28" fill="none" stroke="${accent}" stroke-width="1.5"/>
+                    <rect x="14" y="78" width="252" height="28" rx="4" fill="${colCol}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3"/>
+                    <rect x="26" y="78" width="24" height="28" fill="none" stroke="${accent}" stroke-width="1.5"/>
+                    <rect x="230" y="78" width="24" height="28" fill="none" stroke="${accent}" stroke-width="1.5"/>
+                    <text x="140" y="128" fill="#94A3B8" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle">Flat Webbing + X-Box Stitch</text>
+                </svg>`;
+            }
+
+            if (panelType === 'bag_gusset') {
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
+                    <rect x="16" y="28" width="248" height="72" rx="6" fill="${cuffCol}" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 3"/>
+                    <line x1="16" y1="64" x2="264" y2="64" stroke="${accent}" stroke-width="1.8" stroke-dasharray="6 4"/>
+                    <text x="140" y="124" fill="#94A3B8" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle">Fold &amp; Box-Corner Base Line</text>
+                </svg>`;
+            }
+
+            // Bell-shaped Sleeve panel (Left / Right) — apparel only
             const sPath = 'M18,110 C55,14 225,14 262,110 L248,134 L32,134 Z';
             const stripe = this.sleeveStripe ? `<line x1="90" y1="15" x2="190" y2="15" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>` : '';
             return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
@@ -4082,73 +4245,98 @@ function editorApp() {
                 ctx.font = 'bold 12px monospace';
                 ctx.fillText(`PRODUCT: ${this.garmentType.toUpperCase()}  |  SIZE: ${this.garmentSize}  |  ${this.cmykLabel(this.productColor).formatted} (${this.productColor})`, 32, 54);
 
-                const [frontPanelImg, backPanelImg, leftSlImg, rightSlImg, frontMock, backMock] = await Promise.all([
+                const p3Type = this.garmentType === 'cap' ? 'cap_brim' : (this.garmentType === 'bag' ? 'bag_handles' : 'left_sleeve');
+                const p4Type = this.garmentType === 'cap' ? 'cap_sweatband' : (this.garmentType === 'bag' ? 'bag_gusset' : 'right_sleeve');
+
+                const [frontPanelImg, backPanelImg, p3Img, p4Img, frontMock, backMock] = await Promise.all([
                     this.loadSvgImage(this.getFlatSectionSvgString('front_panel')),
                     this.loadSvgImage(this.getFlatSectionSvgString('back_panel')),
-                    this.loadSvgImage(this.getFlatSectionSvgString('left_sleeve')),
-                    this.loadSvgImage(this.getFlatSectionSvgString('right_sleeve')),
-                    this.renderSingleMockupCanvas('front', this.sheetFrontPreview, this.sheetLeftSleevePreview, this.sheetRightSleevePreview),
-                    this.renderSingleMockupCanvas('back', this.sheetBackPreview, this.sheetLeftSleevePreview, this.sheetRightSleevePreview),
+                    this.loadSvgImage(this.getFlatSectionSvgString(p3Type)),
+                    this.loadSvgImage(this.getFlatSectionSvgString(p4Type)),
+                    this.renderSingleMockupCanvas('front', this.sheetFrontPreview, this.hasSleeves ? this.sheetLeftSleevePreview : '', this.hasSleeves ? this.sheetRightSleevePreview : ''),
+                    this.renderSingleMockupCanvas('back', this.sheetBackPreview, this.hasSleeves ? this.sheetLeftSleevePreview : '', this.hasSleeves ? this.sheetRightSleevePreview : ''),
                 ]);
 
-                // 01 Front Bodice Curved Cut Piece + Live Artwork
+                const fLabel = this.garmentType === 'cap' ? '01. FRONT CROWN PANEL (7.2" x 4.6")' : (this.garmentType === 'bag' ? '01. FRONT BAG PANEL (14" x 16")' : '01. FRONT BODY PANEL (21" x 29")');
+                const bLabel = this.garmentType === 'cap' ? '02. REAR ARCH & SNAPBACK (7.2" x 4.2")' : (this.garmentType === 'bag' ? '02. BACK BAG PANEL (14" x 16")' : '02. BACK BODY PANEL (21" x 29")');
+                const p3Label = this.garmentType === 'cap' ? '03. CURVED BRIM / VISOR (7.5" x 2.8")' : (this.garmentType === 'bag' ? '03. CARRY STRAP PAIR (2 x 26" x 1.25")' : '03. LEFT SLEEVE (14.5" x 9.5")');
+                const p4Label = this.garmentType === 'cap' ? '04. SWEATBAND & TOP BUTTON (23" x 1.5")' : (this.garmentType === 'bag' ? '04. BOTTOM GUSSET PANEL (14" x 4")' : '04. RIGHT SLEEVE (14.5" x 9.5")');
+
+                // 01 Front Panel + Live Artwork
                 ctx.fillStyle = '#111827';
                 this.drawCanvasRoundRect(ctx, 32, 90, 430, 470, 16, true, false);
                 ctx.fillStyle = '#A78BFA';
                 ctx.font = 'bold 12px sans-serif';
-                ctx.fillText('01. FRONT BODY PANEL (21" x 29")', 52, 114);
+                ctx.fillText(fLabel, 52, 114);
                 ctx.drawImage(frontPanelImg, 72, 126, 350, 422);
                 if (this.sheetFrontPreview) {
                     const fi = await this.loadImage(this.sheetFrontPreview);
-                    if (fi) ctx.drawImage(fi, 112, 180, 270, 325);
+                    if (fi) {
+                        if (this.garmentType === 'cap') ctx.drawImage(fi, 148, 224, 198, 165);
+                        else if (this.garmentType === 'bag') ctx.drawImage(fi, 122, 200, 250, 285);
+                        else ctx.drawImage(fi, 112, 180, 270, 325);
+                    }
                 }
 
-                // 02 Back Bodice Curved Cut Piece + Live Artwork
+                // 02 Back Panel + Live Artwork
                 ctx.fillStyle = '#111827';
                 this.drawCanvasRoundRect(ctx, 486, 90, 430, 470, 16, true, false);
                 ctx.fillStyle = '#34D399';
                 ctx.font = 'bold 12px sans-serif';
-                ctx.fillText('02. BACK BODY PANEL (21" x 29")', 506, 114);
+                ctx.fillText(bLabel, 506, 114);
                 ctx.drawImage(backPanelImg, 526, 126, 350, 422);
                 if (this.sheetBackPreview) {
                     const bi = await this.loadImage(this.sheetBackPreview);
-                    if (bi) ctx.drawImage(bi, 566, 180, 270, 325);
+                    if (bi) {
+                        if (this.garmentType === 'cap') ctx.drawImage(bi, 608, 228, 188, 132);
+                        else if (this.garmentType === 'bag') ctx.drawImage(bi, 576, 200, 250, 285);
+                        else ctx.drawImage(bi, 566, 180, 270, 325);
+                    }
                 }
 
-                // 03 Left Sleeve Curved Bell Panel + Live Sleeve Logo/Badge
+                // 03 Secondary Panel (Left Sleeve / Cap Brim / Bag Straps)
                 ctx.fillStyle = '#111827';
                 this.drawCanvasRoundRect(ctx, 32, 578, 430, 210, 16, true, false);
                 ctx.fillStyle = '#38BDF8';
                 ctx.font = 'bold 12px sans-serif';
-                ctx.fillText('03. LEFT SLEEVE (14.5" x 9.5")', 52, 602);
-                ctx.drawImage(leftSlImg, 77, 610, 340, 168);
-                if (this.sheetLeftSleevePreview) {
+                ctx.fillText(p3Label, 52, 602);
+                ctx.drawImage(p3Img, 77, 610, 340, 168);
+                if (this.hasSleeves && this.sheetLeftSleevePreview) {
                     const lsi = await this.loadImage(this.sheetLeftSleevePreview);
                     if (lsi) ctx.drawImage(lsi, 147, 650, 200, 110);
                 }
 
-                // 04 Right Sleeve Curved Bell Panel + Live Sleeve Logo/Badge
+                // 04 Secondary Panel (Right Sleeve / Cap Sweatband / Bag Gusset)
                 ctx.fillStyle = '#111827';
                 this.drawCanvasRoundRect(ctx, 486, 578, 430, 210, 16, true, false);
-                ctx.fillStyle = '#38BDF8';
+                ctx.fillStyle = this.hasSleeves ? '#38BDF8' : '#FBBF24';
                 ctx.font = 'bold 12px sans-serif';
-                ctx.fillText('04. RIGHT SLEEVE (14.5" x 9.5")', 506, 602);
-                ctx.drawImage(rightSlImg, 531, 610, 340, 168);
-                if (this.sheetRightSleevePreview) {
+                ctx.fillText(p4Label, 506, 602);
+                ctx.drawImage(p4Img, 531, 610, 340, 168);
+                if (this.hasSleeves && this.sheetRightSleevePreview) {
                     const rsi = await this.loadImage(this.sheetRightSleevePreview);
                     if (rsi) ctx.drawImage(rsi, 601, 650, 200, 110);
                 }
 
-                // 05 Collar Neckband Strip
+                // 05 Collar Neckband Strip (Apparel Only) or Product Note (Cap / Bag)
                 ctx.fillStyle = '#111827';
                 this.drawCanvasRoundRect(ctx, 32, 804, 884, 72, 14, true, false);
-                ctx.fillStyle = '#FBBF24';
-                ctx.font = 'bold 11px sans-serif';
-                ctx.fillText(`05. COLLAR / NECKBAND STRIP (${this.collarStyle.toUpperCase()} • ${this.cmykLabel(this.collarColor).short})`, 50, 824);
-                ctx.fillStyle = this.collarColor || '#0B132B';
-                ctx.fillRect(50, 834, 848, 28);
-                ctx.fillStyle = this.jerseyAccentColor || '#06B6D4';
-                ctx.fillRect(50, 856, 848, 6);
+                if (this.hasSleeves) {
+                    ctx.fillStyle = '#FBBF24';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.fillText(`05. COLLAR / NECKBAND STRIP (${this.collarStyle.toUpperCase()} • ${this.cmykLabel(this.collarColor).short})`, 50, 824);
+                    ctx.fillStyle = this.collarColor || '#0B132B';
+                    ctx.fillRect(50, 834, 848, 28);
+                    ctx.fillStyle = this.jerseyAccentColor || '#06B6D4';
+                    ctx.fillRect(50, 856, 848, 6);
+                } else {
+                    ctx.fillStyle = '#94A3B8';
+                    ctx.font = 'bold 13px sans-serif';
+                    const noteText = this.garmentType === 'cap'
+                        ? '6-PANEL SNAPBACK CAP CUT & SEW PACK — NO SLEEVE OR COLLAR PANELS REQUIRED'
+                        : 'HEAVYWEIGHT TOTE BAG CUT & SEW PACK — NO SLEEVE OR COLLAR PANELS REQUIRED';
+                    ctx.fillText(noteText, 128, 845);
+                }
 
                 // Right Column: Live Assembled Front + Back Mockups + CMYK Swatch Matrix
                 ctx.fillStyle = '#111827';
@@ -4170,13 +4358,7 @@ function editorApp() {
                 ctx.fillStyle = '#38BDF8';
                 ctx.font = 'bold 11px sans-serif';
                 ctx.fillText('CMYK PRODUCTION SEPARATION SPEC', 968, 646);
-                const cmykRows = [
-                    ['Body Primary', this.productColor],
-                    ['Gradient End', this.colorMode === 'gradient' ? this.productColorSecondary : this.productColor],
-                    ['Pattern & Trim Accent', this.jerseyAccentColor],
-                    ['Collar Neckband', this.collarColor],
-                    ['Sleeve Cuff', this.cuffColor],
-                ];
+                const cmykRows = this.cmykSpecRows.map(r => [r.label, r.hex]);
                 let ry = 666;
                 for (const [lbl, hex] of cmykRows) {
                     const info = this.cmykLabel(hex);
@@ -4344,8 +4526,10 @@ function editorApp() {
                 if (typeof this.editor.getViewArtworkAsync === 'function') {
                     previewFront = await this.editor.getViewArtworkAsync('front', 'png', 1.5);
                     previewBack = await this.editor.getViewArtworkAsync('back', 'png', 1.5);
-                    previewLeftSleeve = await this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190);
-                    previewRightSleeve = await this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190);
+                    if (this.hasSleeves) {
+                        previewLeftSleeve = await this.editor.getViewArtworkAsync('left_sleeve', 'png', 1.5, 340, 190);
+                        previewRightSleeve = await this.editor.getViewArtworkAsync('right_sleeve', 'png', 1.5, 340, 190);
+                    }
                 } else {
                     previewFront = this.editor.exportPrintArtwork('png', 1.5);
                 }
@@ -4380,12 +4564,12 @@ function editorApp() {
                         template_id: this.activeTemplateId,
                         front_canvas: fullConfig.front_canvas,
                         back_canvas: fullConfig.back_canvas,
-                        left_sleeve_canvas: fullConfig.left_sleeve_canvas || { version: '6.0.0', objects: [] },
-                        right_sleeve_canvas: fullConfig.right_sleeve_canvas || { version: '6.0.0', objects: [] },
+                        left_sleeve_canvas: this.hasSleeves ? (fullConfig.left_sleeve_canvas || { version: '6.0.0', objects: [] }) : { version: '6.0.0', objects: [] },
+                        right_sleeve_canvas: this.hasSleeves ? (fullConfig.right_sleeve_canvas || { version: '6.0.0', objects: [] }) : { version: '6.0.0', objects: [] },
                         preview_front: previewFront,
                         preview_back: previewBack,
-                        preview_left_sleeve: previewLeftSleeve,
-                        preview_right_sleeve: previewRightSleeve,
+                        preview_left_sleeve: this.hasSleeves ? previewLeftSleeve : null,
+                        preview_right_sleeve: this.hasSleeves ? previewRightSleeve : null,
                     })
                 });
 
