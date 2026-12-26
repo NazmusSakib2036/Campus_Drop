@@ -19,7 +19,7 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    const baseCameraZ = 4.6;
+    const baseCameraZ = 5.0;
     camera.position.set(0, 0.05, baseCameraZ);
 
     let renderer;
@@ -176,13 +176,13 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
         depthWrite: false,
     });
 
-    const planeGeo = new THREE.PlaneGeometry(2.55, 2.55);
+    const planeGeo = new THREE.PlaneGeometry(2.38, 2.38);
     const shadowPlane = new THREE.Mesh(planeGeo, shadowMat);
-    shadowPlane.position.set(0.06, -0.05, -0.14);
+    shadowPlane.position.set(0.06, 0.02, -0.14);
     garmentGroup.add(shadowPlane);
 
     const productPlane = new THREE.Mesh(planeGeo, productMat);
-    productPlane.position.set(0, 0.02, 0.04);
+    productPlane.position.set(0, 0.09, 0.04);
     garmentGroup.add(productPlane);
 
     let currentGarment = 'hoodie';

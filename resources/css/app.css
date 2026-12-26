@@ -213,20 +213,20 @@ html:not(.dark) body:not(.admin-shell) .text-gradient-primary {
     -webkit-text-fill-color: transparent !important;
 }
 
-/* 5. Preserve crisp white text ONLY on truly solid filled brand elements & solid gradients (never /10, /20 pastel tints or hover: utilities!) */
+/* 5. Preserve crisp white text ONLY on truly solid filled brand elements & solid gradients (never /10, /20 pastel tints, hover:, or bg-clip-text!) */
 html:not(.dark) body:not(.admin-shell) .bg-violet-600,
 html:not(.dark) body:not(.admin-shell) .bg-indigo-600,
 html:not(.dark) body:not(.admin-shell) .bg-cyan-600,
 html:not(.dark) body:not(.admin-shell) .bg-emerald-600,
 html:not(.dark) body:not(.admin-shell) .bg-rose-600,
 html:not(.dark) body:not(.admin-shell) .bg-violet-600.text-white,
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-violet-600,
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-indigo-600,
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-cyan-600,
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-amber-500,
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-emerald-600,
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-rose-600,
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-br.from-violet-600,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-violet-600:not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-indigo-600:not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-cyan-600:not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-amber-500:not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-emerald-600:not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-rose-600:not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-br.from-violet-600:not(.bg-clip-text),
 html:not(.dark) body:not(.admin-shell) .text-white-force,
 html:not(.dark) body:not(.admin-shell) .cd-on-dark,
 html:not(.dark) body:not(.admin-shell) .cd-on-dark .text-white,
@@ -236,6 +236,13 @@ html:not(.dark) body:not(.admin-shell) .cd-on-dark h3,
 html:not(.dark) body:not(.admin-shell) .cd-on-dark p,
 html:not(.dark) body:not(.admin-shell) .cd-on-dark span:not([class*="text-slate-9"]) {
     color: #ffffff !important;
+}
+
+/* Always keep gradient-clipped text transparent so gradient shows vividly */
+html:not(.dark) body:not(.admin-shell) .bg-clip-text,
+html:not(.dark) body:not(.admin-shell) .bg-clip-text.text-transparent {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
 }
 
 /* Keep white button text dark inside solid gradient banners */
@@ -251,10 +258,10 @@ html:not(.dark) body:not(.admin-shell) .hover\:bg-cyan-600:hover {
     color: #ffffff !important;
 }
 
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-violet-600 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900),
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-indigo-600 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900),
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-cyan-600 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900),
-html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-amber-500 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900) {
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-violet-600:not(.bg-clip-text) *:not(.bg-white):not(.text-slate-950):not(.text-slate-900):not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-indigo-600:not(.bg-clip-text) *:not(.bg-white):not(.text-slate-950):not(.text-slate-900):not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-cyan-600:not(.bg-clip-text) *:not(.bg-white):not(.text-slate-950):not(.text-slate-900):not(.bg-clip-text),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-amber-500:not(.bg-clip-text) *:not(.bg-white):not(.text-slate-950):not(.text-slate-900):not(.bg-clip-text) {
     color: #ffffff !important;
 }
 
