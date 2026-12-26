@@ -154,7 +154,7 @@ class EditorWorkflowTest extends TestCase
             'product_color' => '#1E1B4B',
             'garment_size' => 'M',
             'current_view' => 'front',
-            'front_canvas' => json_encode(['objects' => [['type' => 'rect', 'width' => 100, 'height' => 100]]]),
+            'front_canvas' => json_encode(['objects' => [['type' => 'image', 'src' => $largePreviewFront, 'width' => 100, 'height' => 100]]]),
             'back_canvas' => json_encode(['objects' => [['type' => 'circle', 'radius' => 50]]]),
             'preview_front' => $largePreviewFront,
             'preview_back' => $largePreviewBack,
@@ -169,6 +169,8 @@ class EditorWorkflowTest extends TestCase
         $this->assertNotNull($customization);
         $this->assertNotNull($customization->preview_front);
         $this->assertNotNull($customization->preview_back);
+        $savedFrontSrc = $customization->config_json['front_canvas']['objects'][0]['src'] ?? '';
+        $this->assertStringStartsWith('/uploads/customizations/', $savedFrontSrc);
     }
 
     public function test_template_catalog_has_minimum_20_per_product_and_real_fabrics_seeded(): void

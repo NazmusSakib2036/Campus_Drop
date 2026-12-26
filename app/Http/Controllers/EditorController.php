@@ -186,10 +186,10 @@ class EditorController extends Controller
                 'sleeve_stripe' => $request->boolean('sleeve_stripe', true),
                 'sleeve_text' => $request->input('sleeve_text', ''),
                 'template_id' => $request->input('template_id'),
-                'front_canvas' => $validated['front_canvas'],
-                'back_canvas' => $validated['back_canvas'] ?? [],
-                'left_sleeve_canvas' => $validated['left_sleeve_canvas'] ?? [],
-                'right_sleeve_canvas' => $validated['right_sleeve_canvas'] ?? [],
+                'front_canvas' => $this->externalizeCanvasImages($validated['front_canvas'], 'front'),
+                'back_canvas' => $this->externalizeCanvasImages($validated['back_canvas'] ?? [], 'back'),
+                'left_sleeve_canvas' => $this->externalizeCanvasImages($validated['left_sleeve_canvas'] ?? [], 'lsleeve'),
+                'right_sleeve_canvas' => $this->externalizeCanvasImages($validated['right_sleeve_canvas'] ?? [], 'rsleeve'),
             ];
 
             $previewFront = $this->storeBase64Image($validated['preview_front'] ?? null, 'front');
@@ -568,7 +568,44 @@ class EditorController extends Controller
     }
 
     /**
-     * Decode base64 data URL and save as image file, or fallback to raw string.
+     * Extract large embedded data-URI images inside Fabric.js canvas JSON onto disk
+     * so config_json stays tiny and never hits MySQL max_allowed_packet (error 2006).
+     */
+    private function externalizeCanvasImages(array $canvas, string $prefix): array
+    {
+        if (isset($canvas['objects']) && is_array($canvas['objects'])) {
+            foreach ($canvas['objects'] as $i => $obj) {
+                if (is_array($obj)) {
+                    $canvas['objects'][$i] = $this->externalizeCanvasObject($obj, $prefix);
+                }
+            }
+        }
+        return $canvas;
+    }
+
+    private function externalizeCanvasObject(array $obj, string $prefix): array
+    {
+        if (!empty($obj['src']) && is_string($obj['src'])) {
+            $src = $obj['src'];
+            if (str_starts_with($src, 'data:image/') && strlen($src) > 2048) {
+                $stored = $this->storeBase64Image($src, 'canvas_' . $prefix);
+                if ($stored && !str_starts_with($stored, 'data:')) {
+                    $obj['src'] = $stored;
+                }
+            }
+        }
+        if (isset($obj['objects']) && is_array($obj['objects'])) {
+            foreach ($obj['objects'] as $i => $child) {
+                if (is_array($child)) {
+                    $obj['objects'][$i] = $this->externalizeCanvasObject($child, $prefix);
+                }
+            }
+        }
+        return $obj;
+    }
+
+    /**
+     * Decode base64 (or UTF-8 SVG) data URL and save as image file, or fallback to raw string.
      */
     private function storeBase64Image(?string $dataUrl, string $prefix): ?string
     {
@@ -581,20 +618,32 @@ class EditorController extends Controller
         }
 
         try {
-            if (preg_match('/^data:image\/(\w+);base64,/', $dataUrl, $matches)) {
-                $type = strtolower($matches[1]);
-                if (!in_array($type, ['png', 'jpg', 'jpeg', 'webp', 'gif'])) {
-                    $type = 'png';
-                }
+            $uploadDir = public_path('uploads/customizations');
+            if (preg_match('/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i', $dataUrl, $matches)) {
+                $rawType = strtolower($matches[1]);
+                $ext = match ($rawType) {
+                    'jpeg', 'jpg' => 'jpg',
+                    'svg+xml' => 'svg',
+                    default => $rawType,
+                };
                 $base64Data = substr($dataUrl, strpos($dataUrl, ',') + 1);
                 $decoded = base64_decode($base64Data);
                 if ($decoded !== false) {
-                    $uploadDir = public_path('uploads/customizations');
                     if (!is_dir($uploadDir)) {
                         mkdir($uploadDir, 0755, true);
                     }
-                    $filename = $prefix . '_' . Auth::id() . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $type;
+                    $filename = $prefix . '_' . Auth::id() . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
                     file_put_contents($uploadDir . '/' . $filename, $decoded);
+                    return '/uploads/customizations/' . $filename;
+                }
+            } elseif (preg_match('/^data:image\/svg\+xml;(?:utf8|charset=utf-8),/i', $dataUrl)) {
+                $svgBody = rawurldecode(substr($dataUrl, strpos($dataUrl, ',') + 1));
+                if (str_contains($svgBody, '<svg')) {
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0755, true);
+                    }
+                    $filename = $prefix . '_' . Auth::id() . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.svg';
+                    file_put_contents($uploadDir . '/' . $filename, $svgBody);
                     return '/uploads/customizations/' . $filename;
                 }
             }
