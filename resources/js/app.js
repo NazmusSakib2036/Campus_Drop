@@ -130,47 +130,147 @@ document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.setAttribute('data-theme', 'light');
     }
 
-    // Hero Entry Animation if hero elements exist
+    // Top Scroll Progress Bar
+    const progressBar = document.getElementById('cd-scroll-progress');
+    if (progressBar) {
+        const updateProgress = () => {
+            const scrollTop = window.scrollY || document.documentElement.scrollTop;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const pct = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+            progressBar.style.width = pct + '%';
+        };
+        window.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
+    }
+
+    // Choreographed Hero 3D Entrance
     const heroHeadline = document.getElementById('hero-headline');
     if (heroHeadline) {
+        gsap.from('#hero-badge', {
+            opacity: 0,
+            y: -16,
+            duration: 0.7,
+            ease: 'power3.out',
+        });
         gsap.from('#hero-headline', {
             opacity: 0,
-            y: 40,
-            duration: 1,
+            y: 44,
+            rotateX: 16,
+            transformPerspective: 900,
+            duration: 0.95,
+            delay: 0.08,
             ease: 'power3.out',
         });
         gsap.from('#hero-subtext', {
             opacity: 0,
-            y: 30,
-            duration: 1,
+            y: 28,
+            duration: 0.85,
             delay: 0.2,
+            ease: 'power3.out',
+        });
+        gsap.from('#hero-controls', {
+            opacity: 0,
+            y: 22,
+            duration: 0.75,
+            delay: 0.28,
             ease: 'power3.out',
         });
         gsap.from('#hero-cta-group', {
             opacity: 0,
             y: 20,
-            duration: 0.8,
-            delay: 0.4,
+            duration: 0.75,
+            delay: 0.36,
+            ease: 'power3.out',
+        });
+        gsap.from('#hero-3d-stage', {
+            opacity: 0,
+            scale: 0.9,
+            rotateY: -12,
+            transformPerspective: 1100,
+            duration: 1.05,
+            delay: 0.15,
             ease: 'power3.out',
         });
     }
 
-    // Interactive 3D Card Hover Tilt Effects
-    document.querySelectorAll('.card-tilt').forEach((card) => {
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-            const rotateX = ((y - centerY) / centerY) * -7;
-            const rotateY = ((x - centerX) / centerX) * 7;
-            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+    // Animated Metrics Rollup Counters
+    document.querySelectorAll('[data-count-to]').forEach((el) => {
+        const target = parseFloat(el.dataset.countTo || '0');
+        const decimals = parseInt(el.dataset.countDecimals || '0', 10);
+        const prefix = el.dataset.countPrefix || '';
+        const suffix = el.dataset.countSuffix || '';
+        const counter = { val: 0 };
+        gsap.to(counter, {
+            val: target,
+            duration: 1.6,
+            delay: 0.35,
+            ease: 'power2.out',
+            onUpdate: () => {
+                el.textContent = prefix + counter.val.toFixed(decimals) + suffix;
+            },
         });
+    });
 
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+    // ScrollTrigger Section & Grid Reveals
+    document.querySelectorAll('[data-reveal]').forEach((el) => {
+        gsap.from(el, {
+            opacity: 0,
+            y: 34,
+            duration: 0.8,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+                trigger: el,
+                start: 'top 86%',
+                once: true,
+            },
         });
+    });
+
+    document.querySelectorAll('[data-reveal-grid]').forEach((grid) => {
+        const items = Array.from(grid.children).filter((ch) => ch.tagName !== 'TEMPLATE');
+        if (items.length === 0) return;
+        gsap.from(items, {
+            opacity: 0,
+            y: 28,
+            scale: 0.97,
+            duration: 0.65,
+            stagger: { amount: 0.42, from: 'start' },
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+                trigger: grid,
+                start: 'top 86%',
+                once: true,
+            },
+        });
+    });
+
+    // Delegated Interactive 3D Perspective Tilt + Dynamic Spotlight Glare
+    let activeTiltCard = null;
+    document.addEventListener('mousemove', (e) => {
+        const card = e.target.closest('.tilt-3d, .card-tilt');
+        if (activeTiltCard && activeTiltCard !== card) {
+            activeTiltCard.style.transform = '';
+            activeTiltCard = null;
+        }
+        if (!card) return;
+        activeTiltCard = card;
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rotateX = (((y - rect.height / 2) / (rect.height / 2)) * -5.5).toFixed(2);
+        const rotateY = (((x - rect.width / 2) / (rect.width / 2)) * 5.5).toFixed(2);
+        card.style.setProperty('--gx', `${x}px`);
+        card.style.setProperty('--gy', `${y}px`);
+        card.style.transform = `perspective(950px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+        if (activeTiltCard) {
+            activeTiltCard.style.transform = '';
+            activeTiltCard = null;
+        }
     });
 
     // Auto-init hero 3D canvas if present
