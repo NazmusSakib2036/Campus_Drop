@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Review;
 use App\Models\Supplier;
 use App\Models\University;
+use App\Services\HomeAnimationCatalog;
 use App\Services\TemplateCatalog;
 use Illuminate\Http\Request;
 
@@ -64,6 +65,7 @@ class HomeController extends Controller
 
         $templateCatalog = TemplateCatalog::all();
         $templateCategories = TemplateCatalog::categories();
+        $homeAnimation = HomeAnimationCatalog::currentConfig();
 
         return view('pages.home', compact(
             'categories',
@@ -75,7 +77,8 @@ class HomeController extends Controller
             'reviews',
             'stats',
             'templateCatalog',
-            'templateCategories'
+            'templateCategories',
+            'homeAnimation'
         ));
     }
 

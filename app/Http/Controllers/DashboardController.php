@@ -19,6 +19,7 @@ use App\Models\Product;
 use App\Models\ProductMaterial;
 use App\Models\Refund;
 use App\Models\Setting;
+use App\Services\HomeAnimationCatalog;
 use App\Models\Supplier;
 use App\Models\SupplierPayout;
 use App\Models\SupportTicket;
@@ -1069,6 +1070,44 @@ class DashboardController extends Controller
         }
 
         return back()->with('success', 'Marketplace shipping rates, commission fees, and bulk pricing tiers updated live!');
+    }
+
+    /**
+     * Admin: Homepage 3D Atmospheric Animations Control Center (Snow + 10 more + Off).
+     */
+    public function adminAnimations()
+    {
+        $animations = HomeAnimationCatalog::all();
+        $config = HomeAnimationCatalog::currentConfig();
+
+        return view('admin.homepage-animations', compact('animations', 'config'));
+    }
+
+    /**
+     * Admin: Save Homepage 3D Atmospheric Animation Selection.
+     */
+    public function updateAnimations(Request $request)
+    {
+        $allowedTypes = array_merge(['none'], HomeAnimationCatalog::ids());
+        $validated = $request->validate([
+            'home_animation_enabled' => 'nullable|boolean',
+            'home_animation_type' => 'required|string|in:' . implode(',', $allowedTypes),
+            'home_animation_intensity' => 'required|string|in:low,medium,high',
+            'home_animation_speed' => 'required|string|in:slow,normal,fast',
+        ]);
+
+        $enabled = $request->boolean('home_animation_enabled') && $validated['home_animation_type'] !== 'none';
+
+        Setting::set('home_animation_enabled', $enabled ? '1' : '0', 'appearance', 'Enable Homepage 3D Animation', 'boolean');
+        Setting::set('home_animation_type', $validated['home_animation_type'], 'appearance', 'Active Homepage 3D Animation Theme');
+        Setting::set('home_animation_intensity', $validated['home_animation_intensity'], 'appearance', 'Homepage Animation Particle Density');
+        Setting::set('home_animation_speed', $validated['home_animation_speed'], 'appearance', 'Homepage Animation Speed');
+
+        $label = $enabled
+            ? ('Homepage animation set to ' . ucwords(str_replace('_', ' ', $validated['home_animation_type'])) . '.')
+            : 'Homepage animation turned OFF.';
+
+        return back()->with('success', $label);
     }
 
     /**

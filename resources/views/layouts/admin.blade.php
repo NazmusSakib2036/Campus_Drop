@@ -234,6 +234,22 @@
                             {{ $hasGeminiKey ? 'Gemini' : 'Setup' }}
                         </span>
                     </a>
+
+                    @php
+                        $homeAnimCfg = \App\Services\HomeAnimationCatalog::currentConfig();
+                    @endphp
+                    <a href="{{ route('admin.animations') }}"
+                       class="flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all {{ request()->routeIs('admin.animations*') ? 'bg-violet-600 text-white shadow-md shadow-violet-600/25' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60' }}">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-[18px] h-[18px] shrink-0 {{ request()->routeIs('admin.animations*') ? 'text-white' : 'text-slate-400 dark:text-slate-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                            </svg>
+                            <span>Homepage FX</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase {{ request()->routeIs('admin.animations*') ? 'bg-white/20 text-white' : ($homeAnimCfg['enabled'] ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400') }}">
+                            {{ $homeAnimCfg['enabled'] ? 'ON' : 'OFF' }}
+                        </span>
+                    </a>
                 </div>
 
                 <!-- Workspace & Access -->

@@ -183,6 +183,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/api-settings', [DashboardController::class, 'updateApiSettings'])->name('api-settings.update');
         Route::post('/api-settings/test-gemini', [DashboardController::class, 'testGeminiConnection'])->name('api-settings.test-gemini');
 
+        // Homepage Atmospheric 3D Animations Control Center
+        Route::get('/homepage-animations', [DashboardController::class, 'adminAnimations'])->name('animations');
+        Route::post('/homepage-animations', [DashboardController::class, 'updateAnimations'])->name('animations.update');
+
         // Coupons & Discounts
         Route::get('/coupons', [DashboardController::class, 'adminCoupons'])->name('coupons');
         Route::post('/coupons', [DashboardController::class, 'storeCoupon'])->name('store-coupon');

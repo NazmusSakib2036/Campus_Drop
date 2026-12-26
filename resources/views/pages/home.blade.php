@@ -4,7 +4,14 @@
 
 @section('content')
 <div id="cd-scroll-progress" aria-hidden="true"></div>
-<canvas id="cd-home-snow-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-[15]" aria-hidden="true"></canvas>
+@if(!empty($homeAnimation['enabled']) && ($homeAnimation['type'] ?? 'none') !== 'none')
+<canvas id="cd-home-snow-canvas"
+        data-animation-type="{{ $homeAnimation['type'] }}"
+        data-animation-intensity="{{ $homeAnimation['intensity'] ?? 'medium' }}"
+        data-animation-speed="{{ $homeAnimation['speed'] ?? 'normal' }}"
+        class="fixed inset-0 w-full h-full pointer-events-none z-[15]"
+        aria-hidden="true"></canvas>
+@endif
 <div class="relative overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300">
 
     <!-- ======================================================== -->
