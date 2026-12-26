@@ -87,22 +87,24 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
     pedestalHalo.position.y = -1.27;
     stageGroup.add(pedestalHalo);
 
-    const ring1Mat = new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.30 });
-    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.008, 12, 128), ring1Mat);
-    ring1.rotation.set(Math.PI * 0.43, 0.24, 0.15);
+    const ring1Mat = new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.20 });
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.007, 12, 128), ring1Mat);
+    ring1.rotation.set(Math.PI * 0.45, 0.22, 0.12);
+    ring1.position.y = -0.15;
     stageGroup.add(ring1);
 
-    const ring2Mat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.25 });
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.96, 0.006, 12, 128), ring2Mat);
-    ring2.rotation.set(Math.PI * 0.56, -0.30, -0.18);
+    const ring2Mat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.17 });
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.14, 0.006, 12, 128), ring2Mat);
+    ring2.rotation.set(Math.PI * 0.54, -0.26, -0.14);
+    ring2.position.y = -0.12;
     stageGroup.add(ring2);
 
-    const node1 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 16), new THREE.MeshBasicMaterial({ color: 0x8b5cf6 }));
-    node1.position.set(1.72, 0, 0);
+    const node1 = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 16), new THREE.MeshBasicMaterial({ color: 0x8b5cf6 }));
+    node1.position.set(1.92, 0, 0);
     ring1.add(node1);
 
-    const node2 = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), new THREE.MeshBasicMaterial({ color: 0x06b6d4 }));
-    node2.position.set(-1.96, 0, 0);
+    const node2 = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 16), new THREE.MeshBasicMaterial({ color: 0x06b6d4 }));
+    node2.position.set(-2.14, 0, 0);
     ring2.add(node2);
 
     // 180 Ambient Floating Depth Particles
@@ -143,11 +145,11 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
     scene.add(garmentGroup);
 
     const garmentConfigs = {
-        hoodie: { front: '/images/hero/hoodie.png', back: '/images/hero/hoodie_back.png', depth: 0.28, size: 2.38, y: 0.08, edgeColor: '#1f232c' },
-        jersey: { front: '/images/hero/jersey.png', back: '/images/hero/jersey_back.png', depth: 0.19, size: 2.36, y: 0.08, edgeColor: '#131d35' },
-        tshirt: { front: '/images/hero/tshirt.png', back: '/images/hero/tshirt_back.png', depth: 0.20, size: 2.38, y: 0.08, edgeColor: '#252f3a' },
-        cap:    { front: '/images/hero/cap.png',    back: '/images/hero/cap_back.png',    depth: 0.38, size: 2.24, y: 0.06, edgeColor: '#1b2640' },
-        bag:    { front: '/images/hero/bag.png',    back: '/images/hero/bag_back.png',    depth: 0.28, size: 2.28, y: 0.09, edgeColor: '#161e2e' },
+        hoodie: { front: '/images/hero/hoodie.png', back: '/images/hero/hoodie_back.png', depth: 0.23, size: 2.34, y: 0.07, edgeColor: '#31353d' },
+        jersey: { front: '/images/hero/jersey.png', back: '/images/hero/jersey_back.png', depth: 0.14, size: 2.34, y: 0.08, edgeColor: '#1d2740' },
+        tshirt: { front: '/images/hero/tshirt.png', back: '/images/hero/tshirt_back.png', depth: 0.15, size: 2.34, y: 0.08, edgeColor: '#36414d' },
+        cap:    { front: '/images/hero/cap.png',    back: '/images/hero/cap_back.png',    depth: 0.28, size: 2.22, y: 0.07, edgeColor: '#23304b' },
+        bag:    { front: '/images/hero/bag.png',    back: '/images/hero/bag_back.png',    depth: 0.21, size: 2.28, y: 0.09, edgeColor: '#1f2837' },
     };
 
     const rawImages = {}; // { hoodie: { front: Image, back: Image } }
@@ -198,28 +200,26 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
         depthWrite: true,
     });
 
-    // Build 18 solid volumetric depth slices with subtle rounded bevel profile
-    const SLICE_COUNT = 18;
+    // Build 34 solid volumetric depth slices with smooth rounded bevel profile (no striping at 90°)
+    const SLICE_COUNT = 34;
     const coreMeshes = [];
     const sliceMaterials = [];
 
     for (let i = 0; i < SLICE_COUNT; i++) {
         const u = i / (SLICE_COUNT - 1); // 0 (back) -> 1 (front)
         const isFrontHalf = u >= 0.5;
-        // Center slices slightly brighter than deep seam crease; dark fabric shade gives real cloth thickness
         const distFromEdge = Math.min(u, 1 - u) * 2; // 0 at outer faces, 1 at center seam
-        const shade = 0.72 + (1 - distFromEdge) * 0.28;
+        const shade = 0.86 + (1 - distFromEdge) * 0.14;
         const mat = new THREE.MeshStandardMaterial({
             map: isFrontHalf ? coreFrontTex : coreBackTex,
             color: new THREE.Color(shade, shade, shade),
-            roughness: 0.88,
-            metalness: 0.06,
-            alphaTest: 0.42,
+            roughness: 0.86,
+            metalness: 0.04,
+            alphaTest: 0.55,
             side: THREE.DoubleSide,
             depthWrite: true,
         });
         const mesh = new THREE.Mesh(planeGeo, mat);
-        // Flip back-half slices 180 deg around Y so the back silhouette matches the back face seamlessly
         if (!isFrontHalf) {
             mesh.rotation.y = Math.PI;
         }
@@ -249,11 +249,11 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
         backPlane.scale.set(cfg.size, cfg.size, 1);
         backPlane.position.set(0, cfg.y, -halfD - 0.008);
 
-        // Volumetric core slices with subtle pillowy bevel (slight shrink at outer edge -> full at seam)
+        // Volumetric core slices with smooth rounded pillow bevel (inset slightly inside crisp front/back faces)
         coreMeshes.forEach(({ mesh, u }) => {
             const z = (u * 2 - 1) * halfD;
             const norm = Math.abs(u * 2 - 1); // 0 center, 1 outer face
-            const bevel = 1.0 - Math.pow(norm, 2.2) * 0.03;
+            const bevel = 0.965 - Math.pow(norm, 2.0) * 0.025;
             mesh.scale.set(cfg.size * bevel, cfg.size * bevel, 1);
             mesh.position.set(0, cfg.y, z);
         });
@@ -409,12 +409,13 @@ export function initHero3D(containerId = 'hero-3d-canvas') {
     // Light / Dark Theme Adaptation
     // ---------------------------------------------------------
     function applyTheme(isDark) {
-        hemiLight.intensity = isDark ? 1.15 : 1.45;
-        keyLight.intensity = isDark ? 1.05 : 1.3;
-        ring1Mat.opacity = isDark ? 0.42 : 0.28;
-        ring2Mat.opacity = isDark ? 0.36 : 0.24;
-        pedestalHaloMat.opacity = isDark ? 0.62 : 0.44;
-        particlesMat.opacity = isDark ? 0.72 : 0.56;
+        // Soft ambient rim so volumetric thickness reads smoothly from every angle
+        hemiLight.intensity = isDark ? 1.45 : 1.75;
+        keyLight.intensity = isDark ? 1.2 : 1.45;
+        ring1Mat.opacity = isDark ? 0.28 : 0.19;
+        ring2Mat.opacity = isDark ? 0.24 : 0.15;
+        pedestalHaloMat.opacity = isDark ? 0.56 : 0.40;
+        particlesMat.opacity = isDark ? 0.68 : 0.50;
     }
     applyTheme(document.documentElement.classList.contains('dark'));
     const onThemeChange = (e) => applyTheme(Boolean(e?.detail?.isDark));
