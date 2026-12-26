@@ -2102,7 +2102,7 @@ function editorApp() {
             };
     @endphp
     return {
-        currentTheme: localStorage.getItem('theme') || (document.documentElement.classList.contains('dark') ? 'dark' : 'light'),
+        currentTheme: localStorage.getItem('theme') === 'dark' ? 'dark' : 'light',
         customizationId: '{{ $customization->id ?? "" }}',
         productId: '{{ $selectedProduct->id ?? 1 }}',
         productIdMap: @json($productIdMap ?? []),
