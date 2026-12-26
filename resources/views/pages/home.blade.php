@@ -4,6 +4,7 @@
 
 @section('content')
 <div id="cd-scroll-progress" aria-hidden="true"></div>
+<canvas id="cd-home-snow-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-[15]" aria-hidden="true"></canvas>
 <div class="relative overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300">
 
     <!-- ======================================================== -->

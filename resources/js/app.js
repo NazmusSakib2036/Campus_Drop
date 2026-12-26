@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import Chart from 'chart.js/auto';
 import { jsPDF } from 'jspdf';
 import { initHero3D } from './hero-3d.js';
+import { initHomeSnow3D } from './snow-3d.js';
 import { Customizer3D, READY_THEMES } from './customizer-3d.js';
 import { CampusDropEditor } from './editor-2d.js';
 
@@ -19,6 +20,7 @@ window.Swal = Swal;
 window.Chart = Chart;
 window.jsPDF = jsPDF;
 window.initHero3D = initHero3D;
+window.initHomeSnow3D = initHomeSnow3D;
 window.Customizer3D = Customizer3D;
 window.READY_THEMES = READY_THEMES;
 window.CampusDropEditor = CampusDropEditor;
@@ -278,5 +280,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Auto-init hero 3D canvas if present
     if (document.getElementById('hero-3d-canvas')) {
         initHero3D('hero-3d-canvas');
+    }
+
+    // Auto-init full-page 3D snow atmospheric animation on homepage
+    if (document.getElementById('cd-home-snow-canvas')) {
+        initHomeSnow3D('cd-home-snow-canvas');
     }
 });
