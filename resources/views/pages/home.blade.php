@@ -157,7 +157,7 @@
                         <div class="float-hud-slow hidden sm:flex absolute -top-3.5 -left-3.5 px-3 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-violet-500/30 shadow-xl backdrop-blur-md items-center gap-2 pointer-events-none">
                             <span class="w-2.5 h-2.5 rounded-full bg-violet-500 animate-pulse"></span>
                             <div class="leading-tight">
-                                <div class="text-[10px] font-black text-slate-900 dark:text-white">360° Interactive WebGL</div>
+                                <div class="text-[10px] font-black text-slate-900 dark:text-white">Realistic 3D Showcase</div>
                                 <div class="text-[9px] font-mono text-violet-600 dark:text-violet-300" x-text="heroGarment.toUpperCase() + ' • THREE.JS'"></div>
                             </div>
                         </div>
@@ -168,7 +168,7 @@
                                     @click="toggleSpin()"
                                     :class="heroSpin ? 'bg-violet-600 text-white' : 'bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300'"
                                     class="px-2.5 py-1 rounded-xl text-[10px] font-black border border-white/40 dark:border-slate-700 shadow-md backdrop-blur-md transition cursor-pointer">
-                                <span x-text="heroSpin ? '⟳ Spin' : '❚❚ Paused'"></span>
+                                <span x-text="heroSpin ? '⟳ Float' : '❚❚ Paused'"></span>
                             </button>
                             <button type="button"
                                     @click="resetView()"
@@ -190,7 +190,7 @@
                         <!-- 3D Interaction Hint Pill -->
                         <div class="absolute bottom-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-[10px] font-bold text-slate-800 dark:text-slate-200 backdrop-blur-md flex items-center gap-2 pointer-events-none shadow-lg whitespace-nowrap">
                             <span class="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-ping"></span>
-                            <span>Drag 360° to Orbit • Scroll to Zoom</span>
+                            <span>Drag to Tilt 3D • Scroll to Zoom</span>
                         </div>
                     </div>
                 </div>
@@ -202,7 +202,7 @@
     <!-- ======================================================== -->
     <!-- KINETIC INFINITE MARQUEE RIBBON                          -->
     <!-- ======================================================== -->
-    <div class="py-3.5 bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-600 text-white shadow-inner border-y border-white/15 select-none">
+    <div class="cd-on-dark py-3.5 bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-600 text-white shadow-inner border-y border-white/15 select-none">
         <div class="cd-marquee">
             <div class="cd-marquee-track text-[11px] font-black uppercase tracking-[0.18em]">
                 @for($m = 0; $m < 2; $m++)
@@ -344,7 +344,7 @@
             </div>
 
             <!-- Bottom Bulk Merch Callout Strip -->
-            <div class="mt-12 rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-600 text-white shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="cd-on-dark mt-12 rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-600 text-white shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div class="space-y-1">
                     <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wider">Department & Fest Bulk Sourcing</span>
                     <h3 class="text-xl sm:text-2xl font-black font-display">Need 50 to 5,000+ pieces for your university club?</h3>

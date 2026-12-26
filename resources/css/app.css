@@ -213,30 +213,58 @@ html:not(.dark) body:not(.admin-shell) .text-gradient-primary {
     -webkit-text-fill-color: transparent !important;
 }
 
-/* 5. Preserve bright white text for Filled Brand Action Elements (Storefront) */
-html:not(.dark) body:not(.admin-shell) button.bg-gradient-to-r,
-html:not(.dark) body:not(.admin-shell) a.bg-gradient-to-r,
-html:not(.dark) body:not(.admin-shell) button[class*="bg-violet-600"],
-html:not(.dark) body:not(.admin-shell) a[class*="bg-violet-600"],
-html:not(.dark) body:not(.admin-shell) button[class*="bg-indigo-600"],
-html:not(.dark) body:not(.admin-shell) a[class*="bg-indigo-600"],
-html:not(.dark) body:not(.admin-shell) button[class*="bg-cyan-600"],
-html:not(.dark) body:not(.admin-shell) a[class*="bg-cyan-600"],
-html:not(.dark) body:not(.admin-shell) button[class*="bg-emerald-600"],
-html:not(.dark) body:not(.admin-shell) a[class*="bg-emerald-600"],
-html:not(.dark) body:not(.admin-shell) button[class*="bg-rose-600"],
-html:not(.dark) body:not(.admin-shell) a[class*="bg-rose-600"],
+/* 5. Preserve crisp white text ONLY on truly solid filled brand elements & solid gradients (never /10, /20 pastel tints or hover: utilities!) */
 html:not(.dark) body:not(.admin-shell) .bg-violet-600,
 html:not(.dark) body:not(.admin-shell) .bg-indigo-600,
 html:not(.dark) body:not(.admin-shell) .bg-cyan-600,
 html:not(.dark) body:not(.admin-shell) .bg-emerald-600,
 html:not(.dark) body:not(.admin-shell) .bg-rose-600,
-html:not(.dark) body:not(.admin-shell) .text-white-force {
+html:not(.dark) body:not(.admin-shell) .bg-violet-600.text-white,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-violet-600,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-indigo-600,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-cyan-600,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-amber-500,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-emerald-600,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-rose-600,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-br.from-violet-600,
+html:not(.dark) body:not(.admin-shell) .text-white-force,
+html:not(.dark) body:not(.admin-shell) .cd-on-dark,
+html:not(.dark) body:not(.admin-shell) .cd-on-dark .text-white,
+html:not(.dark) body:not(.admin-shell) .cd-on-dark h1,
+html:not(.dark) body:not(.admin-shell) .cd-on-dark h2,
+html:not(.dark) body:not(.admin-shell) .cd-on-dark h3,
+html:not(.dark) body:not(.admin-shell) .cd-on-dark p,
+html:not(.dark) body:not(.admin-shell) .cd-on-dark span:not([class*="text-slate-9"]) {
     color: #ffffff !important;
 }
 
-html:not(.dark) body:not(.admin-shell) button.bg-gradient-to-r *,
-html:not(.dark) body:not(.admin-shell) a.bg-gradient-to-r * {
+/* Keep white button text dark inside solid gradient banners */
+html:not(.dark) body:not(.admin-shell) .cd-on-dark .bg-white,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-violet-600 .bg-white,
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-indigo-600 .bg-white {
+    color: #0f172a !important;
+}
+
+html:not(.dark) body:not(.admin-shell) .hover\:bg-violet-600:hover,
+html:not(.dark) body:not(.admin-shell) .hover\:bg-indigo-600:hover,
+html:not(.dark) body:not(.admin-shell) .hover\:bg-cyan-600:hover {
+    color: #ffffff !important;
+}
+
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-violet-600 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-indigo-600 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-cyan-600 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900),
+html:not(.dark) body:not(.admin-shell) .bg-gradient-to-r.from-amber-500 *:not(.bg-white):not(.text-slate-950):not(.text-slate-900) {
+    color: #ffffff !important;
+}
+
+/* Explicitly preserve rich contrast on soft violet/indigo/cyan pastel tinted pills & buttons */
+html:not(.dark) body:not(.admin-shell) .bg-violet-600\/10,
+html:not(.dark) body:not(.admin-shell) .bg-violet-500\/10,
+html:not(.dark) body:not(.admin-shell) .from-violet-500\/10 {
+    color: #5b21b6 !important;
+}
+html:not(.dark) body:not(.admin-shell) .bg-violet-600\/10:hover {
     color: #ffffff !important;
 }
 
