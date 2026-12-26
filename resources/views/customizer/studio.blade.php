@@ -465,7 +465,7 @@ function customizerApp() {
         engine: null,
 
         supportsSleeves() {
-            return ['hoodie', 'jersey', 'tshirt'].includes(this.productType);
+            return ['jersey', 'tshirt'].includes(this.productType);
         },
 
         currentProductRecord() {

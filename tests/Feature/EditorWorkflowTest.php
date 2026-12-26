@@ -485,10 +485,13 @@ class EditorWorkflowTest extends TestCase
             $this->assertStringContainsString('/GSpat gs', $aiContent);
             $this->assertStringContainsString('0.70711 -0.70711 0.70711 0.70711', $aiContent);
             $this->assertGreaterThanOrEqual(2, substr_count($aiContent, '/ImFront Do'));
-            if (in_array($garmentType, ['tshirt', 'hoodie', 'jersey'], true)) {
+            if (in_array($garmentType, ['tshirt', 'jersey'], true)) {
                 // Panel 03/04 + Assembled Front + Assembled Back = 3 placements per sleeve XObject
                 $this->assertGreaterThanOrEqual(3, substr_count($aiContent, '/ImLSleeve Do'));
                 $this->assertGreaterThanOrEqual(3, substr_count($aiContent, '/ImRSleeve Do'));
+            } else {
+                $this->assertStringNotContainsString('/ImLSleeve Do', $aiContent);
+                $this->assertStringNotContainsString('/ImRSleeve Do', $aiContent);
             }
         }
     }
@@ -614,5 +617,42 @@ class EditorWorkflowTest extends TestCase
         $this->assertStringContainsString('CARRY STRAP / HANDLE PAIR', $bagSvg);
         $this->assertStringNotContainsString('LEFT SLEEVE', $bagSvg);
         $this->assertStringNotContainsString('COLLAR / NECKBAND TRIM', $bagSvg);
+
+        // 4. Hoodie .AI export + Admin SVG preview have hood & pocket panels (no hand/sleeve design)
+        $hoodieRes = $this->actingAs($user)->post('/editor/export-ai', [
+            'title' => 'Campus Heavyweight Hoodie',
+            'garment_type' => 'hoodie',
+            'garment_size' => 'L',
+            'color_mode' => 'gradient',
+            'product_color' => '#0F172A',
+            'product_color_secondary' => '#1D4ED8',
+            'jersey_accent_color' => '#06B6D4',
+            'collar_color' => '#0B132B',
+            'cuff_color' => '#06B6D4',
+            'preview_front' => $tinyPng,
+            'preview_back' => $tinyPng,
+            'preview_left_sleeve' => $tinyPng,
+            'preview_right_sleeve' => $tinyPng,
+        ]);
+        $hoodieRes->assertStatus(200);
+        $hoodieAi = $hoodieRes->getContent();
+        $this->assertStringContainsString('DOUBLE-LAYER HOOD PANEL', $hoodieAi);
+        $this->assertStringContainsString('KANGAROO POCKET PANEL', $hoodieAi);
+        $this->assertStringContainsString('RIBBED WAISTBAND & DRAWSTRING SPEC', $hoodieAi);
+        $this->assertStringNotContainsString('LEFT SLEEVE PANEL', $hoodieAi);
+        $this->assertStringNotContainsString('RIGHT SLEEVE PANEL', $hoodieAi);
+        $this->assertStringNotContainsString('/ImLSleeve Do', $hoodieAi);
+        $this->assertStringNotContainsString('/ImRSleeve Do', $hoodieAi);
+
+        $hoodieSvg = \App\Services\AiPrintFileGenerator::buildAllSectionsSvg([
+            'title' => 'Campus Heavyweight Hoodie',
+            'garment_type' => 'hoodie',
+            'preview_front' => $tinyPng,
+            'preview_back' => $tinyPng,
+        ]);
+        $this->assertStringContainsString('DOUBLE-LAYER HOOD PANEL', $hoodieSvg);
+        $this->assertStringContainsString('KANGAROO POCKET PANEL', $hoodieSvg);
+        $this->assertStringNotContainsString('LEFT SLEEVE', $hoodieSvg);
+        $this->assertStringNotContainsString('RIGHT SLEEVE', $hoodieSvg);
     }
 }

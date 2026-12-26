@@ -142,7 +142,7 @@ class AiPrintFileGenerator
         $collarStyle = (string) ($spec['collar_style'] ?? 'vneck');
         $collarLabel = self::pdfEscape(strtoupper($collarStyle));
         $sleeveText = self::pdfEscape((string) ($spec['sleeve_text'] ?? ''));
-        $hasSleeves = in_array($garmentRaw, ['jersey', 'tshirt', 'hoodie'], true);
+        $hasSleeves = in_array($garmentRaw, ['jersey', 'tshirt'], true);
 
         $fy = fn (float $y) => round($hPt - $y, 2);
 
@@ -220,8 +220,21 @@ class AiPrintFileGenerator
             $stream[] = '0.2 0.2 0.2 0.45 K 0.7 w [5 3] 0 d';
             $stream[] = "40 {$fy(826)} 675 30 re S [] 0 d";
             $stream[] = "BT /F2 8.5 Tf 0 0 0 0.75 k 52 {$fy(816)} Td (NOTE: HEAVYWEIGHT TOTE BAG — NO SLEEVE OR COLLAR PANELS REQUIRED) Tj ET";
+        } elseif ($garmentRaw === 'hoodie') {
+            self::appendPdfHoodieHood($stream, $hPt, 40, 575, 320, 190, $col, $acc);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(566)} Td (03. DOUBLE-LAYER HOOD PANEL  [11.5\" x 14\"]) Tj ET";
+
+            self::appendPdfHoodiePocket($stream, $hPt, 395, 575, 320, 190, $c1, $c2, $acc, $gradientAngle);
+            $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 395 {$fy(566)} Td (04. KANGAROO POCKET PANEL  [15\" x 8.5\"]) Tj ET";
+
+            $stream[] = "/GSfull gs {$cuff['pdf']} k";
+            $stream[] = "40 {$fy(826)} 675 30 re f";
+            $stream[] = "{$acc['pdf']} k";
+            $stream[] = "40 {$fy(802)} 675 4 re f";
+            $stream[] = '0 0 0 1 K 0.7 w [5 3] 0 d';
+            $stream[] = "40 {$fy(826)} 675 30 re S [] 0 d";
+            $stream[] = "BT /F2 9 Tf 0 0 0 0 k 52 {$fy(816)} Td (05. RIBBED WAISTBAND & DRAWSTRING SPEC  [20\" x 2.5\"  |  {$cuff['formatted']}]) Tj ET";
         } else {
-            // 3. LEFT SLEEVE BELL PANEL (x=40..360, y=575..765)
             self::appendPdfSleeve($stream, $hPt, 40, 575, 320, 190, $c1, $c2, $cuff, $acc, $pattern, $gradientAngle, (bool) ($spec['sleeve_stripe'] ?? true), $sleeveText);
             $stream[] = "BT /F2 10 Tf /GSfull gs 0 0 0 0.9 k 40 {$fy(566)} Td (03. LEFT SLEEVE PANEL  [14.5\" x 9.5\"]) Tj ET";
 
@@ -260,6 +273,13 @@ class AiPrintFileGenerator
         $stream[] = "BT /F2 10 Tf 0 0 0 0.9 k 760 {$fy(588)} Td (PRINT SHOP CMYK COLOR SEPARATION SPEC) Tj ET";
 
         $swatches = match ($garmentRaw) {
+            'hoodie' => [
+                ['Body Primary', $c1],
+                ['Body Gradient End', $c2],
+                ['Pattern & Trim Accent', $acc],
+                ['Hood / Neck Lining', $col],
+                ['Ribbed Hem & Cuffs', $cuff],
+            ],
             'cap' => [
                 ['Crown Primary', $c1],
                 ['Crown Gradient End', $c2],
@@ -460,7 +480,7 @@ class AiPrintFileGenerator
         $gradientAngle = (string) ($spec['gradient_angle'] ?? 'diagonal');
         $collarStyle = (string) ($spec['collar_style'] ?? 'vneck');
         $sleeveText = htmlspecialchars((string) ($spec['sleeve_text'] ?? ''), ENT_QUOTES, 'UTF-8');
-        $hasSleeves = in_array($garmentRaw, ['jersey', 'tshirt', 'hoodie'], true);
+        $hasSleeves = in_array($garmentRaw, ['jersey', 'tshirt'], true);
 
         $gradDef = match ($gradientAngle) {
             'horizontal' => ['0%', '50%', '100%', '50%'],
@@ -547,6 +567,26 @@ SUB,
   <g transform="translate(36, 700)">
     <rect x="0" y="0" width="640" height="42" rx="8" fill="#111827" stroke="#334155" stroke-width="1" stroke-dasharray="5 3" />
     <text x="320" y="26" fill="#94A3B8" font-size="11" font-weight="700" text-anchor="middle">HEAVYWEIGHT TOTE BAG — NO SLEEVE OR COLLAR PANELS REQUIRED</text>
+  </g>
+SUB,
+            'hoodie' => <<<SUB
+  <g transform="translate(36, 510)">
+    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. DOUBLE-LAYER HOOD PANEL (11.5" x 14")</text>
+    <path d="M88,128 C74,64 102,16 154,18 C194,20 210,56 196,94 L182,128 Z" fill="{$col}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
+    <path d="M168,36 C178,60 174,88 164,116" fill="none" stroke="{$acc}" stroke-width="2" stroke-dasharray="4 3" />
+    <circle cx="156" cy="96" r="5" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="140" y="148" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">CURVED HOOD PROFILE + EYELET</text>
+  </g>
+  <g transform="translate(376, 510)">
+    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">04. KANGAROO POCKET PANEL (15" x 8.5")</text>
+    <path d="M62,28 L218,28 L244,74 L224,122 L56,122 L36,74 Z" fill="{$c1}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
+    <path d="M62,28 L36,74 M218,28 L244,74" fill="none" stroke="{$acc}" stroke-width="3" stroke-linecap="round" />
+    <text x="140" y="148" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">FRONT POUCH + SIDE ENTRY OPENING</text>
+  </g>
+  <g transform="translate(36, 700)">
+    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">05. RIBBED WAISTBAND &amp; DRAWSTRING SPEC (20" x 2.5")</text>
+    <rect x="0" y="0" width="640" height="42" rx="4" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <rect x="0" y="28" width="640" height="6" fill="{$acc}" />
   </g>
 SUB,
             default => <<<SUB
@@ -1187,6 +1227,65 @@ SVG;
         $stream[] = "{$acc['pdf']} K 1.2 w [6 4] 0 d";
         $stream[] = ($x + 20) . " {$fy($y + 86)} m " . ($x + $w - 20) . " {$fy($y + 86)} l S [] 0 d";
         $stream[] = 'BT /F1 7.5 Tf 0 0 0 0.7 k ' . ($x + 64) . " {$fy($y + 150)} Td (BOTTOM GUSSET FOLD & BOX-CORNER LINE) Tj ET";
+    }
+
+    private static function appendPdfHoodieHood(
+        array &$stream,
+        int $pageH,
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        array $col,
+        array $acc
+    ): void {
+        $fy = fn (float $val) => round($pageH - $val, 2);
+        $hoodPath = implode(' ', [
+            ($x + 92) . " {$fy($y + 156)} m",
+            ($x + 76) . " {$fy($y + 76)} " . ($x + 114) . " {$fy($y + 18)} " . ($x + 182) . " {$fy($y + 22)} c",
+            ($x + 226) . " {$fy($y + 26)} " . ($x + 244) . " {$fy($y + 72)} " . ($x + 224) . " {$fy($y + 122)} c",
+            ($x + 206) . " {$fy($y + 156)} l h",
+        ]);
+        $stream[] = "/GSfull gs {$col['pdf']} k";
+        $stream[] = $hoodPath . ' f';
+        $stream[] = '0 0 0 0.85 K 1 w [5 3] 0 d';
+        $stream[] = $hoodPath . ' S [] 0 d';
+        $stream[] = "{$acc['pdf']} K 1.8 w [4 3] 0 d";
+        $stream[] = ($x + 190) . " {$fy($y + 42)} m " . ($x + 202) . " {$fy($y + 82)} " . ($x + 196) . " {$fy($y + 116)} " . ($x + 184) . " {$fy($y + 148)} c S [] 0 d";
+        $stream[] = 'BT /F1 7.5 Tf 0 0 0 0.7 k ' . ($x + 72) . " {$fy($y + 174)} Td (CURVED DOUBLE-LAYER HOOD + DRAWSTRING EYELET) Tj ET";
+    }
+
+    private static function appendPdfHoodiePocket(
+        array &$stream,
+        int $pageH,
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        array $c1,
+        array $c2,
+        array $acc,
+        string $gradientAngle
+    ): void {
+        $fy = fn (float $val) => round($pageH - $val, 2);
+        $pocketPath = implode(' ', [
+            ($x + 68) . " {$fy($y + 34)} m",
+            ($x + $w - 68) . " {$fy($y + 34)} l",
+            ($x + $w - 38) . " {$fy($y + 88)} l",
+            ($x + $w - 60) . " {$fy($y + 148)} l",
+            ($x + 60) . " {$fy($y + 148)} l",
+            ($x + 38) . " {$fy($y + 88)} l h",
+        ]);
+        $stream[] = 'q';
+        $stream[] = $pocketPath . ' W n';
+        self::appendPdfSmoothGradient($stream, $pageH, $x + 34, $y + 30, $w - 68, 122, $c1, $c2, $gradientAngle);
+        $stream[] = 'Q';
+        $stream[] = '0 0 0 0.85 K 1 w [5 3] 0 d';
+        $stream[] = $pocketPath . ' S [] 0 d';
+        $stream[] = "{$acc['pdf']} K 2.5 w";
+        $stream[] = ($x + 68) . " {$fy($y + 34)} m " . ($x + 38) . " {$fy($y + 88)} l S";
+        $stream[] = ($x + $w - 68) . " {$fy($y + 34)} m " . ($x + $w - 38) . " {$fy($y + 88)} l S";
+        $stream[] = 'BT /F1 7.5 Tf 0 0 0 0.7 k ' . ($x + 76) . " {$fy($y + 172)} Td (FRONT KANGAROO POUCH + SIDE ENTRY OPENING) Tj ET";
     }
 
     private static function appendPdfAssembledMockup(

@@ -419,10 +419,10 @@
                         </select>
                     </div>
 
-                    <!-- Product-Specific Trim Controls (Apparel Collar/Sleeve vs Cap Visor vs Bag Straps) -->
+                    <!-- Product-Specific Trim Controls (Apparel Collar/Sleeve vs Hoodie vs Cap Visor vs Bag Straps) -->
                     <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400" x-text="hasSleeves ? 'Collar, Sleeve & Cuff Trim' : (garmentType === 'cap' ? 'Brim / Visor & Sweatband Spec' : 'Handle Strap & Gusset Spec')"></span>
+                            <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400" x-text="hasSleeves ? 'Collar, Sleeve & Cuff Trim' : (garmentType === 'hoodie' ? 'Hood Trim & Ribbed Cuffs' : (garmentType === 'cap' ? 'Brim / Visor & Sweatband Spec' : 'Handle Strap & Gusset Spec'))"></span>
                             <label x-show="hasSleeves" class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
                                 <input type="checkbox" x-model="sleeveStripe" class="rounded accent-violet-600">
                                 <span>Sleeve Trim</span>
@@ -436,11 +436,11 @@
                             </select>
                             <label class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                                 <input type="color" x-model="collarColor" class="w-4 h-4 rounded border-0 bg-transparent cursor-pointer shrink-0">
-                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate" x-text="hasSleeves ? 'Collar' : (garmentType === 'cap' ? 'Brim/Visor' : 'Handle Strap')"></span>
+                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate" x-text="hasSleeves ? 'Collar' : (garmentType === 'hoodie' ? 'Hood / Neck' : (garmentType === 'cap' ? 'Brim/Visor' : 'Handle Strap'))"></span>
                             </label>
                             <label class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                                 <input type="color" x-model="cuffColor" class="w-4 h-4 rounded border-0 bg-transparent cursor-pointer shrink-0">
-                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate" x-text="hasSleeves ? 'Cuff' : (garmentType === 'cap' ? 'Sweatband' : 'Base Gusset')"></span>
+                                <span class="text-[9px] font-mono text-slate-600 dark:text-slate-300 truncate" x-text="hasSleeves ? 'Cuff' : (garmentType === 'hoodie' ? 'Ribbed Hem' : (garmentType === 'cap' ? 'Sweatband' : 'Base Gusset'))"></span>
                             </label>
                         </div>
                         <input x-show="hasSleeves" type="text" x-model="sleeveText" maxlength="12" placeholder="Sleeve Patch / Batch Text (e.g. CSE 26)" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-900 dark:text-white">
@@ -1097,13 +1097,40 @@
                                 </div>
                             </div>
 
-                            <!-- 05. Collar Band Cut Strip (Apparel Only — hidden for Cap & Bag) -->
-                            <div x-show="hasSleeves" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">05. Collar / Neckband Ribbing Strip (20&quot;&times;1.5&quot;)</span>
-                                    <span class="text-[10px] font-mono text-slate-400" x-text="collarStyle.toUpperCase() + ' • ' + cmykLabel(collarColor).short"></span>
+                            <!-- Hoodie Specific Panels: 03 Double-Layer Hood + 04 Kangaroo Pocket -->
+                            <div x-show="garmentType === 'hoodie'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400">03. Double-Layer Hood (11.5&quot;&times;14&quot;)</span>
+                                        <span class="text-[9px] font-mono text-slate-400" x-text="cmykLabel(collarColor).short"></span>
+                                    </div>
+                                    <svg class="w-full h-32" viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M88,124 C74,64 102,16 154,18 C194,20 210,56 196,94 L182,124 Z" :fill="collarColor" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 3"/>
+                                        <path d="M168,36 C178,60 174,88 164,116" fill="none" :stroke="jerseyAccentColor" stroke-width="2" stroke-dasharray="4 3"/>
+                                        <circle cx="156" cy="96" r="5" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.5"/>
+                                        <text x="140" y="136" fill="#64748B" font-size="9" font-weight="700" text-anchor="middle">Curved Hood Profile + Eyelet</text>
+                                    </svg>
                                 </div>
-                                <div class="h-8 rounded-lg border border-dashed border-slate-400/60 overflow-hidden relative" :style="'background-color:' + collarColor">
+                                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">04. Kangaroo Pocket (15&quot;&times;8.5&quot;)</span>
+                                        <span class="text-[9px] font-mono text-slate-400" x-text="cmykLabel(productColor).short"></span>
+                                    </div>
+                                    <svg class="w-full h-32" viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M62,22 L218,22 L244,68 L224,116 L56,116 L36,68 Z" :fill="productColor" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 3"/>
+                                        <path d="M62,22 L36,68 M218,22 L244,68" fill="none" :stroke="jerseyAccentColor" stroke-width="3" stroke-linecap="round"/>
+                                        <text x="140" y="134" fill="#64748B" font-size="9" font-weight="700" text-anchor="middle">Front Pouch + Side Entry Opening</text>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- 05. Bottom Trim Strip (Jersey/Tee Collar OR Hoodie Ribbed Hem/Waistband) -->
+                            <div x-show="hasSleeves || garmentType === 'hoodie'" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400" x-text="garmentType === 'hoodie' ? '05. Ribbed Waistband & Drawstring Spec (20&quot;×2.5&quot;)' : '05. Collar / Neckband Ribbing Strip (20&quot;×1.5&quot;)'"></span>
+                                    <span class="text-[10px] font-mono text-slate-400" x-text="garmentType === 'hoodie' ? ('RIBBED HEM • ' + cmykLabel(cuffColor).short) : (collarStyle.toUpperCase() + ' • ' + cmykLabel(collarColor).short)"></span>
+                                </div>
+                                <div class="h-8 rounded-lg border border-dashed border-slate-400/60 overflow-hidden relative" :style="'background-color:' + (garmentType === 'hoodie' ? cuffColor : collarColor)">
                                     <div class="absolute inset-x-0 bottom-1 h-1.5" :style="'background-color:' + jerseyAccentColor"></div>
                                 </div>
                             </div>
@@ -2542,10 +2569,19 @@ function editorApp() {
 
         /* ==================== WORKSPACE CONTROLS ==================== */
         get hasSleeves() {
-            return ['jersey', 'tshirt', 'hoodie'].includes(this.garmentType);
+            return ['jersey', 'tshirt'].includes(this.garmentType);
         },
 
         get cmykSpecRows() {
+            if (this.garmentType === 'hoodie') {
+                return [
+                    { label: 'Body Primary', hex: this.productColor },
+                    { label: 'Body Gradient End', hex: this.colorMode === 'gradient' ? this.productColorSecondary : this.productColor },
+                    { label: 'Pattern & Trim Accent', hex: this.jerseyAccentColor },
+                    { label: 'Hood / Neck Lining', hex: this.collarColor },
+                    { label: 'Ribbed Hem & Cuffs', hex: this.cuffColor },
+                ];
+            }
             if (this.garmentType === 'cap') {
                 return [
                     { label: 'Crown Primary', hex: this.productColor },
@@ -2575,7 +2611,7 @@ function editorApp() {
 
         switchGarmentType(type, silent = false) {
             this.garmentType = type;
-            if (!['jersey', 'tshirt', 'hoodie'].includes(type) && (this.activeView === 'left_sleeve' || this.activeView === 'right_sleeve')) {
+            if (!['jersey', 'tshirt'].includes(type) && (this.activeView === 'left_sleeve' || this.activeView === 'right_sleeve')) {
                 this.activeView = 'front';
                 if (this.editor) this.editor.switchView('front');
             }
@@ -4200,7 +4236,24 @@ function editorApp() {
                 </svg>`;
             }
 
-            // Bell-shaped Sleeve panel (Left / Right) — apparel only
+            if (panelType === 'hoodie_hood') {
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
+                    <path d="M88,120 C74,60 102,12 154,14 C194,16 210,52 196,90 L182,120 Z" fill="${colCol}" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 3"/>
+                    <path d="M168,32 C178,56 174,84 164,112" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="4 3"/>
+                    <circle cx="156" cy="92" r="5" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.5"/>
+                    <text x="140" y="135" fill="#94A3B8" font-family="sans-serif" font-size="9" font-weight="700" text-anchor="middle">Curved Hood Profile + Eyelet</text>
+                </svg>`;
+            }
+
+            if (panelType === 'hoodie_pocket') {
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
+                    <path d="M62,18 L218,18 L244,64 L224,112 L56,112 L36,64 Z" fill="${c1}" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 3"/>
+                    <path d="M62,18 L36,64 M218,18 L244,64" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
+                    <text x="140" y="132" fill="#94A3B8" font-family="sans-serif" font-size="9" font-weight="700" text-anchor="middle">Front Pouch + Side Entry Opening</text>
+                </svg>`;
+            }
+
+            // Bell-shaped Sleeve panel (Left / Right) — Jersey / T-Shirt only
             const sPath = 'M18,110 C55,14 225,14 262,110 L248,134 L32,134 Z';
             const stripe = this.sleeveStripe ? `<line x1="90" y1="15" x2="190" y2="15" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>` : '';
             return `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="140" viewBox="0 0 280 140">
@@ -4245,8 +4298,8 @@ function editorApp() {
                 ctx.font = 'bold 12px monospace';
                 ctx.fillText(`PRODUCT: ${this.garmentType.toUpperCase()}  |  SIZE: ${this.garmentSize}  |  ${this.cmykLabel(this.productColor).formatted} (${this.productColor})`, 32, 54);
 
-                const p3Type = this.garmentType === 'cap' ? 'cap_brim' : (this.garmentType === 'bag' ? 'bag_handles' : 'left_sleeve');
-                const p4Type = this.garmentType === 'cap' ? 'cap_sweatband' : (this.garmentType === 'bag' ? 'bag_gusset' : 'right_sleeve');
+                const p3Type = this.garmentType === 'cap' ? 'cap_brim' : (this.garmentType === 'bag' ? 'bag_handles' : (this.garmentType === 'hoodie' ? 'hoodie_hood' : 'left_sleeve'));
+                const p4Type = this.garmentType === 'cap' ? 'cap_sweatband' : (this.garmentType === 'bag' ? 'bag_gusset' : (this.garmentType === 'hoodie' ? 'hoodie_pocket' : 'right_sleeve'));
 
                 const [frontPanelImg, backPanelImg, p3Img, p4Img, frontMock, backMock] = await Promise.all([
                     this.loadSvgImage(this.getFlatSectionSvgString('front_panel')),
@@ -4259,8 +4312,8 @@ function editorApp() {
 
                 const fLabel = this.garmentType === 'cap' ? '01. FRONT CROWN PANEL (7.2" x 4.6")' : (this.garmentType === 'bag' ? '01. FRONT BAG PANEL (14" x 16")' : '01. FRONT BODY PANEL (21" x 29")');
                 const bLabel = this.garmentType === 'cap' ? '02. REAR ARCH & SNAPBACK (7.2" x 4.2")' : (this.garmentType === 'bag' ? '02. BACK BAG PANEL (14" x 16")' : '02. BACK BODY PANEL (21" x 29")');
-                const p3Label = this.garmentType === 'cap' ? '03. CURVED BRIM / VISOR (7.5" x 2.8")' : (this.garmentType === 'bag' ? '03. CARRY STRAP PAIR (2 x 26" x 1.25")' : '03. LEFT SLEEVE (14.5" x 9.5")');
-                const p4Label = this.garmentType === 'cap' ? '04. SWEATBAND & TOP BUTTON (23" x 1.5")' : (this.garmentType === 'bag' ? '04. BOTTOM GUSSET PANEL (14" x 4")' : '04. RIGHT SLEEVE (14.5" x 9.5")');
+                const p3Label = this.garmentType === 'cap' ? '03. CURVED BRIM / VISOR (7.5" x 2.8")' : (this.garmentType === 'bag' ? '03. CARRY STRAP PAIR (2 x 26" x 1.25")' : (this.garmentType === 'hoodie' ? '03. DOUBLE-LAYER HOOD (11.5" x 14")' : '03. LEFT SLEEVE (14.5" x 9.5")'));
+                const p4Label = this.garmentType === 'cap' ? '04. SWEATBAND & TOP BUTTON (23" x 1.5")' : (this.garmentType === 'bag' ? '04. BOTTOM GUSSET PANEL (14" x 4")' : (this.garmentType === 'hoodie' ? '04. KANGAROO POCKET (15" x 8.5")' : '04. RIGHT SLEEVE (14.5" x 9.5")'));
 
                 // 01 Front Panel + Live Artwork
                 ctx.fillStyle = '#111827';
@@ -4318,7 +4371,7 @@ function editorApp() {
                     if (rsi) ctx.drawImage(rsi, 601, 650, 200, 110);
                 }
 
-                // 05 Collar Neckband Strip (Apparel Only) or Product Note (Cap / Bag)
+                // 05 Collar Neckband Strip (Jersey/Tee) or Ribbed Waistband (Hoodie) or Product Note (Cap / Bag)
                 ctx.fillStyle = '#111827';
                 this.drawCanvasRoundRect(ctx, 32, 804, 884, 72, 14, true, false);
                 if (this.hasSleeves) {
@@ -4326,6 +4379,14 @@ function editorApp() {
                     ctx.font = 'bold 11px sans-serif';
                     ctx.fillText(`05. COLLAR / NECKBAND STRIP (${this.collarStyle.toUpperCase()} • ${this.cmykLabel(this.collarColor).short})`, 50, 824);
                     ctx.fillStyle = this.collarColor || '#0B132B';
+                    ctx.fillRect(50, 834, 848, 28);
+                    ctx.fillStyle = this.jerseyAccentColor || '#06B6D4';
+                    ctx.fillRect(50, 856, 848, 6);
+                } else if (this.garmentType === 'hoodie') {
+                    ctx.fillStyle = '#FBBF24';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.fillText(`05. RIBBED WAISTBAND & DRAWSTRING SPEC (20" x 2.5" • ${this.cmykLabel(this.cuffColor).short})`, 50, 824);
+                    ctx.fillStyle = this.cuffColor || '#0B132B';
                     ctx.fillRect(50, 834, 848, 28);
                     ctx.fillStyle = this.jerseyAccentColor || '#06B6D4';
                     ctx.fillRect(50, 856, 848, 6);
