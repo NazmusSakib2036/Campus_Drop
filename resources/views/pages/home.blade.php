@@ -13,6 +13,8 @@
              x-data="{
                  heroGarment: 'hoodie',
                  heroSpin: true,
+                 heroSide: 'front',
+                 heroDeg: 0,
                  activeTone: 0,
                  tones: [
                      { name: 'Obsidian Aurora', c1: '#0F172A', c2: '#312E81', acc: '#06B6D4' },
@@ -31,13 +33,19 @@
                      const t = this.tones[idx];
                      if (window.setHeroGarmentColor) window.setHeroGarmentColor(t.c1, t.c2, t.acc);
                  },
+                 snapView(view) {
+                     this.heroSpin = false;
+                     this.heroSide = view;
+                     if (window.setHeroView) window.setHeroView(view);
+                 },
                  toggleSpin() {
                      if (window.toggleHeroAutoRotate) this.heroSpin = window.toggleHeroAutoRotate();
                  },
                  resetView() {
                      if (window.resetHero3DView) { window.resetHero3DView(); this.heroSpin = true; }
                  }
-             }">
+             }"
+             @hero-view-changed.window="heroSide = $event.detail.side; heroDeg = $event.detail.deg">
         <!-- Drifting Ambient Aurora Orbs -->
         <div class="orb-float-1 absolute -top-28 -left-24 w-[520px] h-[520px] bg-violet-500/20 dark:bg-violet-600/25 rounded-full blur-[130px] pointer-events-none"></div>
         <div class="orb-float-2 absolute -bottom-32 -right-24 w-[560px] h-[560px] bg-cyan-400/20 dark:bg-cyan-500/20 rounded-full blur-[130px] pointer-events-none"></div>
@@ -157,23 +165,43 @@
                         <div class="float-hud-slow hidden sm:flex absolute -top-3.5 -left-3.5 px-3 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-violet-500/30 shadow-xl backdrop-blur-md items-center gap-2 pointer-events-none">
                             <span class="w-2.5 h-2.5 rounded-full bg-violet-500 animate-pulse"></span>
                             <div class="leading-tight">
-                                <div class="text-[10px] font-black text-slate-900 dark:text-white">Realistic 3D Showcase</div>
-                                <div class="text-[9px] font-mono text-violet-600 dark:text-violet-300" x-text="heroGarment.toUpperCase() + ' • THREE.JS'"></div>
+                                <div class="text-[10px] font-black text-slate-900 dark:text-white">360° All-Side 3D View</div>
+                                <div class="text-[9px] font-mono text-violet-600 dark:text-violet-300" x-text="heroGarment.toUpperCase() + ' • ' + heroSide.toUpperCase() + ' (' + heroDeg + '°)'"></div>
                             </div>
                         </div>
 
-                        <!-- Floating Top-Right Mini Controls (Spin / Reset) -->
-                        <div class="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+                        <!-- Floating Top-Right Mini Controls (Front / Side / Back / Spin / Reset) -->
+                        <div class="absolute top-3 right-3 flex items-center gap-1 z-20">
+                            <div class="inline-flex items-center p-0.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-md backdrop-blur-md">
+                                <button type="button"
+                                        @click="snapView('front')"
+                                        :class="heroSide === 'front' && !heroSpin ? 'bg-violet-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-violet-600'"
+                                        class="px-2 py-1 rounded-lg text-[10px] font-black transition cursor-pointer">
+                                    Front
+                                </button>
+                                <button type="button"
+                                        @click="snapView('side')"
+                                        :class="heroSide === 'side' && !heroSpin ? 'bg-violet-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-violet-600'"
+                                        class="px-2 py-1 rounded-lg text-[10px] font-black transition cursor-pointer">
+                                    Side
+                                </button>
+                                <button type="button"
+                                        @click="snapView('back')"
+                                        :class="heroSide === 'back' && !heroSpin ? 'bg-violet-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-violet-600'"
+                                        class="px-2 py-1 rounded-lg text-[10px] font-black transition cursor-pointer">
+                                    Back
+                                </button>
+                            </div>
                             <button type="button"
                                     @click="toggleSpin()"
                                     :class="heroSpin ? 'bg-violet-600 text-white' : 'bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300'"
-                                    class="px-2.5 py-1 rounded-xl text-[10px] font-black border border-white/40 dark:border-slate-700 shadow-md backdrop-blur-md transition cursor-pointer">
-                                <span x-text="heroSpin ? '⟳ Float' : '❚❚ Paused'"></span>
+                                    class="px-2.5 py-1.5 rounded-xl text-[10px] font-black border border-white/40 dark:border-slate-700 shadow-md backdrop-blur-md transition cursor-pointer">
+                                <span x-text="heroSpin ? '⟳ 360°' : '❚❚'"></span>
                             </button>
                             <button type="button"
                                     @click="resetView()"
                                     title="Reset Camera"
-                                    class="px-2 py-1 rounded-xl text-[10px] font-black bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 border border-white/40 dark:border-slate-700 shadow-md backdrop-blur-md hover:scale-105 transition cursor-pointer">
+                                    class="px-2 py-1.5 rounded-xl text-[10px] font-black bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 border border-white/40 dark:border-slate-700 shadow-md backdrop-blur-md hover:scale-105 transition cursor-pointer">
                                 ↺
                             </button>
                         </div>
@@ -190,7 +218,7 @@
                         <!-- 3D Interaction Hint Pill -->
                         <div class="absolute bottom-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-[10px] font-bold text-slate-800 dark:text-slate-200 backdrop-blur-md flex items-center gap-2 pointer-events-none shadow-lg whitespace-nowrap">
                             <span class="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-ping"></span>
-                            <span>Drag to Tilt 3D • Scroll to Zoom</span>
+                            <span>Drag 360° to Orbit All Sides • Scroll to Zoom</span>
                         </div>
                     </div>
                 </div>
