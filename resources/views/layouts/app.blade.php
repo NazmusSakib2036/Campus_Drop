@@ -92,6 +92,8 @@
     <!-- Vite Assets -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
+    <style>[x-cloak] { display: none !important; }</style>
+
     @stack('styles')
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased {{ request()->routeIs('editor.*') ? 'h-[100dvh] overflow-hidden' : 'min-h-screen flex flex-col' }} selection:bg-violet-600 selection:text-white relative overflow-x-hidden" x-data="{ mobileOpen: false }">

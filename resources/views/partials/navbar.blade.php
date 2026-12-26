@@ -34,7 +34,7 @@
                         </svg>
                     </button>
 
-                    <div x-show="open" 
+                    <div x-show="open" x-cloak
                          x-transition:enter="transition ease-out duration-200 transform" 
                          x-transition:enter-start="opacity-0 scale-95 -translate-y-2" 
                          x-transition:enter-end="opacity-100 scale-100 translate-y-0" 
@@ -112,7 +112,7 @@
                         </svg>
                     </button>
 
-                    <div x-show="open" 
+                    <div x-show="open" x-cloak
                          x-transition:enter="transition ease-out duration-200 transform" 
                          x-transition:enter-start="opacity-0 scale-95 -translate-y-2" 
                          x-transition:enter-end="opacity-100 scale-100 translate-y-0" 
@@ -166,18 +166,16 @@
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 
                 <!-- Modern Animated Theme Toggle Capsule -->
-                <button type="button" 
-                        x-data="{ isDark: document.documentElement.classList.contains('dark') }"
-                        @click="window.toggleTheme(); isDark = document.documentElement.classList.contains('dark')"
-                        @theme-changed.window="isDark = $event.detail.isDark"
-                        title="Toggle Dark / Light Mode" 
+                <button type="button"
+                        @click="window.toggleTheme()"
+                        title="Toggle Dark / Light Mode"
                         class="p-2 sm:p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-300 transition-all hover:scale-105 active:scale-95 shadow-sm group shrink-0">
                     <!-- Sun Icon (Shown in Dark Mode) -->
-                    <svg x-show="isDark" class="w-4 h-4 text-amber-400 group-hover:rotate-45 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="hidden dark:block w-4 h-4 text-amber-400 group-hover:rotate-45 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
                     <!-- Moon Icon (Shown in Light Mode) -->
-                    <svg x-show="!isDark" class="w-4 h-4 text-violet-600 group-hover:-rotate-12 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="block dark:hidden w-4 h-4 text-violet-600 group-hover:-rotate-12 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                     </svg>
                 </button>
@@ -234,7 +232,7 @@
                         </button>
 
                         <!-- User Profile Dropdown Menu -->
-                        <div x-show="userMenuOpen" 
+                        <div x-show="userMenuOpen" x-cloak
                              x-transition:enter="transition ease-out duration-200 transform" 
                              x-transition:enter-start="opacity-0 scale-95 -translate-y-2" 
                              x-transition:enter-end="opacity-100 scale-100 translate-y-0" 
@@ -326,7 +324,7 @@
                         title="Toggle Navigation Menu">
                     <svg class="w-5 h-5 transition-transform" :class="mobileOpen ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path x-show="!mobileOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
-                        <path x-show="mobileOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        <path x-show="mobileOpen" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
@@ -334,7 +332,7 @@
     </div>
 
     <!-- Mobile Drawer Navigation (Organized Luxury Sheet) -->
-    <div x-show="mobileOpen" 
+    <div x-show="mobileOpen" x-cloak
          x-transition:enter="transition ease-out duration-200" 
          x-transition:enter-start="opacity-0 -translate-y-4" 
          x-transition:enter-end="opacity-100 translate-y-0" 
