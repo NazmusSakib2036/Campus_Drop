@@ -30,6 +30,8 @@ class AiPrintFileGenerator
             'gradient_angle' => $cfg['gradient_angle'] ?? 'diagonal',
             'jersey_pattern' => $cfg['jersey_pattern'] ?? 'solid',
             'jersey_accent_color' => $cfg['jersey_accent_color'] ?? '#06B6D4',
+            'pattern_scale' => max(0.5, min(2.2, (float) ($cfg['pattern_scale'] ?? 1.0))),
+            'pattern_opacity' => max(0.1, min(1.0, (float) ($cfg['pattern_opacity'] ?? 0.85))),
             'collar_style' => $cfg['collar_style'] ?? 'vneck',
             'collar_color' => $cfg['collar_color'] ?? '#0B132B',
             'cuff_color' => $cfg['cuff_color'] ?? ($cfg['jersey_accent_color'] ?? '#06B6D4'),
@@ -80,6 +82,8 @@ class AiPrintFileGenerator
             'gradient_angle' => $data['gradient_angle'] ?? 'diagonal',
             'jersey_pattern' => $data['jersey_pattern'] ?? 'solid',
             'jersey_accent_color' => ColorConverter::resolveHex($data['jersey_accent_color'] ?? '#06B6D4', '#06B6D4'),
+            'pattern_scale' => max(0.5, min(2.2, (float) ($data['pattern_scale'] ?? 1.0))),
+            'pattern_opacity' => max(0.1, min(1.0, (float) ($data['pattern_opacity'] ?? 0.85))),
             'collar_style' => $data['collar_style'] ?? 'vneck',
             'collar_color' => ColorConverter::resolveHex($data['collar_color'] ?? '#0B132B', '#0B132B'),
             'cuff_color' => ColorConverter::resolveHex($data['cuff_color'] ?? ($data['jersey_accent_color'] ?? '#06B6D4'), '#06B6D4'),
@@ -501,7 +505,10 @@ class AiPrintFileGenerator
         $lSlMockBack = $hasSleeves ? self::toDataUri($spec['preview_right_sleeve'] ?? null, 18, 66, 36, 22, -24, 36, 77) : '';
         $rSlMockBack = $hasSleeves ? self::toDataUri($spec['preview_left_sleeve'] ?? null, 166, 66, 36, 22, 24, 184, 77) : '';
 
-        $patMarkup = self::buildPatternSvgMarkup($pattern, $acc);
+        $patScale = max(0.5, min(2.2, (float) ($spec['pattern_scale'] ?? 1.0)));
+        $patOpacity = max(0.1, min(1.0, (float) ($spec['pattern_opacity'] ?? 0.85)));
+        $graphicPatDefs = GraphicPatternLibrary::svgDefs($acc, 'aiGp', $patScale);
+        $patMarkup = self::buildPatternSvgMarkup($pattern, $acc, $patOpacity);
 
         $frontCut = match ($garmentRaw) {
             'cap' => 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 Z',
@@ -657,6 +664,7 @@ SUB,
     <pattern id="aiPatCircuit" width="75" height="75" patternUnits="userSpaceOnUse">
       <path d="M0,18 H24 L36,30 H62 M15,60 H42 L56,46 H75" fill="none" stroke="{$acc}" stroke-width="1.6" opacity="0.48"/>
     </pattern>
+    {$graphicPatDefs}
     <clipPath id="clipFrontPanel"><path d="{$collarCut}" /></clipPath>
     <clipPath id="clipBackPanel"><path d="{$backCut}" /></clipPath>
     <clipPath id="clipSleeve"><path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" /></clipPath>
@@ -983,9 +991,132 @@ SVG;
                 break;
 
             default:
+                if (GraphicPatternLibrary::find($pattern)) {
+                    self::appendPdfGraphicPattern($stream, $pageH, $x, $y, $w, $h, $acc, $pattern, $scale);
+                }
                 break;
         }
         $stream[] = '/GSfull gs';
+    }
+
+    /**
+     * Render native CMYK PDF vector tiles for the 20 GraphicPatternLibrary seamless patterns.
+     */
+    private static function appendPdfGraphicPattern(array &$stream, int $pageH, float $x, float $y, float $w, float $h, array $acc, string $pattern, float $scale = 1.0): void
+    {
+        $fy = fn (float $val) => round($pageH - $val, 2);
+        $pat = GraphicPatternLibrary::find($pattern);
+        if (!$pat) {
+            return;
+        }
+        $tileW = max(24.0, (float) $pat['width'] * $scale);
+        $tileH = max(24.0, (float) $pat['height'] * $scale);
+        $cols = (int) ceil($w / $tileW) + 1;
+        $rows = (int) ceil($h / $tileH) + 1;
+        $ux = $tileW / (float) $pat['width'];
+        $uy = $tileH / (float) $pat['height'];
+
+        for ($r = 0; $r < $rows; $r++) {
+            for ($c = 0; $c < $cols; $c++) {
+                $tx = $x + $c * $tileW;
+                $ty = $y + $r * $tileH;
+
+                switch ($pattern) {
+                    case 'leaf_drop_jacquard':
+                    case 'petal_cascade':
+                    case 'tropical_leaves':
+                        $stream[] = "/GSpat gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c f',
+                            $tx + 12 * $ux, $fy($ty + 18 * $uy),
+                            $tx + 12 * $ux, $fy($ty + 9 * $uy), $tx + 24 * $ux, $fy($ty + 8 * $uy), $tx + 27 * $ux, $fy($ty + 18 * $uy),
+                            $tx + 30 * $ux, $fy($ty + 29 * $uy), $tx + 22 * $ux, $fy($ty + 36 * $uy), $tx + 12 * $ux, $fy($ty + 18 * $uy));
+                        $stream[] = '/GSdark gs 0 0 0 1 k';
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c f',
+                            $tx + 46 * $ux, $fy($ty + 12 * $uy),
+                            $tx + 56 * $ux, $fy($ty + 14 * $uy), $tx + 60 * $ux, $fy($ty + 28 * $uy), $tx + 53 * $ux, $fy($ty + 37 * $uy),
+                            $tx + 46 * $ux, $fy($ty + 44 * $uy), $tx + 37 * $ux, $fy($ty + 37 * $uy), $tx + 46 * $ux, $fy($ty + 12 * $uy));
+                        $stream[] = "/GSsoft gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c f',
+                            $tx + 22 * $ux, $fy($ty + 52 * $uy),
+                            $tx + 34 * $ux, $fy($ty + 50 * $uy), $tx + 40 * $ux, $fy($ty + 60 * $uy), $tx + 32 * $ux, $fy($ty + 69 * $uy),
+                            $tx + 23 * $ux, $fy($ty + 76 * $uy), $tx + 13 * $ux, $fy($ty + 68 * $uy), $tx + 22 * $ux, $fy($ty + 52 * $uy));
+                        break;
+
+                    case 'honeycomb_dot_matrix':
+                    case 'diagonal_halftone':
+                        $stream[] = "/GSpat gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f %.2f %.2f re f', $tx + 8 * $ux, $fy($ty + 14 * $uy), 8 * $ux, 8 * $uy);
+                        $stream[] = '/GSdark gs 0 0 0 1 k';
+                        $stream[] = sprintf('%.2f %.2f %.2f %.2f re f', $tx + 32 * $ux, $fy($ty + 14 * $uy), 8 * $ux, 8 * $uy);
+                        $stream[] = "/GSsoft gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f %.2f %.2f re f', $tx + 20 * $ux, $fy($ty + 35 * $uy), 8 * $ux, 8 * $uy);
+                        break;
+
+                    case 'diamond_prism':
+                        $stream[] = "/GSpat gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l %.2f %.2f l f', $tx + 32 * $ux, $fy($ty + 4 * $uy), $tx + 58 * $ux, $fy($ty + 32 * $uy), $tx + 32 * $ux, $fy($ty + 32 * $uy));
+                        $stream[] = '/GSdark gs 0 0 0 1 k';
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l %.2f %.2f l f', $tx + 32 * $ux, $fy($ty + 32 * $uy), $tx + 58 * $ux, $fy($ty + 32 * $uy), $tx + 32 * $ux, $fy($ty + 60 * $uy));
+                        break;
+
+                    case 'geometric_mosaic':
+                        $stream[] = "/GSsoft gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l %.2f %.2f l f', $tx, $fy($ty + 56 * $uy), $tx + 32 * $ux, $fy($ty), $tx + 64 * $ux, $fy($ty + 56 * $uy));
+                        $stream[] = '/GSdark gs 0 0 0 1 k';
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l %.2f %.2f l f', $tx + 16 * $ux, $fy($ty + 28 * $uy), $tx + 48 * $ux, $fy($ty + 28 * $uy), $tx + 32 * $ux, $fy($ty + 56 * $uy));
+                        break;
+
+                    case 'chevron_weave':
+                    case 'wave_crest':
+                        $stream[] = sprintf('/GSpat gs %s K %.2f w 1 J', $acc['pdf'], max(1.2, 4.5 * $scale));
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l %.2f %.2f l %.2f %.2f l %.2f %.2f l S',
+                            $tx, $fy($ty + 24 * $uy), $tx + 16 * $ux, $fy($ty + 8 * $uy), $tx + 32 * $ux, $fy($ty + 24 * $uy), $tx + 48 * $ux, $fy($ty + 8 * $uy), $tx + 64 * $ux, $fy($ty + 24 * $uy));
+                        break;
+
+                    case 'slash_burst':
+                    case 'electric_bolts':
+                    case 'tiger_camo_pro':
+                        $stream[] = "/GSpat gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l %.2f %.2f l %.2f %.2f l f',
+                            $tx + 6 * $ux, $fy($ty + 64 * $uy), $tx + 26 * $ux, $fy($ty + 8 * $uy), $tx + 36 * $ux, $fy($ty + 8 * $uy), $tx + 16 * $ux, $fy($ty + 64 * $uy));
+                        $stream[] = '/GSdark gs 0 0 0 1 k';
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l %.2f %.2f l %.2f %.2f l f',
+                            $tx + 30 * $ux, $fy($ty + 68 * $uy), $tx + 48 * $ux, $fy($ty + 16 * $uy), $tx + 55 * $ux, $fy($ty + 16 * $uy), $tx + 37 * $ux, $fy($ty + 68 * $uy));
+                        break;
+
+                    case 'digital_glitch':
+                    case 'soundwave_bars':
+                    case 'carbon_crosshatch':
+                        $stream[] = "/GSpat gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f %.2f %.2f re f', $tx + 4 * $ux, $fy($ty + 14 * $uy), 26 * $ux, 6 * $uy);
+                        $stream[] = '/GSdark gs 0 0 0 1 k';
+                        $stream[] = sprintf('%.2f %.2f %.2f %.2f re f', $tx + 18 * $ux, $fy($ty + 34 * $uy), 34 * $ux, 7 * $uy);
+                        $stream[] = "/GSsoft gs {$acc['pdf']} k";
+                        $stream[] = sprintf('%.2f %.2f %.2f %.2f re f', $tx + 34 * $ux, $fy($ty + 52 * $uy), 32 * $ux, 6 * $uy);
+                        break;
+
+                    case 'topographic_waves':
+                    case 'liquid_marble':
+                    case 'brush_jacquard':
+                        $stream[] = sprintf('/GSpat gs %s K %.2f w 1 J', $acc['pdf'], max(1.0, 2.6 * $scale));
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f %.2f %.2f %.2f %.2f c S',
+                            $tx, $fy($ty + 24 * $uy), $tx + 24 * $ux, $fy($ty + 6 * $uy), $tx + 56 * $ux, $fy($ty + 42 * $uy), $tx + $tileW, $fy($ty + 24 * $uy));
+                        $stream[] = sprintf('/GSdark gs 0 0 0 1 K %.2f w 1 J', max(0.9, 2.2 * $scale));
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f %.2f %.2f %.2f %.2f c S',
+                            $tx, $fy($ty + 64 * $uy), $tx + 28 * $ux, $fy($ty + 46 * $uy), $tx + 62 * $ux, $fy($ty + 80 * $uy), $tx + $tileW, $fy($ty + 64 * $uy));
+                        break;
+
+                    default:
+                        $stream[] = sprintf('/GSpat gs %s K %.2f w 1 J', $acc['pdf'], max(1.0, 2.6 * $scale));
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l S', $tx + 14 * $ux, $fy($ty + 6 * $uy), $tx + 14 * $ux, $fy($ty + 22 * $uy));
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l S', $tx + 6 * $ux, $fy($ty + 14 * $uy), $tx + 22 * $ux, $fy($ty + 14 * $uy));
+                        $stream[] = sprintf('/GSdark gs 0 0 0 1 K %.2f w 1 J', max(0.9, 2.4 * $scale));
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l S', $tx + 42 * $ux, $fy($ty + 34 * $uy), $tx + 42 * $ux, $fy($ty + 50 * $uy));
+                        $stream[] = sprintf('%.2f %.2f m %.2f %.2f l S', $tx + 34 * $ux, $fy($ty + 42 * $uy), $tx + 50 * $ux, $fy($ty + 42 * $uy));
+                        break;
+                }
+            }
+        }
     }
 
     private static function appendPdfPanel(
@@ -1511,8 +1642,12 @@ SVG;
         ];
     }
 
-    private static function buildPatternSvgMarkup(string $pattern, string $acc): string
+    private static function buildPatternSvgMarkup(string $pattern, string $acc, float $opacity = 0.85): string
     {
+        if (GraphicPatternLibrary::find($pattern)) {
+            return GraphicPatternLibrary::svgPatternMarkup($pattern, 'aiGp', $opacity, 300, 365);
+        }
+
         return match ($pattern) {
             'diagonal_slash' => "<line x1='20' y1='310' x2='285' y2='90' stroke='{$acc}' stroke-width='16' opacity='0.85'/><line x1='45' y1='350' x2='285' y2='155' stroke='{$acc}' stroke-width='7' opacity='0.6'/>",
             'chevron_rise' => "<g fill='none' stroke='{$acc}' stroke-width='9' opacity='0.8'><polyline points='55,210 150,155 245,210'/><polyline points='45,270 150,210 255,270'/></g>",

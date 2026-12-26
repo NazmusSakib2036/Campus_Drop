@@ -9,6 +9,7 @@ use App\Models\ProductMaterial;
 use App\Models\Setting;
 use App\Services\AiPrintFileGenerator;
 use App\Services\ColorConverter;
+use App\Services\GraphicPatternLibrary;
 use App\Services\TemplateCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -105,6 +106,7 @@ class EditorController extends Controller
         $settings = Setting::all()->pluck('value', 'key');
         $templateCatalog = TemplateCatalog::all();
         $gradientPresets = TemplateCatalog::gradientPresets();
+        $graphicPatterns = GraphicPatternLibrary::all();
 
         return view('editor.index', compact(
             'products',
@@ -116,6 +118,7 @@ class EditorController extends Controller
             'preloadedTemplate',
             'templateCatalog',
             'gradientPresets',
+            'graphicPatterns',
             'productIdMap',
             'importedArtwork',
             'importedTitle',
@@ -180,6 +183,8 @@ class EditorController extends Controller
                 'fabric_name' => $request->input('fabric_name'),
                 'jersey_pattern' => $request->input('jersey_pattern', 'solid'),
                 'jersey_accent_color' => $request->input('jersey_accent_color', '#06B6D4'),
+                'pattern_scale' => max(0.5, min(2.2, (float) $request->input('pattern_scale', 1.0))),
+                'pattern_opacity' => max(0.1, min(1.0, (float) $request->input('pattern_opacity', 0.85))),
                 'collar_style' => $request->input('collar_style', 'vneck'),
                 'collar_color' => $request->input('collar_color', '#0B132B'),
                 'cuff_color' => $request->input('cuff_color', $request->input('jersey_accent_color', '#06B6D4')),
@@ -210,6 +215,8 @@ class EditorController extends Controller
                 'gradient_angle' => $configPayload['gradient_angle'],
                 'jersey_pattern' => $configPayload['jersey_pattern'],
                 'jersey_accent_color' => $configPayload['jersey_accent_color'],
+                'pattern_scale' => $configPayload['pattern_scale'],
+                'pattern_opacity' => $configPayload['pattern_opacity'],
                 'collar_style' => $configPayload['collar_style'],
                 'collar_color' => $configPayload['collar_color'],
                 'cuff_color' => $configPayload['cuff_color'],
@@ -542,6 +549,8 @@ class EditorController extends Controller
             'gradient_angle' => $request->input('gradient_angle', 'diagonal'),
             'jersey_pattern' => $request->input('jersey_pattern', 'solid'),
             'jersey_accent_color' => $request->input('jersey_accent_color', '#06B6D4'),
+            'pattern_scale' => max(0.5, min(2.2, (float) $request->input('pattern_scale', 1.0))),
+            'pattern_opacity' => max(0.1, min(1.0, (float) $request->input('pattern_opacity', 0.85))),
             'collar_style' => $request->input('collar_style', 'vneck'),
             'collar_color' => $request->input('collar_color', '#0B132B'),
             'cuff_color' => $request->input('cuff_color', '#06B6D4'),

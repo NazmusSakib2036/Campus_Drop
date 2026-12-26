@@ -64,3 +64,8 @@
 <g x-show="jerseyPattern === 'circuit'">
     <rect x="0" y="0" width="620" height="680" fill="url(#cdCircuitPat)" />
 </g>
+@foreach($graphicPatterns ?? [] as $gp)
+<g x-show="jerseyPattern === '{{ $gp['id'] }}'">
+    <rect x="0" y="0" width="620" height="680" fill="url(#sheetGp_{{ $gp['id'] }})" :opacity="patternOpacity" />
+</g>
+@endforeach

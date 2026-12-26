@@ -155,7 +155,125 @@
     </div>
 </div>
 
-<!-- TAB 5: LAYERS -->
+<!-- TAB 5: ALL-OVER GRAPHIC PATTERNS (20+ Custom Seamless Designs) -->
+<div x-show="activeSidebarTab === 'patterns'" class="space-y-3.5" x-data="{ patCat: 'all' }">
+    <div class="flex items-center justify-between">
+        <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Graphic Patterns</h3>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400">Apply to <span class="capitalize font-bold" x-text="garmentType"></span> &amp; all sections</p>
+        </div>
+        <button type="button"
+                @click="applyGraphicPattern('solid')"
+                x-show="jerseyPattern !== 'solid'"
+                class="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[10px] font-bold transition cursor-pointer">
+            Clear
+        </button>
+    </div>
+
+    <!-- Live Pattern Customization Controls -->
+    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Pattern Color</span>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+                <span class="text-[9px] font-mono text-cyan-600 dark:text-cyan-400 font-bold" x-text="cmykLabel(jerseyAccentColor).short"></span>
+                <input type="color" x-model="jerseyAccentColor" class="w-6 h-6 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer">
+            </label>
+        </div>
+
+        <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px]">
+                <span class="font-bold text-slate-600 dark:text-slate-300">Tile Scale</span>
+                <span class="font-mono font-bold text-violet-600 dark:text-violet-400" x-text="Math.round(patternScale * 100) + '%'"></span>
+            </div>
+            <input type="range" min="0.5" max="2.0" step="0.05" x-model.number="patternScale"
+                   class="w-full h-1.5 accent-violet-600 cursor-pointer">
+        </div>
+
+        <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px]">
+                <span class="font-bold text-slate-600 dark:text-slate-300">Opacity</span>
+                <span class="font-mono font-bold text-cyan-600 dark:text-cyan-400" x-text="Math.round(patternOpacity * 100) + '%'"></span>
+            </div>
+            <input type="range" min="0.15" max="1.0" step="0.05" x-model.number="patternOpacity"
+                   class="w-full h-1.5 accent-cyan-500 cursor-pointer">
+        </div>
+    </div>
+
+    <!-- Category Filter Pills -->
+    <div class="flex flex-wrap gap-1">
+        <template x-for="cat in ['all', 'Jacquard', 'Organic', 'Geometric', 'Athletic', 'Tech']" :key="cat">
+            <button type="button"
+                    @click="patCat = cat"
+                    :class="patCat === cat ? 'bg-violet-600 text-white shadow-sm font-black' : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'"
+                    class="px-2 py-1 rounded-lg text-[9.5px] font-bold capitalize transition cursor-pointer"
+                    x-text="cat === 'all' ? 'All (20)' : cat"></button>
+        </template>
+    </div>
+
+    <!-- 20 Seamless Custom Graphic Patterns Swatch Grid -->
+    <div class="grid grid-cols-2 gap-2">
+        <button type="button"
+                @click="applyGraphicPattern('solid')"
+                :class="jerseyPattern === 'solid' ? 'ring-2 ring-violet-500 border-violet-500' : 'border-slate-200 dark:border-slate-800 hover:border-violet-400'"
+                class="p-1.5 rounded-xl bg-white dark:bg-slate-950 border transition text-left space-y-1 cursor-pointer">
+            <div class="h-14 rounded-lg border border-slate-200/70 dark:border-slate-800 flex items-center justify-center text-[10px] font-bold text-white/90"
+                 :style="`background: linear-gradient(135deg, ${productColor}, ${colorMode === 'gradient' ? productColorSecondary : productColor});`">
+                None
+            </div>
+            <div class="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate px-0.5">Clean Body</div>
+        </button>
+
+        <template x-for="gp in (graphicPatterns || []).filter(p => patCat === 'all' || p.category === patCat)" :key="gp.id">
+            <button type="button"
+                    @click="applyGraphicPattern(gp.id)"
+                    :class="jerseyPattern === gp.id ? 'ring-2 ring-violet-500 border-violet-500 shadow-md' : 'border-slate-200 dark:border-slate-800 hover:border-violet-400'"
+                    class="p-1.5 rounded-xl bg-white dark:bg-slate-950 border transition text-left space-y-1 group cursor-pointer relative overflow-hidden">
+                <div class="h-14 rounded-lg overflow-hidden border border-slate-200/60 dark:border-slate-800 relative"
+                     :style="`background: linear-gradient(135deg, ${productColor}, ${colorMode === 'gradient' ? productColorSecondary : productColor});`">
+                    <svg class="w-full h-full" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="0" y="0" width="120" height="72" :fill="`url(#sheetGp_${gp.id})`" :opacity="Math.max(0.55, patternOpacity)"/>
+                    </svg>
+                    <span x-show="gp.badge"
+                          class="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[8px] leading-none font-black uppercase bg-white/90 text-violet-700 shadow-xs"
+                          x-text="gp.badge"></span>
+                </div>
+                <div class="px-0.5">
+                    <div class="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-violet-600 dark:group-hover:text-violet-300" x-text="gp.name"></div>
+                    <div class="text-[9px] text-slate-400 font-semibold leading-tight" x-text="gp.category"></div>
+                </div>
+            </button>
+        </template>
+    </div>
+
+    <!-- Classic Athletic Cut & Panel Overlays -->
+    <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Classic Panel Cuts</div>
+        <div class="flex flex-wrap gap-1.5">
+            <template x-for="cp in [
+                { id: 'geometric_shards', name: 'Shards' },
+                { id: 'side_panels', name: 'Side Panels' },
+                { id: 'polygonal_web', name: 'Web' },
+                { id: 'camo_splash', name: 'Camo' },
+                { id: 'diagonal_slash', name: 'Slash' },
+                { id: 'halftone_v', name: 'V-Wave' },
+                { id: 'cyber_stripes', name: 'Stripes' },
+                { id: 'hex_mesh', name: 'Hex' },
+                { id: 'varsity_split', name: 'Split' },
+                { id: 'chevron_rise', name: 'Chevron' },
+                { id: 'retro_hoops', name: 'Hoops' },
+                { id: 'circuit', name: 'Circuit' }
+            ]" :key="cp.id">
+                <button type="button"
+                        @click="applyGraphicPattern(cp.id)"
+                        :class="jerseyPattern === cp.id ? 'bg-cyan-600 text-white font-black shadow-sm' : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'"
+                        class="px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                        x-text="cp.name"></button>
+            </template>
+        </div>
+    </div>
+</div>
+
+<!-- TAB 6: LAYERS -->
 <div x-show="activeSidebarTab === 'layers'" class="space-y-3">
     @include('editor.partials.layers-content')
 </div>

@@ -766,6 +766,16 @@
                     <span class="text-[8px] font-bold mt-0.5">Shapes</span>
                 </button>
 
+                <!-- Patterns Tab (20+ Custom Seamless Graphic Overlays) -->
+                <button type="button" 
+                        @click="toggleDockTab('patterns')" 
+                        :class="desktopDockOpen && activeSidebarTab === 'patterns' ? 'bg-gradient-to-b from-cyan-600 to-violet-600 text-white shadow-lg shadow-cyan-500/30' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'" 
+                        class="w-11 h-11 rounded-2xl flex flex-col items-center justify-center transition-all group"
+                        title="20+ Graphic Patterns & Jacquard Textures">
+                    <svg class="w-5 h-5 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+                    <span class="text-[8px] font-bold mt-0.5">Patterns</span>
+                </button>
+
                 <!-- Themes Tab -->
                 <button type="button" 
                         @click="toggleDockTab('templates')" 
@@ -804,6 +814,7 @@
                         <span x-show="activeSidebarTab === 'upload'">🎨 Upload & Media</span>
                         <span x-show="activeSidebarTab === 'text'">✍️ Typography</span>
                         <span x-show="activeSidebarTab === 'shapes'">🔷 Shapes & Badges</span>
+                        <span x-show="activeSidebarTab === 'patterns'">🌊 Graphic Patterns (20)</span>
                         <span x-show="activeSidebarTab === 'templates'">✨ Campus Themes</span>
                         <span x-show="activeSidebarTab === 'layers'">📚 Canvas Layers</span>
                     </div>
@@ -857,6 +868,18 @@
                         <stop offset="0%" :stop-color="jerseyAccentColor" stop-opacity="0.92" />
                         <stop offset="100%" :stop-color="jerseyAccentColor" stop-opacity="0.16" />
                     </linearGradient>
+                    @foreach($graphicPatterns ?? [] as $gp)
+                        @php
+                            $reactiveBody = str_replace(
+                                ['fill="{ACCENT}"', 'stroke="{ACCENT}"'],
+                                [':fill="jerseyAccentColor"', ':stroke="jerseyAccentColor"'],
+                                $gp['svg_body']
+                            );
+                        @endphp
+                        <pattern id="sheetGp_{{ $gp['id'] }}" width="{{ $gp['width'] }}" height="{{ $gp['height'] }}" patternUnits="userSpaceOnUse" :patternTransform="`scale(${patternScale})`">
+                            {!! $reactiveBody !!}
+                        </pattern>
+                    @endforeach
                 </defs>
             </svg>
             
@@ -1690,10 +1713,11 @@
 
         <!-- Sub-tabs when Mobile Tab is 'add' -->
         <template x-if="mobileTab === 'add'">
-            <div class="grid grid-cols-4 p-1.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-white/10 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <div class="grid grid-cols-5 p-1.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-white/10 text-[10px] font-bold text-slate-500 dark:text-slate-400">
                 <button type="button" @click="activeSidebarTab = 'upload'" :class="activeSidebarTab === 'upload' ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl shadow font-black' : ''" class="py-1.5 text-center transition">Upload</button>
                 <button type="button" @click="activeSidebarTab = 'text'" :class="activeSidebarTab === 'text' ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl shadow font-black' : ''" class="py-1.5 text-center transition">Text</button>
                 <button type="button" @click="activeSidebarTab = 'shapes'" :class="activeSidebarTab === 'shapes' ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl shadow font-black' : ''" class="py-1.5 text-center transition">Shapes</button>
+                <button type="button" @click="activeSidebarTab = 'patterns'" :class="activeSidebarTab === 'patterns' ? 'bg-gradient-to-r from-cyan-600 to-violet-600 text-white rounded-xl shadow font-black' : ''" class="py-1.5 text-center transition">Patterns</button>
                 <button type="button" @click="activeSidebarTab = 'templates'" :class="activeSidebarTab === 'templates' ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl shadow font-black' : ''" class="py-1.5 text-center transition">Themes</button>
             </div>
         </template>
@@ -2120,6 +2144,32 @@ function editorApp() {
         selectedFabricName: '{{ $customization->config_json["fabric_name"] ?? "" }}',
         jerseyPattern: @json($customization->config_json['jersey_pattern'] ?? ($preloadedTemplate['pattern'] ?? 'solid')),
         jerseyAccentColor: @json($customization->config_json['jersey_accent_color'] ?? ($preloadedTemplate['accent_color'] ?? '#06B6D4')),
+        patternScale: Number(@json($customization->config_json['pattern_scale'] ?? 1.0)),
+        patternOpacity: Number(@json($customization->config_json['pattern_opacity'] ?? 0.85)),
+        graphicPatterns: @json($graphicPatterns ?? []),
+        applyGraphicPattern(patId) {
+            this.jerseyPattern = patId;
+            if (typeof this.refreshSheetPreviews === 'function' && this.activeView === 'all_sections') {
+                this.refreshSheetPreviews();
+            }
+            if (typeof window.showToast === 'function' && patId !== 'solid') {
+                const found = (this.graphicPatterns || []).find(p => p.id === patId) || (this.patternOptions || []).find(p => p.id === patId);
+                window.showToast('success', 'Applied pattern: ' + (found ? found.name : patId));
+            }
+        },
+        buildGraphicPatternDefs(idPrefix, accentColor) {
+            const scale = Math.max(0.5, Math.min(2.2, Number(this.patternScale || 1.0)));
+            return (this.graphicPatterns || []).map(p => {
+                const body = String(p.svg_body || '').replaceAll('{ACCENT}', accentColor);
+                return `<pattern id="${idPrefix}_${p.id}" width="${p.width}" height="${p.height}" patternUnits="userSpaceOnUse" patternTransform="scale(${scale})">${body}</pattern>`;
+            }).join('');
+        },
+        buildGraphicPatternRect(patId, idPrefix, w, h) {
+            const found = (this.graphicPatterns || []).find(p => p.id === patId);
+            if (!found) return '';
+            const op = Math.max(0.15, Math.min(1.0, Number(this.patternOpacity || 0.85)));
+            return `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#${idPrefix}_${found.id})" opacity="${op}" />`;
+        },
         collarStyle: @json($customization->config_json['collar_style'] ?? 'vneck'),
         collarColor: @json($customization->config_json['collar_color'] ?? '#0B132B'),
         cuffColor: @json($customization->config_json['cuff_color'] ?? ($preloadedTemplate['accent_color'] ?? '#06B6D4')),
@@ -2137,6 +2187,7 @@ function editorApp() {
         gradientPresets: @json($gradientPresets ?? []),
         patternOptions: [
             { id: 'solid', name: 'Clean Body (No Pattern)' },
+            ...@json(collect($graphicPatterns ?? [])->map(fn ($p) => ['id' => $p['id'], 'name' => '✦ ' . $p['name'] . ' (' . $p['category'] . ')'])->values()->all()),
             { id: 'geometric_shards', name: 'Geometric Shards' },
             { id: 'side_panels', name: 'Side & Shoulder Panels' },
             { id: 'polygonal_web', name: 'Polygonal Shatter Web' },
@@ -3270,6 +3321,12 @@ function editorApp() {
                 if (design.config.jersey_accent_color) {
                     this.jerseyAccentColor = design.config.jersey_accent_color;
                 }
+                if (typeof design.config.pattern_scale !== 'undefined') {
+                    this.patternScale = Number(design.config.pattern_scale) || 1.0;
+                }
+                if (typeof design.config.pattern_opacity !== 'undefined') {
+                    this.patternOpacity = Number(design.config.pattern_opacity) || 0.85;
+                }
                 if (design.config.collar_style) {
                     this.collarStyle = design.config.collar_style;
                 }
@@ -3372,6 +3429,8 @@ function editorApp() {
                         fabric_name: this.selectedFabricName,
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.jerseyAccentColor,
+                        pattern_scale: this.patternScale,
+                        pattern_opacity: this.patternOpacity,
                         collar_style: this.collarStyle,
                         collar_color: this.collarColor,
                         cuff_color: this.cuffColor,
@@ -3459,9 +3518,12 @@ function editorApp() {
                 <linearGradient id="expSpeedGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stop-color="${accent}" stop-opacity="0.92" />
                     <stop offset="100%" stop-color="${accent}" stop-opacity="0.16" />
-                </linearGradient>`;
+                </linearGradient>
+                ${this.buildGraphicPatternDefs('expGp', accent)}`;
 
             const patternOverlay = () => {
+                const gpRect = this.buildGraphicPatternRect(pat, 'expGp', 620, 680);
+                if (gpRect) return gpRect;
                 if (pat === 'geometric_shards') return `<rect x="0" y="0" width="620" height="680" fill="url(#expShards)" />`;
                 if (pat === 'polygonal_web') return `<rect x="0" y="0" width="620" height="680" fill="url(#expWeb)" />`;
                 if (pat === 'camo_splash') return `<rect x="0" y="0" width="620" height="680" fill="url(#expCamo)" />`;
@@ -4073,6 +4135,8 @@ function editorApp() {
                         gradient_angle: this.gradientAngle,
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.jerseyAccentColor,
+                        pattern_scale: this.patternScale,
+                        pattern_opacity: this.patternOpacity,
                         collar_style: this.collarStyle,
                         collar_color: this.collarColor,
                         cuff_color: this.cuffColor,
@@ -4139,9 +4203,12 @@ function editorApp() {
                 </pattern>
                 <pattern id="fpCircuit" width="75" height="75" patternUnits="userSpaceOnUse">
                     <path d="M0,18 H24 L36,30 H62 M15,60 H42 L56,46 H75" fill="none" stroke="${accent}" stroke-width="1.6" opacity="0.48"/>
-                </pattern>`;
+                </pattern>
+                ${this.buildGraphicPatternDefs('fpGp', accent)}`;
 
             const patSvg = () => {
+                const gpRect = this.buildGraphicPatternRect(pat, 'fpGp', 300, 365);
+                if (gpRect) return gpRect;
                 if (pat === 'diagonal_slash') return `<line x1="15" y1="310" x2="285" y2="95" stroke="${accent}" stroke-width="16" opacity="0.85"/><line x1="35" y1="348" x2="285" y2="155" stroke="${accent}" stroke-width="7" opacity="0.65"/>`;
                 if (pat === 'cyber_stripes') return `<path d="M25,40 L225,360" stroke="${accent}" stroke-width="24" opacity="0.45"/><path d="M68,25 L268,345" stroke="${accent}" stroke-width="10" opacity="0.65"/>`;
                 if (pat === 'geometric_shards') return `<rect x="0" y="0" width="300" height="365" fill="url(#fpShards)"/>`;
@@ -4617,6 +4684,8 @@ function editorApp() {
                         fabric_name: this.selectedFabricName,
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.jerseyAccentColor,
+                        pattern_scale: this.patternScale,
+                        pattern_opacity: this.patternOpacity,
                         collar_style: this.collarStyle,
                         collar_color: this.collarColor,
                         cuff_color: this.cuffColor,
