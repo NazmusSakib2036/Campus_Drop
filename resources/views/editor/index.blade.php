@@ -1873,11 +1873,17 @@
                 <div class="flex items-center gap-2">
                     <span class="hidden sm:inline">Orbit 360° • Zoom with wheel / pinch</span>
                     <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-white/10">
-                        <button type="button" @click="threeEngine && threeEngine.spinTo('front')" class="px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 font-bold text-[11px] transition shadow-xs">
+                        <button type="button" @click="threeEngine && (threeEngine.setAutoRotate(false), threeEngine.spinTo('front'))" class="px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 font-bold text-[11px] transition shadow-xs">
                             Front
                         </button>
-                        <button type="button" @click="threeEngine && threeEngine.spinTo('back')" class="px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 font-bold text-[11px] transition shadow-xs">
+                        <button type="button" @click="threeEngine && (threeEngine.setAutoRotate(false), threeEngine.spinTo('right'))" class="px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 font-bold text-[11px] transition shadow-xs">
+                            Side
+                        </button>
+                        <button type="button" @click="threeEngine && (threeEngine.setAutoRotate(false), threeEngine.spinTo('back'))" class="px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 font-bold text-[11px] transition shadow-xs">
                             Back
+                        </button>
+                        <button type="button" @click="threeEngine && threeEngine.setAutoRotate(!threeEngine.autoRotate)" class="px-2.5 py-1 rounded-lg text-cyan-700 dark:text-cyan-300 hover:bg-white dark:hover:bg-slate-700 font-bold text-[11px] transition shadow-xs">
+                            ⟳ Spin
                         </button>
                     </div>
                     <button type="button" @click="threeEngine && threeEngine.resetAngle()" title="Reset Camera Angle" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition">
@@ -4561,7 +4567,22 @@ function editorApp() {
                     }
                 }
 
-                if (this.colorMode === 'gradient' && typeof this.threeEngine.setProductGradient === 'function') {
+                const activeGp = (this.graphicPatterns || []).find(p => p.id === this.jerseyPattern) || null;
+                if (typeof this.threeEngine.setSurfaceStyle === 'function') {
+                    this.threeEngine.setSurfaceStyle({
+                        colorMode: this.colorMode || 'solid',
+                        primaryColor: this.productColor || '#0F172A',
+                        secondaryColor: this.productColorSecondary || this.productColor || '#1D4ED8',
+                        gradientAngle: this.gradientAngle || 'diagonal',
+                        pattern: this.jerseyPattern || 'solid',
+                        accentColor: this.jerseyAccentColor || '#06B6D4',
+                        collarColor: this.collarColor || this.jerseyAccentColor || '#0B132B',
+                        collarStyle: this.collarStyle || 'vneck',
+                        patternScale: Number(this.patternScale || 1.0),
+                        patternOpacity: Number(this.patternOpacity || 0.85),
+                        customGraphicPattern: activeGp,
+                    });
+                } else if (this.colorMode === 'gradient' && typeof this.threeEngine.setProductGradient === 'function') {
                     this.threeEngine.setProductGradient(this.productColor, this.productColorSecondary, this.gradientAngle);
                 } else {
                     this.threeEngine.setProductColor(this.productColor);
@@ -4578,17 +4599,36 @@ function editorApp() {
 
                     const frontData = await this.editor.getViewArtworkAsync('front', 'png', 2, frontCfg.width, frontCfg.height);
                     if (frontData && this.threeEngine) {
-                        this.threeEngine.setArtwork(frontData, 'front');
+                        this.threeEngine.setArtwork(frontData, 'front', { fitFull: true, scale: 1.05, yOffset: 0.04 });
+                    } else if (this.threeEngine) {
+                        this.threeEngine.setArtwork(null, 'front');
                     }
+
                     const backData = await this.editor.getViewArtworkAsync('back', 'png', 2, backCfg.width, backCfg.height);
                     if (backData && this.threeEngine) {
-                        this.threeEngine.setArtwork(backData, 'back');
+                        this.threeEngine.setArtwork(backData, 'back', { fitFull: true, scale: 1.05, yOffset: 0.04 });
+                    } else if (this.threeEngine) {
+                        this.threeEngine.setArtwork(null, 'back');
+                    }
+
+                    if (this.hasSleeves && confs.left_sleeve) {
+                        const lData = await this.editor.getViewArtworkAsync('left_sleeve', 'png', 2, confs.left_sleeve.width, confs.left_sleeve.height);
+                        this.threeEngine.setArtwork(lData || null, 'left_sleeve', { fitFull: true, scale: 0.95 });
+                    } else if (this.threeEngine) {
+                        this.threeEngine.setArtwork(null, 'left_sleeve');
+                    }
+
+                    if (this.hasSleeves && confs.right_sleeve) {
+                        const rData = await this.editor.getViewArtworkAsync('right_sleeve', 'png', 2, confs.right_sleeve.width, confs.right_sleeve.height);
+                        this.threeEngine.setArtwork(rData || null, 'right_sleeve', { fitFull: true, scale: 0.95 });
+                    } else if (this.threeEngine) {
+                        this.threeEngine.setArtwork(null, 'right_sleeve');
                     }
                 } catch (err) {
                     console.warn('Fallback to active view decal:', err);
                     const currentArtworkDataUrl = this.editor.exportPrintArtwork('png', 2);
                     if (currentArtworkDataUrl && this.threeEngine) {
-                        this.threeEngine.setArtwork(currentArtworkDataUrl, this.activeView);
+                        this.threeEngine.setArtwork(currentArtworkDataUrl, this.activeView, { fitFull: true, scale: 1.05 });
                     }
                 }
             }, 80);

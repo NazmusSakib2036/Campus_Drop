@@ -850,23 +850,23 @@ export class Customizer3D {
         const s = side === 'left' ? -1 : 1;
         const group = new THREE.Group();
 
-        // Rounded shoulder cap seamlessly bridging torso shoulder & sleeve tube
-        const capGeo = new THREE.SphereGeometry(isLong ? 0.255 : 0.245, 24, 18);
-        capGeo.scale(1.02, 1.02, 0.88);
+        // Soft tucked shoulder cap seamlessly bridging torso shoulder & sleeve tube (no bulbous bump!)
+        const capGeo = new THREE.SphereGeometry(isLong ? 0.215 : 0.205, 24, 18);
+        capGeo.scale(0.96, 0.86, 0.82);
         const cap = new THREE.Mesh(capGeo, mat);
-        cap.position.set(s * 0.73, 0.62, 0.0);
+        cap.position.set(s * 0.64, 0.56, 0.0);
         group.add(cap);
 
         // Smooth naturally-draped curved arm geometry
         const len = isLong ? 1.24 : 0.62;
-        const endX = s * (isLong ? 1.28 : 1.14);
-        const endY = isLong ? -0.46 : 0.18;
-        const rTop = isLong ? 0.245 : 0.235;
-        const rBot = isLong ? 0.155 : 0.205;
+        const endX = s * (isLong ? 1.28 : 1.12);
+        const endY = isLong ? -0.46 : 0.16;
+        const rTop = isLong ? 0.225 : 0.215;
+        const rBot = isLong ? 0.150 : 0.195;
 
         const curve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(s * 0.72, 0.61, 0),
-            new THREE.Vector3(s * (isLong ? 1.04 : 0.94), isLong ? 0.24 : 0.40, 0.02),
+            new THREE.Vector3(s * 0.60, 0.58, 0),
+            new THREE.Vector3(s * (isLong ? 0.98 : 0.90), isLong ? 0.22 : 0.38, 0.02),
             new THREE.Vector3(endX, endY, 0.03),
         ]);
 
@@ -1023,21 +1023,22 @@ export class Customizer3D {
                 pPos.setZ(i, pPos.getZ(i) + bend);
             }
             pocketGeo.computeVertexNormals();
-            const pocket = new THREE.Mesh(pocketGeo, mat);
+            const pocket = new THREE.Mesh(pocketGeo, ribMat);
             pocket.position.set(0, -0.56, 0.385);
             this.garmentGroup.add(pocket);
 
             this.garmentGroup.add(this.createContouredSleeve('left', true, mat, ribMat));
             this.garmentGroup.add(this.createContouredSleeve('right', true, mat, ribMat));
 
+            // Contoured decals cleanly proud of Hoodie torso peak (zero clipping!)
             this.frontDecalMesh = new THREE.Mesh(
-                this.createCurvedDecalGeometry(0.79, 0.495, 0.86, 0.16, false, 1.05),
+                this.createCurvedDecalGeometry(0.84, 0.56, 0.98, 0.16, false, 1.08),
                 new THREE.MeshStandardMaterial({ map: this.frontTexture, ...decalMatOptions })
             );
             this.garmentGroup.add(this.frontDecalMesh);
 
             this.backDecalMesh = new THREE.Mesh(
-                this.createCurvedDecalGeometry(0.79, 0.495, 1.08, 0.06, true, 1.08),
+                this.createCurvedDecalGeometry(0.84, 0.56, 1.08, 0.08, true, 1.08),
                 new THREE.MeshStandardMaterial({ map: this.backTexture, ...decalMatOptions })
             );
             this.garmentGroup.add(this.backDecalMesh);
@@ -1086,14 +1087,15 @@ export class Customizer3D {
             this.garmentGroup.add(this.createContouredSleeve('left', false, mat, sleeveCuffMat));
             this.garmentGroup.add(this.createContouredSleeve('right', false, mat, sleeveCuffMat));
 
+            // Contoured chest/back decals cleanly proud of Jersey/T-Shirt torso peak (rx=0.814, rz=0.481 -> clear!)
             this.frontDecalMesh = new THREE.Mesh(
-                this.createCurvedDecalGeometry(0.77, 0.47, 1.12, 0.02, false, 1.06),
+                this.createCurvedDecalGeometry(0.835, 0.535, 1.18, 0.08, false, 1.08),
                 new THREE.MeshStandardMaterial({ map: this.frontTexture, ...decalMatOptions })
             );
             this.garmentGroup.add(this.frontDecalMesh);
 
             this.backDecalMesh = new THREE.Mesh(
-                this.createCurvedDecalGeometry(0.77, 0.47, 1.14, 0.02, true, 1.08),
+                this.createCurvedDecalGeometry(0.835, 0.535, 1.18, 0.08, true, 1.08),
                 new THREE.MeshStandardMaterial({ map: this.backTexture, ...decalMatOptions })
             );
             this.garmentGroup.add(this.backDecalMesh);
@@ -1147,17 +1149,17 @@ export class Customizer3D {
             }
 
             this.frontDecalMesh = new THREE.Mesh(
-                new THREE.PlaneGeometry(0.96, 1.12),
+                new THREE.PlaneGeometry(0.98, 1.14),
                 new THREE.MeshStandardMaterial({ map: this.frontTexture, ...decalMatOptions })
             );
-            this.frontDecalMesh.position.set(0, -0.20, 0.175);
+            this.frontDecalMesh.position.set(0, -0.20, 0.195);
             this.garmentGroup.add(this.frontDecalMesh);
 
             this.backDecalMesh = new THREE.Mesh(
-                new THREE.PlaneGeometry(0.96, 1.12),
+                new THREE.PlaneGeometry(0.98, 1.14),
                 new THREE.MeshStandardMaterial({ map: this.backTexture, ...decalMatOptions })
             );
-            this.backDecalMesh.position.set(0, -0.20, -0.175);
+            this.backDecalMesh.position.set(0, -0.20, -0.195);
             this.backDecalMesh.rotation.y = Math.PI;
             this.garmentGroup.add(this.backDecalMesh);
 
@@ -1303,6 +1305,27 @@ export class Customizer3D {
         this.garmentMaterial.color.set('#FFFFFF');
         this.garmentMaterial.map = tex;
         this.garmentMaterial.needsUpdate = true;
+
+        // If a custom GraphicPatternLibrary SVG pattern is active, rasterize & tile it live onto 3D canvas!
+        const customGp = this.surfaceState.customGraphicPattern;
+        if (customGp && customGp.svg_body && customGp.id === pattern) {
+            const tileScale = Math.max(0.5, Math.min(2.2, Number(this.surfaceState.patternScale || 1.0)));
+            const tileOpacity = Math.max(0.15, Math.min(1.0, Number(this.surfaceState.patternOpacity || 0.85)));
+            const body = String(customGp.svg_body).replaceAll('{ACCENT}', accentColor);
+            const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 620 620">
+                <defs><pattern id="gp3d" width="${customGp.width}" height="${customGp.height}" patternUnits="userSpaceOnUse" patternTransform="scale(${tileScale})">${body}</pattern></defs>
+                <rect x="0" y="0" width="620" height="620" fill="url(#gp3d)" opacity="${tileOpacity}" />
+            </svg>`;
+            const img = new Image();
+            img.onload = () => {
+                // Guard against stale async draw if user already switched patterns
+                if (this.surfaceState.pattern !== customGp.id) return;
+                ctx.drawImage(img, 0, 0, 1024, 1024);
+                tex.needsUpdate = true;
+                this.garmentMaterial.needsUpdate = true;
+            };
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        }
 
         if (this.ribbingMaterial) {
             this.ribbingMaterial.color.set(colorMode === 'gradient' ? secondaryColor : primaryColor);
@@ -1457,9 +1480,11 @@ export class Customizer3D {
         if (type === 'cap') {
             this.setView('hero', 2.75);
         } else if (type === 'bag' || type === 'tote') {
-            this.setView('hero', 3.55);
+            this.setView('hero', 3.65);
+        } else if (type === 'hoodie') {
+            this.setView('front', 4.95);
         } else {
-            this.setView('front', 4.15);
+            this.setView('front', 4.35);
         }
     }
 
@@ -1524,7 +1549,7 @@ export class Customizer3D {
 
     setView(view, distOverride = null) {
         this.currentView = view;
-        const d = distOverride || (this.options.productType === 'cap' ? 2.75 : (this.options.productType === 'bag' || this.options.productType === 'tote' ? 3.55 : 4.15));
+        const d = distOverride || (this.options.productType === 'cap' ? 2.75 : (this.options.productType === 'bag' || this.options.productType === 'tote' ? 3.65 : (this.options.productType === 'hoodie' ? 4.95 : 4.35)));
         let pos = new THREE.Vector3(0, 0.1, d);
         if (view === 'back') pos = new THREE.Vector3(0, 0.1, -d);
         else if (view === 'left' || view === 'left_sleeve') pos = new THREE.Vector3(-d * 0.92, 0.25, d * 0.25);
@@ -1545,13 +1570,21 @@ export class Customizer3D {
         this.setView('hero');
     }
 
-    setArtwork(imageSrc, side = 'front') {
+    setArtwork(imageSrc, side = 'front', opts = {}) {
         if (!this.layers[side]) side = 'front';
         if (!imageSrc) {
             this.layers[side].image = null;
             this.renderCanvases();
             this.pushHistory();
             return;
+        }
+
+        if (opts && opts.fitFull) {
+            this.layers[side].scale = opts.scale || 1.04;
+            this.layers[side].x = 0;
+            this.layers[side].y = opts.yOffset || 0;
+            this.layers[side].rotation = 0;
+            this.layers[side].text = '';
         }
 
         const img = new Image();
