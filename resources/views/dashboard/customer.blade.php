@@ -33,24 +33,24 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex flex-wrap xl:flex-nowrap items-center gap-2 shrink-0">
                 <a href="{{ route('pricing') }}"
-                   class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 border border-amber-200 dark:border-amber-500/30 font-bold text-amber-800 dark:text-amber-300 text-xs transition flex items-center gap-1.5">
+                   class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 border border-amber-200 dark:border-amber-500/30 font-bold text-amber-800 dark:text-amber-300 text-xs whitespace-nowrap transition flex items-center gap-1.5">
                     <span>⚡</span>
-                    <span>Top Up AI Credits</span>
+                    <span>Top Up Credits</span>
                 </a>
                 <a href="{{ route('support.index') }}"
-                   class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 text-xs transition flex items-center gap-1.5">
+                   class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 text-xs whitespace-nowrap transition flex items-center gap-1.5">
                     <span>🎧</span>
                     <span>Helpdesk ({{ $metrics['open_tickets'] ?? 0 }})</span>
                 </a>
                 <a href="{{ route('editor.index') }}"
-                   class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 font-bold text-white text-xs shadow-md shadow-violet-600/25 transition flex items-center gap-1.5">
-                    <span>+ New 2D Design</span>
+                   class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 font-bold text-white text-xs whitespace-nowrap shadow-md shadow-violet-600/25 transition flex items-center gap-1.5">
+                    <span>+ 2D Design</span>
                 </a>
                 <a href="{{ route('customizer.studio') }}"
-                   class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 font-bold text-white text-xs shadow-md shadow-cyan-600/25 transition flex items-center gap-1.5">
-                    <span>+ 3D Customizer</span>
+                   class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 font-bold text-white text-xs whitespace-nowrap shadow-md shadow-cyan-600/25 transition flex items-center gap-1.5">
+                    <span>+ 3D Studio</span>
                 </a>
             </div>
         </div>

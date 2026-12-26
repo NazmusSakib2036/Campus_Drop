@@ -98,11 +98,13 @@ window.showToast = (icon, title) => {
 };
 
 // Dark / Light Theme Toggle Engine
-window.toggleTheme = () => {
+window.toggleTheme = (targetMode = null) => {
     const html = document.documentElement;
     const isDark = html.classList.contains('dark');
-    const nextTheme = isDark ? 'light' : 'dark';
-    if (isDark) {
+    const nextTheme = targetMode === 'light' || targetMode === 'dark'
+        ? targetMode
+        : (isDark ? 'light' : 'dark');
+    if (nextTheme === 'light') {
         html.classList.remove('dark');
         html.setAttribute('data-theme', 'light');
         localStorage.setItem('theme', 'light');
