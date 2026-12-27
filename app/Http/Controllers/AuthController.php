@@ -74,6 +74,14 @@ class AuthController extends Controller
 
         // Reject null-password Google-only accounts cleanly
         $candidate = User::where('email', $credentials['email'])->first();
+        if ($candidate && in_array($candidate->status, ['suspended', 'inactive'], true)) {
+            RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
+            ActivityLogger::log('auth', 'auth.login_blocked', "Blocked login for {$candidate->status} account {$candidate->email}.", 'warning', $candidate->id, ['status' => $candidate->status]);
+            $msg = $candidate->status === 'suspended'
+                ? 'Your account has been suspended by an administrator. Please contact support.'
+                : 'Your account is currently inactive. Please contact an administrator to reactivate it.';
+            return back()->withErrors(['email' => $msg])->onlyInput('email');
+        }
         if ($candidate && $candidate->password === null) {
             RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
             return back()->withErrors([
@@ -317,6 +325,14 @@ class AuthController extends Controller
                 ]);
                 $oauthEvent = 'auth.google_registered';
             }
+        }
+
+        if (in_array($user->status, ['suspended', 'inactive'], true)) {
+            ActivityLogger::log('auth', 'auth.login_blocked', "Blocked Google login for {$user->status} account {$user->email}.", 'warning', $user->id, ['status' => $user->status, 'provider' => 'google']);
+            $msg = $user->status === 'suspended'
+                ? 'Your account has been suspended by an administrator. Please contact support.'
+                : 'Your account is currently inactive. Please contact an administrator to reactivate it.';
+            return redirect()->route('login')->withErrors(['email' => $msg]);
         }
 
         Auth::login($user, remember: true);

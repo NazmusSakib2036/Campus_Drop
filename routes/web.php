@@ -229,6 +229,7 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
         Route::get('/users', [DashboardController::class, 'adminUsers'])->name('users');
         Route::post('/users', [DashboardController::class, 'storeUser'])->name('users.store');
         Route::put('/users/{user}', [DashboardController::class, 'updateUser'])->name('users.update');
+        Route::post('/users/{user}/status', [DashboardController::class, 'updateUserStatus'])->name('users.status');
         Route::delete('/users/{user}', [DashboardController::class, 'destroyUser'])->name('users.destroy');
         Route::post('/users/{user}/credits', [DashboardController::class, 'grantUserCredits'])->name('users.credits');
 

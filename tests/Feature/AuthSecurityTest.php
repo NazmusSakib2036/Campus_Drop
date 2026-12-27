@@ -272,6 +272,81 @@ class AuthSecurityTest extends TestCase
         $this->assertNotNull($verified->google_id);
     }
 
+    public function test_suspended_and_inactive_users_cannot_login_or_stay_logged_in_and_admin_can_toggle(): void
+    {
+        $suspended = User::factory()->create([
+            'email' => 'suspended-' . uniqid() . '@example.com',
+            'password' => Hash::make('ValidPass123'),
+            'role' => 'customer',
+            'status' => 'suspended',
+        ]);
+
+        $inactive = User::factory()->create([
+            'email' => 'inactive-' . uniqid() . '@example.com',
+            'password' => Hash::make('ValidPass123'),
+            'role' => 'customer',
+            'status' => 'inactive',
+        ]);
+
+        // 1. Suspended user blocked from email/password login
+        $this->seedCaptcha('AA11B');
+        $this->post(route('login.post'), [
+            'email' => $suspended->email,
+            'password' => 'ValidPass123',
+            'captcha' => 'aa11b',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // 2. Inactive user blocked from email/password login
+        $this->seedCaptcha('CC22D');
+        $this->post(route('login.post'), [
+            'email' => $inactive->email,
+            'password' => 'ValidPass123',
+            'captcha' => 'cc22d',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // 3. Suspended user blocked from Google OAuth
+        $socialSusp = Mockery::mock(SocialiteUser::class);
+        $socialSusp->shouldReceive('getId')->andReturn('gid-susp-' . uniqid());
+        $socialSusp->shouldReceive('getEmail')->andReturn($suspended->email);
+        $socialSusp->shouldReceive('getName')->andReturn('Susp User');
+        $socialSusp->shouldReceive('getAvatar')->andReturn(null);
+        $driverS = Mockery::mock();
+        $driverS->shouldReceive('redirectUrl')->andReturnSelf();
+        $driverS->shouldReceive('user')->once()->andReturn($socialSusp);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($driverS);
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // 4. Already-logged-in user gets kicked out immediately when suspended
+        $this->actingAs($suspended)
+            ->get(route('customer.dashboard'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // 5. Admin quick-status endpoint toggles active -> inactive -> suspended
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $target = User::factory()->create(['role' => 'customer', 'status' => 'active']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.status', $target->id), ['status' => 'inactive'])
+            ->assertSessionHas('success');
+        $this->assertEquals('inactive', $target->fresh()->status);
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.status', $target->id), ['status' => 'suspended'])
+            ->assertSessionHas('success');
+        $this->assertEquals('suspended', $target->fresh()->status);
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'admin.user_status_updated',
+            'user_id' => $admin->id,
+        ]);
+    }
+
     protected function tearDown(): void
     {
         Mockery::close();

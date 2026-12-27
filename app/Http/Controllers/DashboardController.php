@@ -1616,7 +1616,7 @@ class DashboardController extends Controller
             'role' => 'required|in:customer,club_rep,supplier,admin,super_admin',
             'university_id' => 'nullable|exists:universities,id',
             'student_id' => 'nullable|string|max:50',
-            'status' => 'required|in:active,suspended',
+            'status' => 'required|in:active,inactive,suspended',
             'ai_credits' => 'nullable|integer|min:0|max:50000',
         ]);
 
@@ -1655,7 +1655,7 @@ class DashboardController extends Controller
             'role' => 'required|in:customer,club_rep,supplier,admin,super_admin',
             'university_id' => 'nullable|exists:universities,id',
             'student_id' => 'nullable|string|max:50',
-            'status' => 'required|in:active,suspended',
+            'status' => 'required|in:active,inactive,suspended',
             'password' => 'nullable|string|min:6|max:100',
         ]);
 
@@ -1682,6 +1682,34 @@ class DashboardController extends Controller
         ActivityLogger::log('admin', 'admin.user_updated', "Admin updated user {$user->email} (role: {$user->role}, status: {$user->status}).", 'info', Auth::id(), ['target_user_id' => $user->id, 'email' => $user->email, 'role' => $user->role, 'status' => $user->status]);
 
         return back()->with('success', "User '{$user->name}' updated successfully.");
+    }
+
+    /**
+     * Admin: Quick-toggle user account status (active / inactive / suspended).
+     */
+    public function updateUserStatus(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:active,inactive,suspended',
+        ]);
+
+        if ($user->id === Auth::id() && $validated['status'] !== 'active') {
+            return back()->with('error', 'You cannot suspend or deactivate your own active administrator account.');
+        }
+
+        $oldStatus = $user->status ?? 'active';
+        $user->update(['status' => $validated['status']]);
+
+        ActivityLogger::log(
+            'admin',
+            'admin.user_status_updated',
+            "Changed status of {$user->email}: {$oldStatus} → {$validated['status']}.",
+            $validated['status'] === 'active' ? 'success' : 'warning',
+            Auth::id(),
+            ['target_user_id' => $user->id, 'from' => $oldStatus, 'to' => $validated['status']]
+        );
+
+        return back()->with('success', "Account status for '{$user->name}' changed to " . strtoupper($validated['status']) . ".");
     }
 
     /**

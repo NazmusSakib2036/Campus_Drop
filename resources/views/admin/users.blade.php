@@ -157,10 +157,16 @@
                         </td>
 
                         <td class="py-3.5 px-4 whitespace-nowrap">
-                            @if(($u->status ?? 'active') === 'active')
+                            @php $uStatus = $u->status ?? 'active'; @endphp
+                            @if($uStatus === 'active')
                                 <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                     Active
+                                </span>
+                            @elseif($uStatus === 'inactive')
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    Inactive
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400">
@@ -171,6 +177,20 @@
                         </td>
 
                         <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-1">
+                            @if($u->id !== Auth::id())
+                            <form action="{{ route('admin.users.status', $u->id) }}" method="POST" class="inline-block">
+                                @csrf
+                                <select name="status"
+                                        onchange="this.form.submit()"
+                                        title="Change Account Status"
+                                        class="px-2 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer focus:outline-none transition {{ $uStatus === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30' : ($uStatus === 'inactive' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30') }}">
+                                    <option value="active" @selected($uStatus === 'active') class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Active</option>
+                                    <option value="inactive" @selected($uStatus === 'inactive') class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Inactive</option>
+                                    <option value="suspended" @selected($uStatus === 'suspended') class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Suspended</option>
+                                </select>
+                            </form>
+                            @endif
+
                             <button type="button"
                                     @click='openCreditModal(@json($u->name), "{{ route('admin.users.credits', $u->id) }}")'
                                     class="px-2.5 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 dark:bg-violet-500/15 dark:hover:bg-violet-500/25 dark:text-violet-300 dark:border-violet-500/30 text-xs font-bold transition cursor-pointer">
@@ -262,6 +282,7 @@
                         <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Account Status *</label>
                         <select name="status" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold">
                             <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
                             <option value="suspended">Suspended</option>
                         </select>
                     </div>
@@ -340,6 +361,7 @@
                         <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Account Status *</label>
                         <select name="status" x-model="editForm.status" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold">
                             <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
                             <option value="suspended">Suspended</option>
                         </select>
                     </div>
