@@ -22,12 +22,23 @@ Route::get('/terms', [HomeController::class, 'terms'])->name('terms');
 Route::get('/privacy', [HomeController::class, 'privacy'])->name('privacy');
 Route::get('/faq', [HomeController::class, 'faq'])->name('faq');
 
-// 2. Authentication
+// 2. Authentication, Captcha & Google OAuth
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::get('/auth/captcha-image', [AuthController::class, 'captchaImage'])->name('captcha.image');
+
+Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
+Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/verify-email', [AuthController::class, 'showVerifyEmail'])->name('verification.code.notice');
+    Route::post('/verify-email', [AuthController::class, 'verifyEmail'])->name('verification.code.verify');
+    Route::post('/verify-email/resend', [AuthController::class, 'resendVerificationCode'])->name('verification.code.resend');
+});
 
 // 3. Products Catalog & Sizing/Pricing API
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
@@ -36,7 +47,7 @@ Route::post('/api/products/recommend-size', [ProductController::class, 'recommen
 Route::post('/api/products/estimate-price', [ProductController::class, 'estimatePrice'])->name('api.products.estimate-price');
 
 // 4. 2D Fabric.js Design Editor & 3D Customizer Studio (Requires Authentication)
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'email.verified'])->group(function () {
     Route::get('/editor', [EditorController::class, 'index'])->name('editor.index');
     Route::post('/editor/save', [EditorController::class, 'save'])->name('editor.save');
     Route::post('/editor/export-ai', [EditorController::class, 'exportAi'])->name('editor.export-ai');
@@ -65,8 +76,8 @@ Route::post('/designs/{design}/comment', [ClubController::class, 'addComment'])-
 // 7. Group & Bulk Order Campaigns
 use App\Http\Controllers\GroupCampaignController;
 Route::get('/campaigns', [GroupCampaignController::class, 'index'])->name('campaigns.index');
-Route::get('/campaigns/create', [GroupCampaignController::class, 'create'])->name('campaigns.create')->middleware('auth');
-Route::post('/campaigns', [GroupCampaignController::class, 'store'])->name('campaigns.store')->middleware('auth');
+Route::get('/campaigns/create', [GroupCampaignController::class, 'create'])->name('campaigns.create')->middleware(['auth', 'email.verified']);
+Route::post('/campaigns', [GroupCampaignController::class, 'store'])->name('campaigns.store')->middleware(['auth', 'email.verified']);
 Route::get('/campaigns/{slug}', [GroupCampaignController::class, 'show'])->name('campaigns.show');
 Route::post('/campaigns/{slug}/join', [GroupCampaignController::class, 'join'])->name('campaigns.join');
 Route::post('/campaigns/{slug}/vote', [GroupCampaignController::class, 'vote'])->name('campaigns.vote');
@@ -74,13 +85,13 @@ Route::post('/campaigns/{slug}/vote', [GroupCampaignController::class, 'vote'])-
 // 8. Clubs Directory & Workspace
 Route::get('/clubs', [ClubController::class, 'index'])->name('clubs.index');
 Route::get('/clubs/{slug}', [ClubController::class, 'show'])->name('clubs.show');
-Route::get('/clubs/{slug}/workspace', [ClubController::class, 'workspace'])->name('clubs.workspace')->middleware('auth');
+Route::get('/clubs/{slug}/workspace', [ClubController::class, 'workspace'])->name('clubs.workspace')->middleware(['auth', 'email.verified']);
 Route::get('/event-merchandise-planner', [ClubController::class, 'eventPlanner'])->name('clubs.event-planner');
 
 // 9. Suppliers Directory, Partner Applications & Bulk Quotes
 Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
 Route::get('/suppliers/apply', [CommercialController::class, 'partnerApplyForm'])->name('suppliers.apply');
-Route::post('/suppliers/apply', [CommercialController::class, 'submitPartnerApplication'])->name('suppliers.apply.store')->middleware('auth');
+Route::post('/suppliers/apply', [CommercialController::class, 'submitPartnerApplication'])->name('suppliers.apply.store')->middleware(['auth', 'email.verified']);
 Route::get('/suppliers/{slug}', [SupplierController::class, 'show'])->name('suppliers.show');
 
 // 9b. Monetization: AI Credits Storefront, Bulk Quotes & Customer Support
@@ -89,7 +100,7 @@ Route::redirect('/ai-credits', '/pricing')->name('credits.index');
 Route::get('/bulk-quote', [CommercialController::class, 'bulkQuoteForm'])->name('bulk-quote');
 Route::post('/bulk-quote', [CommercialController::class, 'submitBulkQuote'])->name('bulk-quote.store');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'email.verified'])->group(function () {
     Route::post('/ai-credits/purchase', [CommercialController::class, 'purchaseCredits'])->name('credits.purchase');
     Route::get('/ai-credits/gateway/{payment}', [CommercialController::class, 'creditGateway'])->name('credits.gateway');
     Route::post('/ai-credits/gateway/{payment}/callback', [CommercialController::class, 'creditGatewayCallback'])->name('credits.gateway.callback');
@@ -104,8 +115,8 @@ Route::middleware('auth')->group(function () {
 Route::get('/checkout', [OrderController::class, 'checkout'])->name('checkout');
 Route::post('/checkout/validate-coupon', [OrderController::class, 'validateCoupon'])->name('orders.validate-coupon');
 Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
-Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show')->middleware('auth');
-Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice')->middleware('auth');
+Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show')->middleware(['auth', 'email.verified']);
+Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice')->middleware(['auth', 'email.verified']);
 Route::get('/checkout/gateway/{order}', [OrderController::class, 'gateway'])->name('checkout.gateway');
 Route::post('/checkout/gateway/{order}/callback', [OrderController::class, 'gatewayCallback'])->name('checkout.gateway.callback');
 Route::get('/verify-order/{number}', [OrderController::class, 'verifyQr'])->name('orders.verify');
@@ -116,7 +127,7 @@ Route::redirect('/tools/size-recommender', '/products');
 
 
 // 11. Dashboards & Role Portals
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'email.verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Customer

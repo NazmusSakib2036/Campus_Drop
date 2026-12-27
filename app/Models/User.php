@@ -17,6 +17,8 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'google_id',
+        'email_verified_at',
         'password',
         'role',
         'phone',
@@ -94,6 +96,16 @@ class User extends Authenticatable
     public function supplier(): HasOne
     {
         return $this->hasOne(Supplier::class);
+    }
+
+    public function emailVerificationCode(): HasOne
+    {
+        return $this->hasOne(EmailVerificationCode::class);
+    }
+
+    public function hasVerifiedEmailCode(): bool
+    {
+        return !is_null($this->email_verified_at);
     }
 
     public function campaignParticipations(): HasMany
