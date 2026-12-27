@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AiCredit;
 use App\Models\University;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\EmailVerificationService;
 use App\Services\ImageCaptchaService;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ class AuthController extends Controller
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::LOGIN_MAX_ATTEMPTS)) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            ActivityLogger::log('auth', 'auth.login_rate_limited', "Login rate limit hit for {$request->input('email')}.", 'warning', null, ['email' => $request->input('email'), 'retry_after' => $seconds]);
             return back()->withErrors([
                 'email' => "Too many login attempts. Please try again in {$seconds} seconds.",
             ])->onlyInput('email');
@@ -61,6 +63,7 @@ class AuthController extends Controller
         // Single-use, case-insensitive CAPTCHA verification
         if (!$this->captchaService->validateAndConsume($request->input('captcha'))) {
             RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
+            ActivityLogger::log('auth', 'auth.captcha_failed', "Invalid CAPTCHA on login for {$request->input('email')}.", 'warning', null, ['email' => $request->input('email')]);
             return back()->withErrors([
                 'captcha' => 'Invalid or expired security code. Please type the new characters shown.',
             ])->onlyInput('email');
@@ -85,23 +88,28 @@ class AuthController extends Controller
 
             // Unverified accounts must verify their email code before accessing protected pages
             if (!$user->hasVerifiedEmailCode()) {
+                ActivityLogger::log('auth', 'auth.login_unverified', "Unverified user {$user->email} redirected to OTP verification.", 'warning', $user->id, ['email' => $user->email]);
                 try {
                     if (!$user->emailVerificationCode || $user->emailVerificationCode->isExpired() || $user->emailVerificationCode->hasExhaustedAttempts()) {
                         $this->verificationService->sendCode($user, enforceCooldown: false);
                     }
                 } catch (Throwable $e) {
                     Log::warning('Failed to send OTP on unverified login: ' . $e->getMessage());
+                    ActivityLogger::log('otp', 'otp.send_failed', "Failed to send OTP on login for {$user->email}: {$e->getMessage()}", 'danger', $user->id);
                 }
 
                 return redirect()->route('verification.code.notice')
                     ->with('warning', 'Please verify your email address to access your account.');
             }
 
+            ActivityLogger::log('auth', 'auth.login', "User {$user->email} logged in ({$user->role}).", 'success', $user->id, ['role' => $user->role]);
+
             return redirect()->intended(route('dashboard'))
                 ->with('success', 'Welcome back, ' . $user->name . '!');
         }
 
         RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
+        ActivityLogger::log('auth', 'auth.login_failed', "Failed login attempt for {$credentials['email']}.", 'warning', $candidate?->id, ['email' => $credentials['email']]);
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
@@ -159,12 +167,14 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        ActivityLogger::log('auth', 'auth.registered', "New user registered: {$user->email} ({$user->role}).", 'success', $user->id, ['role' => $user->role, 'email' => $user->email]);
 
         try {
             $result = $this->verificationService->sendCode($user, enforceCooldown: false);
             return redirect()->route('verification.code.notice')->with('success', $result['message']);
         } catch (Throwable $e) {
             Log::error('Failed to send registration OTP email: ' . $e->getMessage());
+            ActivityLogger::log('otp', 'otp.send_failed', "Registration OTP email failed for {$user->email}: {$e->getMessage()}", 'danger', $user->id);
             return redirect()->route('verification.code.notice')
                 ->with('warning', 'Account created! We could not send the email right now—please click Resend once SMTP is configured.');
         }
@@ -259,6 +269,7 @@ class AuthController extends Controller
 
         // 1. Existing user already linked with this google_id
         $user = User::where('google_id', $googleId)->first();
+        $oauthEvent = 'auth.google_login';
 
         if (!$user) {
             // 2. Check existing user by email
@@ -279,6 +290,9 @@ class AuthController extends Controller
                     $updates['password'] = null;
                     $updates['email_verified_at'] = now();
                     $user->emailVerificationCode?->delete();
+                    $oauthEvent = 'auth.google_linked_reset';
+                } else {
+                    $oauthEvent = 'auth.google_linked';
                 }
 
                 $user->forceFill($updates)->save();
@@ -301,11 +315,13 @@ class AuthController extends Controller
                     'total_used' => 0,
                     'tier' => 'standard',
                 ]);
+                $oauthEvent = 'auth.google_registered';
             }
         }
 
         Auth::login($user, remember: true);
         $request->session()->regenerate();
+        ActivityLogger::log('auth', $oauthEvent, "Google OAuth sign-in ({$oauthEvent}) for {$user->email}.", 'success', $user->id, ['role' => $user->role]);
 
         return redirect()->intended(route('dashboard'))
             ->with('success', 'Signed in with Google as ' . $user->name . '!');
@@ -313,6 +329,9 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        if ($u = Auth::user()) {
+            ActivityLogger::log('auth', 'auth.logout', "User {$u->email} signed out.", 'info', $u->id);
+        }
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

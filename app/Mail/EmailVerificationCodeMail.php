@@ -22,7 +22,8 @@ class EmailVerificationCodeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Verify Your CampusDrop Email — ' . $this->code,
+            subject: 'Your CampusDrop verification code',
+            replyTo: [config('mail.from.address')],
         );
     }
 
@@ -30,6 +31,7 @@ class EmailVerificationCodeMail extends Mailable
     {
         return new Content(
             view: 'emails.verify-code',
+            text: 'emails.verify-code-text',
         );
     }
 }

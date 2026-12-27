@@ -1,4 +1,5 @@
 import './bootstrap';
+import Alpine from 'alpinejs';
 import { fabric } from 'fabric';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -13,6 +14,7 @@ import { CampusDropEditor } from './editor-2d.js';
 gsap.registerPlugin(ScrollTrigger);
 
 // Expose globals for Blade views
+window.Alpine = Alpine;
 window.fabric = fabric;
 window.gsap = gsap;
 window.ScrollTrigger = ScrollTrigger;
@@ -285,5 +287,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Auto-init full-page 3D snow atmospheric animation on homepage
     if (document.getElementById('cd-home-snow-canvas')) {
         initHomeSnow3D('cd-home-snow-canvas');
+    }
+
+    // Boot bundled Alpine.js after inline scripts have registered window helpers
+    if (!window.__cdAlpineStarted) {
+        window.__cdAlpineStarted = true;
+        Alpine.start();
     }
 });

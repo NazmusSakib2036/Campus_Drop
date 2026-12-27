@@ -12,6 +12,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Setting;
+use App\Services\ActivityLogger;
 use App\Services\AiPrintFileGenerator;
 use App\Services\ColorConverter;
 use App\Services\PaymentService;
@@ -298,6 +299,8 @@ class OrderController extends Controller
             'changed_by' => Auth::id(),
         ]);
 
+        ActivityLogger::log('order', 'order.created', "Order {$order->order_number} placed (BDT {$order->total_amount}, {$validated['payment_method']}).", 'success', Auth::id(), ['order_id' => $order->id, 'order_number' => $order->order_number, 'total' => $order->total_amount, 'payment_method' => $validated['payment_method']]);
+
         // Direct to payment simulation or order page
         $paymentResult = $paymentService->initiatePayment($order, $validated['payment_method']);
 
@@ -426,6 +429,8 @@ class OrderController extends Controller
         $trxId = $request->input('trx_id', 'TRX-CONFIRMED-' . rand(100000, 999999));
 
         $paymentService->verifyPayment($order, $provider, $trxId, $request->all());
+
+        ActivityLogger::log('payment', 'payment.verified', "Payment verified for order {$order->order_number} via {$provider} ({$trxId}).", 'success', $order->user_id, ['order_id' => $order->id, 'order_number' => $order->order_number, 'provider' => $provider, 'trx_id' => $trxId]);
 
         return redirect()->route('orders.show', $order->id)
             ->with('success', 'Payment verified successfully! Your order is now in production queue.');

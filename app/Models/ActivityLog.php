@@ -12,15 +12,24 @@ class ActivityLog extends Model
 
     protected $fillable = [
         'user_id',
+        'category',
         'action',
+        'level',
         'description',
+        'meta',
         'ip_address',
         'user_agent',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'meta' => 'array',
+        ];
+    }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 }
-

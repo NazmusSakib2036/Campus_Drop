@@ -231,6 +231,13 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
         Route::put('/users/{user}', [DashboardController::class, 'updateUser'])->name('users.update');
         Route::delete('/users/{user}', [DashboardController::class, 'destroyUser'])->name('users.destroy');
         Route::post('/users/{user}/credits', [DashboardController::class, 'grantUserCredits'])->name('users.credits');
+
+        // Super Admin Only: Full Website Activity & Audit Logs
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('/logs', [DashboardController::class, 'adminLogs'])->name('logs');
+            Route::get('/logs/export', [DashboardController::class, 'exportLogsCsv'])->name('logs.export');
+            Route::delete('/logs/clear', [DashboardController::class, 'clearLogs'])->name('logs.clear');
+        });
     });
 });
 

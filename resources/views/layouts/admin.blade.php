@@ -48,7 +48,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
 
     <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- Alpine.js is bundled locally via Vite (resources/js/app.js) -->
 
     <!-- Vite Assets -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -278,6 +278,21 @@
                         </svg>
                         <span>User Management</span>
                     </a>
+
+                    @if(Auth::user()->isSuperAdmin())
+                        <a href="{{ route('admin.logs') }}"
+                           class="flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all {{ request()->routeIs('admin.logs*') ? 'bg-violet-600 text-white shadow-md shadow-violet-600/25' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-[18px] h-[18px] shrink-0 {{ request()->routeIs('admin.logs*') ? 'text-white' : 'text-slate-400 dark:text-slate-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                                <span>Activity Logs</span>
+                            </div>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase {{ request()->routeIs('admin.logs*') ? 'bg-white/20 text-white' : 'bg-violet-500/15 text-violet-600 dark:text-violet-300' }}">
+                                Audit
+                            </span>
+                        </a>
+                    @endif
 
                     <a href="{{ route('editor.index') }}" target="_blank"
                        class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-cyan-700 dark:hover:text-cyan-300 hover:bg-slate-100 dark:hover:bg-slate-800/50 transition">

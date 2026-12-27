@@ -21,6 +21,7 @@ class EmailVerificationService
         if ($enforceCooldown && $existing) {
             $wait = $existing->remainingCooldownSeconds();
             if ($wait > 0) {
+                ActivityLogger::log('otp', 'otp.cooldown_blocked', "OTP resend blocked by cooldown ({$wait}s left) for {$user->email}.", 'warning', $user->id, ['cooldown' => $wait]);
                 return [
                     'sent' => false,
                     'cooldown' => $wait,
@@ -47,6 +48,8 @@ class EmailVerificationService
             new EmailVerificationCodeMail($user, $plainCode, EmailVerificationCode::EXPIRY_MINUTES)
         );
 
+        ActivityLogger::log('otp', 'otp.sent', "6-digit OTP emailed to {$user->email}.", 'info', $user->id, ['expires_minutes' => EmailVerificationCode::EXPIRY_MINUTES]);
+
         return [
             'sent' => true,
             'cooldown' => EmailVerificationCode::RESEND_COOLDOWN_SECONDS,
@@ -71,6 +74,7 @@ class EmailVerificationService
 
         if ($record->isExpired()) {
             $record->delete();
+            ActivityLogger::log('otp', 'otp.expired', "Expired OTP rejected for {$user->email}.", 'warning', $user->id);
             return [
                 'ok' => false,
                 'message' => 'This verification code has expired. Please request a new code.',
@@ -79,6 +83,7 @@ class EmailVerificationService
 
         if ($record->hasExhaustedAttempts()) {
             $record->delete();
+            ActivityLogger::log('otp', 'otp.max_attempts', "OTP invalidated after max attempts for {$user->email}.", 'danger', $user->id);
             return [
                 'ok' => false,
                 'message' => 'Maximum verification attempts exceeded. Please request a new code.',
@@ -91,12 +96,14 @@ class EmailVerificationService
 
             if ($remaining === 0) {
                 $record->delete();
+                ActivityLogger::log('otp', 'otp.max_attempts', "OTP failed 5/5 attempts and was deleted for {$user->email}.", 'danger', $user->id);
                 return [
                     'ok' => false,
                     'message' => 'Incorrect code. Maximum attempts reached—please request a new code.',
                 ];
             }
 
+            ActivityLogger::log('otp', 'otp.failed', "Incorrect OTP entered for {$user->email} ({$remaining} left).", 'warning', $user->id, ['attempts' => $record->attempts]);
             return [
                 'ok' => false,
                 'message' => "Incorrect verification code. {$remaining} attempt(s) remaining.",
@@ -105,6 +112,7 @@ class EmailVerificationService
 
         $user->forceFill(['email_verified_at' => now()])->save();
         $record->delete();
+        ActivityLogger::log('otp', 'otp.verified', "Email verified via 6-digit OTP for {$user->email}.", 'success', $user->id);
 
         return [
             'ok' => true,

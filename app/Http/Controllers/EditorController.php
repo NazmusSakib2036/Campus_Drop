@@ -7,6 +7,7 @@ use App\Models\Design;
 use App\Models\Product;
 use App\Models\ProductMaterial;
 use App\Models\Setting;
+use App\Services\ActivityLogger;
 use App\Services\AiPrintFileGenerator;
 use App\Services\ColorConverter;
 use App\Services\GraphicPatternLibrary;
@@ -259,6 +260,8 @@ class EditorController extends Controller
 
             DB::commit();
 
+            ActivityLogger::log('design', (!empty($validated['customization_id']) && !$saveAsNew) ? 'design.updated' : 'design.saved', "Design '{$customization->title}' saved in 2D Studio (#{$customization->id}).", 'success', Auth::id(), ['customization_id' => $customization->id, 'product_id' => $customization->product_id]);
+
             return response()->json([
                 'success' => true,
                 'customization_id' => $customization->id,
@@ -324,7 +327,10 @@ class EditorController extends Controller
         }
 
         $cust = Customization::where('id', $id)->where('user_id', Auth::id())->firstOrFail();
+        $deletedTitle = $cust->title;
         $cust->delete();
+
+        ActivityLogger::log('design', 'design.deleted', "Saved design '{$deletedTitle}' (#{$id}) deleted.", 'warning', Auth::id(), ['customization_id' => $id]);
 
         return response()->json([
             'success' => true,

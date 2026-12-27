@@ -7,6 +7,7 @@ use App\Models\AiGeneration;
 use App\Models\Category;
 use App\Models\Design;
 use App\Models\Product;
+use App\Services\ActivityLogger;
 use App\Services\AiDesignService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,6 +70,8 @@ class AiStudioController extends Controller
         ]);
 
         $result = $aiService->generateDesign(Auth::user(), $validated);
+
+        ActivityLogger::log('ai', ($result['success'] ?? false) ? 'ai.generated' : 'ai.generate_failed', "AI Studio generation " . (($result['success'] ?? false) ? 'succeeded' : 'failed') . " (" . ($result['provider'] ?? 'unknown') . ").", ($result['success'] ?? false) ? 'success' : 'warning', Auth::id(), ['provider' => $result['provider'] ?? null, 'category' => $validated['category'] ?? null]);
 
         return response()->json($result);
     }

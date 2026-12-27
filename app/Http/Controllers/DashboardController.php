@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\AiCredit;
 use App\Models\AiGeneration;
 use App\Models\BulkQuote;
@@ -25,6 +26,7 @@ use App\Models\SupplierPayout;
 use App\Models\SupportTicket;
 use App\Models\University;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\AiPrintFileGenerator;
 use App\Services\ProductMockupGenerator;
 use Carbon\Carbon;
@@ -320,6 +322,8 @@ class DashboardController extends Controller
             'changed_by' => Auth::id(),
         ]);
 
+        ActivityLogger::log('order', 'order.status_updated', "Order #{$order->order_number} status changed: {$oldStatus} → {$order->status}.", 'info', Auth::id(), ['order_id' => $order->id, 'order_number' => $order->order_number, 'from' => $oldStatus, 'to' => $order->status]);
+
         return back()->with('success', "Order #{$order->order_number} status updated to " . ucwords(str_replace('_', ' ', $order->status)) . ".");
     }
 
@@ -347,6 +351,7 @@ class DashboardController extends Controller
             'changed_by' => Auth::id(),
         ]);
 
+        ActivityLogger::log('order', 'order.supplier_assigned', "Order #{$order->order_number} assigned to {$supplier->company_name}.", 'info', Auth::id(), ['order_id' => $order->id, 'supplier_id' => $supplier->id]);
         return back()->with('success', "Order #{$order->order_number} assigned to {$supplier->company_name} successfully.");
     }
 
@@ -432,6 +437,7 @@ class DashboardController extends Controller
             'changed_by' => Auth::id(),
         ]);
 
+        ActivityLogger::log('order', 'order.item_removed', "Item '{$itemName}' removed from order (new total: BDT " . number_format($newTotal, 2) . ").", 'warning', Auth::id());
         return back()->with('success', "Item '{$itemName}' removed from order. New order total: ৳" . number_format($newTotal, 2));
     }
 
@@ -515,6 +521,7 @@ class DashboardController extends Controller
 
         Coupon::create($validated);
 
+        ActivityLogger::log('admin', 'admin.coupon_created', 'New coupon code created.', 'success', Auth::id());
         return back()->with('success', 'Coupon code generated and active!');
     }
 
@@ -524,6 +531,7 @@ class DashboardController extends Controller
     public function destroyCoupon(Coupon $coupon)
     {
         $coupon->delete();
+        ActivityLogger::log('admin', 'admin.coupon_deleted', "Coupon {$coupon->code} deleted.", 'warning', Auth::id());
         return back()->with('success', "Coupon {$coupon->code} has been deleted.");
     }
 
@@ -695,6 +703,7 @@ class DashboardController extends Controller
             'specifications' => $specifications,
         ]);
 
+        ActivityLogger::log('admin', 'admin.product_created', "Product '{$product->name}' created (#{$product->id}).", 'success', Auth::id(), ['product_id' => $product->id]);
         return redirect()->route('admin.products')->with('success', "Product '{$product->name}' created and published to campus catalog with live mockups!");
     }
 
@@ -855,6 +864,7 @@ class DashboardController extends Controller
             'specifications' => $specs,
         ]);
 
+        ActivityLogger::log('admin', 'admin.product_updated', "Product '{$product->name}' updated (#{$product->id}).", 'info', Auth::id(), ['product_id' => $product->id]);
         return redirect()->route('admin.products')->with('success', "Product '{$product->name}' updated successfully with live mockups!");
     }
 
@@ -866,6 +876,7 @@ class DashboardController extends Controller
         $productName = $product->name;
         $product->delete();
 
+        ActivityLogger::log('admin', 'admin.product_deleted', "Product '{$productName}' archived from catalog.", 'warning', Auth::id());
         return redirect()->route('admin.products')->with('success', "Product '{$productName}' archived from catalog.");
     }
 
@@ -1069,6 +1080,7 @@ class DashboardController extends Controller
             }
         }
 
+        ActivityLogger::log('admin', 'admin.settings_updated', 'Marketplace shipping rates, commission fees, and pricing tiers updated.', 'info', Auth::id());
         return back()->with('success', 'Marketplace shipping rates, commission fees, and bulk pricing tiers updated live!');
     }
 
@@ -1107,6 +1119,7 @@ class DashboardController extends Controller
             ? ('Homepage animation set to ' . ucwords(str_replace('_', ' ', $validated['home_animation_type'])) . '.')
             : 'Homepage animation turned OFF.';
 
+        ActivityLogger::log('admin', 'admin.animations_updated', $label, 'info', Auth::id());
         return back()->with('success', $label);
     }
 
@@ -1167,6 +1180,7 @@ class DashboardController extends Controller
             Setting::set('openai_api_key', trim($validated['openai_api_key']), 'api', 'OpenAI API Key');
         }
 
+        ActivityLogger::log('admin', 'admin.api_settings_updated', 'API Settings and Gemini AI configuration updated.', 'warning', Auth::id());
         return back()->with('success', 'API Settings and Gemini AI configuration updated live!');
     }
 
@@ -1585,6 +1599,7 @@ class DashboardController extends Controller
         }
         $credit->save();
 
+        ActivityLogger::log('admin', 'admin.credits_granted', "Granted +{$validated['amount']} AI Credits to {$user->email} (new balance: {$credit->balance}).", 'success', Auth::id(), ['target_user_id' => $user->id, 'amount' => $validated['amount']]);
         return back()->with('success', "Added +{$validated['amount']} AI Credits to {$user->name}. New balance: {$credit->balance}.");
     }
 
@@ -1624,6 +1639,7 @@ class DashboardController extends Controller
             'tier' => $validated['role'] === 'club_rep' ? 'club' : 'standard',
         ]);
 
+        ActivityLogger::log('admin', 'admin.user_created', "Admin created user {$user->email} ({$user->role}).", 'success', Auth::id(), ['target_user_id' => $user->id, 'role' => $user->role]);
         return back()->with('success', "User '{$user->name}' ({$user->email}) created successfully!");
     }
 
@@ -1663,6 +1679,8 @@ class DashboardController extends Controller
 
         $user->update($updateData);
 
+        ActivityLogger::log('admin', 'admin.user_updated', "Admin updated user {$user->email} (role: {$user->role}, status: {$user->status}).", 'info', Auth::id(), ['target_user_id' => $user->id, 'email' => $user->email, 'role' => $user->role, 'status' => $user->status]);
+
         return back()->with('success', "User '{$user->name}' updated successfully.");
     }
 
@@ -1676,9 +1694,117 @@ class DashboardController extends Controller
         }
 
         $userName = $user->name;
+        $userEmail = $user->email;
+        $userId = $user->id;
         $user->delete();
 
+        ActivityLogger::log('admin', 'admin.user_deleted', "Admin deleted user {$userName} ({$userEmail}).", 'danger', Auth::id(), ['target_user_id' => $userId, 'email' => $userEmail]);
+
         return back()->with('success', "User '{$userName}' has been deleted.");
+    }
+
+    /**
+     * Super Admin: System Activity & Audit Logs.
+     */
+    public function adminLogs(Request $request)
+    {
+        $query = ActivityLog::with('user:id,name,email,role,avatar');
+
+        if ($request->filled('category') && $request->query('category') !== 'all') {
+            $query->where('category', $request->query('category'));
+        }
+
+        if ($request->filled('level') && $request->query('level') !== 'all') {
+            $query->where('level', $request->query('level'));
+        }
+
+        if ($request->filled('search')) {
+            $s = trim((string) $request->query('search'));
+            $query->where(function ($q) use ($s) {
+                $q->where('action', 'like', "%{$s}%")
+                  ->orWhere('description', 'like', "%{$s}%")
+                  ->orWhere('ip_address', 'like', "%{$s}%")
+                  ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%"));
+            });
+        }
+
+        $logs = $query->latest()->paginate(35)->withQueryString();
+
+        $stats = [
+            'total' => ActivityLog::count(),
+            'today' => ActivityLog::whereDate('created_at', today())->count(),
+            'auth_otp' => ActivityLog::whereIn('category', ['auth', 'otp'])->count(),
+            'warnings' => ActivityLog::whereIn('level', ['warning', 'danger'])->count(),
+        ];
+
+        $categoryCounts = ActivityLog::selectRaw('category, COUNT(*) as cnt')
+            ->groupBy('category')
+            ->pluck('cnt', 'category')
+            ->all();
+
+        return view('admin.logs', compact('logs', 'stats', 'categoryCounts'));
+    }
+
+    /**
+     * Super Admin: Export Activity Logs as CSV.
+     */
+    public function exportLogsCsv(Request $request)
+    {
+        $query = ActivityLog::with('user:id,name,email');
+        if ($request->filled('category') && $request->query('category') !== 'all') {
+            $query->where('category', $request->query('category'));
+        }
+        if ($request->filled('level') && $request->query('level') !== 'all') {
+            $query->where('level', $request->query('level'));
+        }
+        $rows = $query->latest()->limit(5000)->get();
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="campusdrop_activity_logs_' . now()->format('Ymd_His') . '.csv"',
+        ];
+
+        $callback = function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['ID', 'Timestamp', 'User', 'Email', 'Category', 'Action', 'Level', 'Description', 'IP Address', 'User Agent']);
+            foreach ($rows as $row) {
+                fputcsv($out, [
+                    $row->id,
+                    $row->created_at?->format('Y-m-d H:i:s'),
+                    $row->user?->name ?? 'Guest / System',
+                    $row->user?->email ?? '-',
+                    $row->category,
+                    $row->action,
+                    $row->level,
+                    $row->description,
+                    $row->ip_address,
+                    $row->user_agent,
+                ]);
+            }
+            fclose($out);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Super Admin: Clear old or all activity logs.
+     */
+    public function clearLogs(Request $request)
+    {
+        $days = (int) $request->input('older_than_days', 30);
+
+        if ($days <= 0) {
+            $deleted = ActivityLog::query()->delete();
+            $msg = "Cleared all {$deleted} activity log entries.";
+        } else {
+            $deleted = ActivityLog::where('created_at', '<', now()->subDays($days))->delete();
+            $msg = "Cleared {$deleted} log entries older than {$days} days.";
+        }
+
+        ActivityLogger::log('admin', 'admin.logs_cleared', $msg, 'warning', Auth::id(), ['deleted_count' => $deleted, 'older_than_days' => $days]);
+
+        return back()->with('success', $msg);
     }
 }
 
