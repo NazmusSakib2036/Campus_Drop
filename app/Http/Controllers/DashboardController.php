@@ -369,11 +369,302 @@ class DashboardController extends Controller
         $safeTitle = Str::slug($item->display_title ?: 'campusdrop_order') ?: 'campusdrop_order';
         $fileName = $order->order_number . '_' . $safeTitle . '_CMYK_PRINT.ai';
 
+        ActivityLogger::log('order', 'order.ai_downloaded', "Downloaded .AI print file for Order #{$order->order_number} ({$item->display_title}).", 'info', Auth::id(), ['order_id' => $order->id, 'item_id' => $item->id]);
+
         return response($binary, 200, [
             'Content-Type' => 'application/postscript',
             'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
             'Cache-Control' => 'no-store, no-cache',
         ]);
+    }
+
+    /**
+     * Resolve PNG binary for an order item panel (front, back, left_sleeve, right_sleeve).
+     */
+    private function resolveOrderItemPngBinary(OrderItem $item, string $side = 'front'): string
+    {
+        $spec = AiPrintFileGenerator::specFromOrderItem($item);
+        $key = match ($side) {
+            'back' => 'preview_back',
+            'left_sleeve' => 'preview_left_sleeve',
+            'right_sleeve' => 'preview_right_sleeve',
+            default => 'preview_front',
+        };
+
+        $raw = $spec[$key] ?? null;
+
+        if (is_string($raw) && $raw !== '') {
+            // Base64 data URI
+            if (preg_match('/^data:image\/(png|jpe?g|webp);base64,(.+)$/i', $raw, $m)) {
+                $decoded = base64_decode($m[2], true);
+                if ($decoded !== false && strlen($decoded) > 100) {
+                    if (strtolower($m[1]) === 'png') {
+                        return $decoded;
+                    }
+                    if (function_exists('imagecreatefromstring')) {
+                        $im = @imagecreatefromstring($decoded);
+                        if ($im !== false) {
+                            ob_start();
+                            imagepng($im);
+                            $png = (string) ob_get_clean();
+                            imagedestroy($im);
+                            return $png;
+                        }
+                    }
+                }
+            }
+
+            // Local public file path
+            $rel = ltrim((string) parse_url($raw, PHP_URL_PATH), '/');
+            $abs = public_path($rel);
+            if ($rel !== '' && is_file($abs)) {
+                $contents = (string) file_get_contents($abs);
+                if (str_starts_with($contents, "\x89PNG")) {
+                    return $contents;
+                }
+                if (function_exists('imagecreatefromstring')) {
+                    $im = @imagecreatefromstring($contents);
+                    if ($im !== false) {
+                        ob_start();
+                        imagepng($im);
+                        $png = (string) ob_get_clean();
+                        imagedestroy($im);
+                        return $png;
+                    }
+                }
+            }
+        }
+
+        // Fallback: generate a clean print-spec PNG badge using GD so .png downloads are always valid PNGs
+        $w = 900;
+        $h = 1000;
+        $img = imagecreatetruecolor($w, $h);
+        $hex = ltrim((string) ($spec['product_color'] ?? '#0F172A'), '#');
+        if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+            $hex = '0F172A';
+        }
+        $br = hexdec(substr($hex, 0, 2));
+        $bg = hexdec(substr($hex, 2, 2));
+        $bb = hexdec(substr($hex, 4, 2));
+
+        $canvasBg = imagecolorallocate($img, 248, 250, 252);
+        $cardBg = imagecolorallocate($img, $br, $bg, $bb);
+        $white = imagecolorallocate($img, 255, 255, 255);
+        $slate = imagecolorallocate($img, 71, 85, 105);
+        $border = imagecolorallocate($img, 203, 213, 225);
+
+        imagefilledrectangle($img, 0, 0, $w, $h, $canvasBg);
+        imagerectangle($img, 36, 36, $w - 36, $h - 36, $border);
+        imagefilledrectangle($img, 140, 120, $w - 140, 680, $cardBg);
+
+        $title = substr((string) ($item->display_title ?: 'CampusDrop Custom Item'), 0, 42);
+        $sideLabel = strtoupper(str_replace('_', ' ', $side)) . ' PRINT SPEC';
+        $meta = "Size: " . ($item->size ?? 'L') . "   |   Qty: " . ($item->quantity ?? 1) . " pcs";
+        $cmyk = (string) $item->color_cmyk;
+        $fabric = (string) ($item->fabric_name ?: 'Standard Grade');
+
+        $lum = ($br * 0.299 + $bg * 0.587 + $bb * 0.114);
+        $fgOnGarment = $lum > 150 ? imagecolorallocate($img, 15, 23, 42) : $white;
+
+        imagestring($img, 5, 60, 65, 'CAMPUSDROP PRODUCTION ARTWORK SHEET', $slate);
+        imagestring($img, 5, 220, 380, $sideLabel, $fgOnGarment);
+        imagestring($img, 5, 140, 730, 'Item: ' . $title, $slate);
+        imagestring($img, 5, 140, 770, $meta, $slate);
+        imagestring($img, 5, 140, 810, 'Color: ' . $cmyk . ' (#' . strtoupper($hex) . ')', $slate);
+        imagestring($img, 5, 140, 850, 'Fabric: ' . substr($fabric, 0, 46), $slate);
+        imagestring($img, 4, 140, 905, 'Note: Download the .AI vector pack for layered CMYK press artwork.', $slate);
+
+        ob_start();
+        imagepng($img);
+        $png = (string) ob_get_clean();
+        imagedestroy($img);
+
+        return $png;
+    }
+
+    /**
+     * Admin: Download Order Item Artwork as PNG.
+     */
+    public function downloadOrderItemPng(Request $request, Order $order, OrderItem $item)
+    {
+        if ($item->order_id !== $order->id) {
+            abort(404);
+        }
+
+        $side = in_array($request->query('side'), ['front', 'back', 'left_sleeve', 'right_sleeve'], true)
+            ? $request->query('side')
+            : 'front';
+
+        $png = $this->resolveOrderItemPngBinary($item, $side);
+        $safeTitle = Str::slug($item->display_title ?: 'campusdrop_order') ?: 'campusdrop_order';
+        $fileName = $order->order_number . '_' . $safeTitle . '_' . strtoupper($side) . '.png';
+
+        ActivityLogger::log('order', 'order.png_downloaded', "Downloaded .PNG ({$side}) artwork for Order #{$order->order_number} ({$item->display_title}).", 'info', Auth::id(), ['order_id' => $order->id, 'item_id' => $item->id, 'side' => $side]);
+
+        return response($png, 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+            'Cache-Control' => 'no-store, no-cache',
+        ]);
+    }
+
+    /**
+     * Helper: Add a single order's complete print pack (.AI + .PNG + .SVG + spec sheet) to a ZipArchive.
+     */
+    private function appendOrderToZip(\ZipArchive $zip, Order $order, string $prefix = ''): void
+    {
+        $sAddr = is_array($order->shipping_address) ? $order->shipping_address : (json_decode((string) $order->shipping_address, true) ?: []);
+        $lines = [
+            '=========================================',
+            'CAMPUSDROP PRODUCTION PRINT PACK',
+            '=========================================',
+            'Order Number : ' . $order->order_number,
+            'Created At   : ' . ($order->created_at?->format('Y-m-d H:i:s') ?? '-'),
+            'Status       : ' . $order->formatted_status,
+            'Payment      : ' . strtoupper((string) $order->payment_method) . ' (' . strtoupper((string) $order->payment_status) . ')',
+            'Order Total  : BDT ' . number_format((float) $order->total, 2),
+            'Customer     : ' . ($sAddr['full_name'] ?? $order->user?->name ?? 'Student'),
+            'Phone        : ' . ($sAddr['phone'] ?? $order->user?->phone ?? 'N/A'),
+            'Campus/City  : ' . ($sAddr['university'] ?? $sAddr['city'] ?? 'Campus Delivery'),
+            'Address      : ' . ($sAddr['address'] ?? 'N/A'),
+            'Factory      : ' . ($order->supplier?->company_name ?? 'Unassigned'),
+            '',
+            'ITEMS:',
+        ];
+
+        foreach ($order->items as $idx => $item) {
+            $num = $idx + 1;
+            $safeTitle = Str::slug($item->display_title ?: 'item') ?: 'item';
+            $base = "{$prefix}item_{$num}_{$safeTitle}";
+            $spec = AiPrintFileGenerator::specFromOrderItem($item);
+
+            $zip->addFromString("{$base}_CMYK_PRINT.ai", AiPrintFileGenerator::generatePdfAiBinary($spec));
+            $zip->addFromString("{$base}_ALL_SECTIONS.svg", AiPrintFileGenerator::buildAllSectionsSvg($spec));
+            $zip->addFromString("{$base}_FRONT.png", $this->resolveOrderItemPngBinary($item, 'front'));
+
+            if (!empty($spec['preview_back'])) {
+                $zip->addFromString("{$base}_BACK.png", $this->resolveOrderItemPngBinary($item, 'back'));
+            }
+            if (!empty($spec['preview_left_sleeve'])) {
+                $zip->addFromString("{$base}_LEFT_SLEEVE.png", $this->resolveOrderItemPngBinary($item, 'left_sleeve'));
+            }
+            if (!empty($spec['preview_right_sleeve'])) {
+                $zip->addFromString("{$base}_RIGHT_SLEEVE.png", $this->resolveOrderItemPngBinary($item, 'right_sleeve'));
+            }
+
+            $lines[] = "  {$num}. {$item->display_title} | Size: {$item->size} | Qty: {$item->quantity} pcs | Color: {$item->color_cmyk} | Fabric: " . ($item->fabric_name ?: 'Standard');
+        }
+
+        $zip->addFromString("{$prefix}PRODUCTION_SPEC.txt", implode("\r\n", $lines) . "\r\n");
+    }
+
+    /**
+     * Admin: Download Full Single-Order Production Print Pack (.ZIP).
+     */
+    public function downloadOrderPrintPack(Order $order)
+    {
+        $order->load(['items.product', 'user', 'supplier']);
+        if (!class_exists(\ZipArchive::class)) {
+            return back()->with('error', 'PHP ZipArchive extension is required for ZIP downloads.');
+        }
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'cdpack_');
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            return back()->with('error', 'Could not create print pack archive.');
+        }
+
+        $this->appendOrderToZip($zip, $order);
+        $zip->close();
+
+        ActivityLogger::log('order', 'order.zip_downloaded', "Downloaded full .ZIP print pack for Order #{$order->order_number}.", 'success', Auth::id(), ['order_id' => $order->id, 'items_count' => $order->items->count()]);
+
+        return response()->download($tmpPath, "{$order->order_number}_FULL_PRINT_PACK.zip", [
+            'Content-Type' => 'application/zip',
+            'Cache-Control' => 'no-store, no-cache',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Admin: Bulk Download Selected Orders Print Packs (.ZIP).
+     */
+    public function downloadBulkOrderPrintPack(Request $request)
+    {
+        $validated = $request->validate([
+            'order_ids' => 'required|array|min:1',
+            'order_ids.*' => 'integer|exists:orders,id',
+        ]);
+
+        if (!class_exists(\ZipArchive::class)) {
+            return back()->with('error', 'PHP ZipArchive extension is required for ZIP downloads.');
+        }
+
+        $orders = Order::with(['items.product', 'user', 'supplier'])
+            ->whereIn('id', $validated['order_ids'])
+            ->get();
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'cdbulk_');
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            return back()->with('error', 'Could not create bulk print pack archive.');
+        }
+
+        $csvLines = ['Order Number,Customer,Campus,Status,Payment,Total (BDT),Items Count'];
+        foreach ($orders as $ord) {
+            $sAddr = is_array($ord->shipping_address) ? $ord->shipping_address : (json_decode((string) $ord->shipping_address, true) ?: []);
+            $this->appendOrderToZip($zip, $ord, $ord->order_number . '/');
+            $csvLines[] = sprintf(
+                '"%s","%s","%s","%s","%s",%.2f,%d',
+                $ord->order_number,
+                str_replace('"', '""', $sAddr['full_name'] ?? $ord->user?->name ?? 'Student'),
+                str_replace('"', '""', $sAddr['university'] ?? $sAddr['city'] ?? 'Campus Delivery'),
+                $ord->formatted_status,
+                strtoupper((string) $ord->payment_status),
+                (float) $ord->total,
+                $ord->items->count()
+            );
+        }
+        $zip->addFromString('BATCH_SUMMARY.csv', implode("\r\n", $csvLines) . "\r\n");
+        $zip->close();
+
+        ActivityLogger::log('order', 'order.bulk_zip_downloaded', 'Bulk downloaded .ZIP print pack for ' . $orders->count() . ' order(s).', 'success', Auth::id(), ['order_ids' => $orders->pluck('id')->all()]);
+
+        return response()->download($tmpPath, 'CampusDrop_BULK_PRINT_PACK_' . now()->format('Ymd_His') . '.zip', [
+            'Content-Type' => 'application/zip',
+            'Cache-Control' => 'no-store, no-cache',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Admin: Bulk Update Order Status.
+     */
+    public function bulkUpdateOrderStatus(Request $request)
+    {
+        $validated = $request->validate([
+            'order_ids' => 'required|array|min:1',
+            'order_ids.*' => 'integer|exists:orders,id',
+            'status' => 'required|string|in:pending_confirmation,payment_confirmed,supplier_assigned,production_started,quality_check,ready_for_dispatch,shipped,delivered,cancelled',
+        ]);
+
+        $orders = Order::whereIn('id', $validated['order_ids'])->get();
+        $label = ucwords(str_replace('_', ' ', $validated['status']));
+
+        foreach ($orders as $order) {
+            $oldStatus = $order->status;
+            $order->status = $validated['status'];
+            $order->save();
+
+            OrderStatusHistory::create([
+                'order_id' => $order->id,
+                'status' => $order->status,
+                'comment' => "Bulk status update from " . ucwords(str_replace('_', ' ', $oldStatus)) . " to {$label} by Administrator.",
+                'changed_by' => Auth::id(),
+            ]);
+        }
+
+        ActivityLogger::log('admin', 'admin.orders_bulk_status', "Bulk updated {$orders->count()} order(s) to '{$validated['status']}'.", 'info', Auth::id(), ['order_ids' => $orders->pluck('id')->all(), 'status' => $validated['status']]);
+
+        return back()->with('success', "Updated {$orders->count()} order(s) to {$label}!");
     }
 
     /**

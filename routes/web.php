@@ -157,8 +157,12 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
 
         // Orders & Production Dispatch Management
         Route::get('/orders', [DashboardController::class, 'adminOrders'])->name('orders');
+        Route::post('/orders/bulk-status', [DashboardController::class, 'bulkUpdateOrderStatus'])->name('orders.bulk-status');
+        Route::post('/orders/bulk-print-pack', [DashboardController::class, 'downloadBulkOrderPrintPack'])->name('orders.bulk-print-pack');
         Route::get('/orders/{order}', [DashboardController::class, 'adminOrderDetail'])->name('orders.show');
+        Route::get('/orders/{order}/print-pack', [DashboardController::class, 'downloadOrderPrintPack'])->name('orders.print-pack');
         Route::get('/orders/{order}/items/{item}/ai-download', [DashboardController::class, 'downloadOrderItemAi'])->name('orders.items.ai-download');
+        Route::get('/orders/{order}/items/{item}/png-download', [DashboardController::class, 'downloadOrderItemPng'])->name('orders.items.png-download');
         Route::get('/orders/{order}/items/{item}/ai-preview', [DashboardController::class, 'previewOrderItemAi'])->name('orders.items.ai-preview');
         Route::post('/orders/{order}/status', [DashboardController::class, 'updateOrderStatus'])->name('orders.update-status');
         Route::post('/orders/{order}/assign-supplier', [DashboardController::class, 'assignOrderSupplier'])->name('orders.assign-supplier');

@@ -130,7 +130,22 @@
                                     <a href="{{ $aiDownloadRoute }}"
                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold shadow-xs transition">
                                         <span>⬇️</span>
-                                        <span>Download .AI Print File</span>
+                                        <span>Download .AI</span>
+                                    </a>
+                                    <a href="{{ route('admin.orders.items.png-download', ['order' => $order->id, 'item' => $item->id, 'side' => 'front']) }}"
+                                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-xs transition">
+                                        <span>⬇️</span>
+                                        <span>PNG (Front)</span>
+                                    </a>
+                                    <a href="{{ route('admin.orders.items.png-download', ['order' => $order->id, 'item' => $item->id, 'side' => 'back']) }}"
+                                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold transition">
+                                        <span>⬇️</span>
+                                        <span>PNG (Back)</span>
+                                    </a>
+                                    <a href="{{ route('admin.orders.print-pack', $order->id) }}"
+                                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold shadow-xs transition">
+                                        <span>📦</span>
+                                        <span>Full .ZIP Pack</span>
                                     </a>
                                     @if($item->ai_file_url)
                                         <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-bold">.AI Archived</span>
@@ -442,43 +457,46 @@
         </div>
     </div>
 
-    <!-- Artwork Zoom Modal -->
+    <!-- Artwork Zoom Modal (Always Light Theme) -->
     <div x-show="previewModal" x-cloak x-transition.opacity
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm"
          @click="previewModal = null">
-        <div class="relative max-w-2xl w-full bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xl" @click.stop>
-            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 mb-3">
-                <span class="text-sm font-bold text-slate-900 dark:text-white">Custom Print Inspection</span>
-                <button type="button" @click="previewModal = null" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700">Close &times;</button>
+        <div class="relative max-w-2xl w-full bg-white text-slate-900 rounded-2xl border border-slate-200 p-4 shadow-2xl" @click.stop>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-3">
+                <span class="text-sm font-bold text-slate-900">Custom Print Inspection</span>
+                <button type="button" @click="previewModal = null" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 cursor-pointer">Close &times;</button>
             </div>
-            <div class="bg-slate-100 dark:bg-slate-950 rounded-xl p-4 flex items-center justify-center max-h-[70vh]">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-center max-h-[70vh]">
                 <img :src="previewModal" alt="Full Preview" class="max-h-[60vh] object-contain">
             </div>
         </div>
     </div>
 
-    <!-- Adobe Illustrator (.AI) All-Section Pattern Sheet Direct Viewer Modal -->
+    <!-- Adobe Illustrator (.AI) All-Section Pattern Sheet Direct Viewer Modal (Always Light Theme) -->
     <div x-show="aiPreviewModal" x-cloak x-transition.opacity
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md"
          @click="aiPreviewModal = null">
-        <div class="relative max-w-6xl w-full bg-white dark:bg-[#0B0F17] rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4" @click.stop>
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div class="relative max-w-6xl w-full bg-white text-slate-900 rounded-3xl border border-slate-200 p-5 shadow-2xl space-y-4" @click.stop>
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
                 <div class="flex items-center gap-2.5">
-                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-black">AI VECTOR PACK</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 text-xs font-black">AI VECTOR PACK</span>
                     <div>
-                        <div class="text-sm font-black text-slate-900 dark:text-white" x-text="aiTitle || 'Production Pattern Sheet'"></div>
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Front Panel &bull; Back Panel &bull; Left &amp; Right Sleeves &bull; Collar &bull; CMYK Separations</div>
+                        <div class="text-sm font-black text-slate-900" x-text="aiTitle || 'Production Pattern Sheet'"></div>
+                        <div class="text-[11px] text-slate-500">Front Panel &bull; Back Panel &bull; Sleeves / Secondary Panels &bull; CMYK Separations</div>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
+                    <a :href="aiPreviewModal" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition inline-flex items-center gap-1">
+                        <span>Open Tab ↗</span>
+                    </a>
                     <a :href="aiDownloadUrl" class="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
                         <span>⬇️ Download .AI File</span>
                     </a>
-                    <button type="button" @click="aiPreviewModal = null" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700">Close &times;</button>
+                    <button type="button" @click="aiPreviewModal = null" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold hover:bg-slate-200 cursor-pointer">Close &times;</button>
                 </div>
             </div>
-            <div class="bg-[#0B0F19] rounded-2xl p-3 border border-slate-800 flex items-center justify-center max-h-[75vh] overflow-auto">
-                <img :src="aiPreviewModal" alt="Adobe Illustrator Pattern Sheet" class="w-full h-auto max-h-[70vh] object-contain rounded-xl">
+            <div class="bg-[#F8FAFC] rounded-2xl p-3 border border-slate-200 flex items-center justify-center max-h-[75vh] overflow-auto">
+                <img :src="aiPreviewModal" alt="Adobe Illustrator Pattern Sheet" class="w-full h-auto max-h-[70vh] object-contain rounded-xl bg-[#F8FAFC]">
             </div>
         </div>
     </div>

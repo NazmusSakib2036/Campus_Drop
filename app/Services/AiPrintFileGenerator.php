@@ -56,48 +56,209 @@ class AiPrintFileGenerator
             $cust = Customization::find($data['customization_id']);
         }
 
+        // Fallback: match the buyer's customization created for the same product around/before this order item
+        if (!$cust && !empty($data) && $item->order) {
+            $custQuery = Customization::where('user_id', $item->order->user_id)
+                ->where('product_id', $item->product_id);
+            if ($item->created_at) {
+                $custQuery->where('created_at', '<=', $item->created_at->copy()->addMinutes(5));
+            }
+            $cust = $custQuery->latest()->first();
+        }
+
+        $custCfg = ($cust && is_array($cust->config_json)) ? $cust->config_json : [];
+
         if ($cust && empty($data['front_canvas']) && empty($data['preview_front'])) {
             $spec = self::specFromCustomization($cust);
             $spec['title'] = $item->display_title;
             $spec['garment_size'] = $item->size ?: $spec['garment_size'];
+            // Preserve valid product mockup fallback if customization preview is missing/corrupt
+            if (!self::isValidImageSource($spec['preview_front'] ?? null)) {
+                $spec['preview_front'] = self::pickFallbackPreview($item);
+            }
             return $spec;
         }
 
         $prod = $item->product;
         $garmentType = $data['garment_type']
+            ?? $custCfg['garment_type']
             ?? match ($prod?->default_model_type ?? '') {
                 'tote' => 'bag',
                 'jersey', 'tshirt', 'hoodie', 'cap' => $prod->default_model_type,
                 default => 'jersey',
             };
 
+        $frontPreview = $data['preview_front'] ?? $data['preview_front_url'] ?? $cust?->preview_front ?? null;
+        if (!self::isValidImageSource($frontPreview)) {
+            $frontPreview = self::pickFallbackPreview($item, $cust);
+        }
+
+        $backPreview = $data['preview_back'] ?? $data['preview_back_url'] ?? $cust?->preview_back ?? null;
+        if (!self::isValidImageSource($backPreview)) {
+            $backPreview = null;
+        }
+
         return [
             'title' => $item->display_title,
             'garment_type' => $garmentType,
-            'garment_size' => $item->size ?: ($data['garment_size'] ?? 'L'),
-            'fabric_name' => $item->fabric_name ?: ($data['fabric_name'] ?? 'Standard Campus Grade'),
-            'color_mode' => $data['color_mode'] ?? 'solid',
-            'product_color' => ColorConverter::resolveHex($data['product_color'] ?? $item->color, '#0F172A'),
-            'product_color_secondary' => ColorConverter::resolveHex($data['product_color_secondary'] ?? $item->color, '#1D4ED8'),
-            'gradient_angle' => $data['gradient_angle'] ?? 'diagonal',
-            'jersey_pattern' => $data['jersey_pattern'] ?? 'solid',
-            'jersey_accent_color' => ColorConverter::resolveHex($data['jersey_accent_color'] ?? '#06B6D4', '#06B6D4'),
-            'pattern_scale' => max(0.5, min(2.2, (float) ($data['pattern_scale'] ?? 1.0))),
-            'pattern_opacity' => max(0.1, min(1.0, (float) ($data['pattern_opacity'] ?? 0.85))),
-            'collar_style' => $data['collar_style'] ?? 'vneck',
-            'collar_color' => ColorConverter::resolveHex($data['collar_color'] ?? '#0B132B', '#0B132B'),
-            'cuff_color' => ColorConverter::resolveHex($data['cuff_color'] ?? ($data['jersey_accent_color'] ?? '#06B6D4'), '#06B6D4'),
-            'sleeve_stripe' => (bool) ($data['sleeve_stripe'] ?? true),
-            'sleeve_text' => $data['sleeve_text'] ?? '',
-            'front_canvas' => $data['front_canvas'] ?? [],
-            'back_canvas' => $data['back_canvas'] ?? [],
-            'left_sleeve_canvas' => $data['left_sleeve_canvas'] ?? [],
-            'right_sleeve_canvas' => $data['right_sleeve_canvas'] ?? [],
-            'preview_front' => $data['preview_front'] ?? $cust?->preview_front,
-            'preview_back' => $data['preview_back'] ?? $cust?->preview_back,
-            'preview_left_sleeve' => $data['preview_left_sleeve'] ?? null,
-            'preview_right_sleeve' => $data['preview_right_sleeve'] ?? null,
+            'garment_size' => $item->size ?: ($data['garment_size'] ?? $custCfg['garment_size'] ?? 'L'),
+            'fabric_name' => $item->fabric_name ?: ($data['fabric_name'] ?? $custCfg['fabric_name'] ?? 'Standard Campus Grade'),
+            'color_mode' => $data['color_mode'] ?? $custCfg['color_mode'] ?? 'solid',
+            'product_color' => ColorConverter::resolveHex($data['product_color'] ?? $custCfg['product_color'] ?? $item->color, '#0F172A'),
+            'product_color_secondary' => ColorConverter::resolveHex($data['product_color_secondary'] ?? $custCfg['product_color_secondary'] ?? $item->color, '#1D4ED8'),
+            'gradient_angle' => $data['gradient_angle'] ?? $custCfg['gradient_angle'] ?? 'diagonal',
+            'jersey_pattern' => $data['jersey_pattern'] ?? $custCfg['jersey_pattern'] ?? 'solid',
+            'jersey_accent_color' => ColorConverter::resolveHex($data['jersey_accent_color'] ?? $custCfg['jersey_accent_color'] ?? '#06B6D4', '#06B6D4'),
+            'pattern_scale' => max(0.5, min(2.2, (float) ($data['pattern_scale'] ?? $custCfg['pattern_scale'] ?? 1.0))),
+            'pattern_opacity' => max(0.1, min(1.0, (float) ($data['pattern_opacity'] ?? $custCfg['pattern_opacity'] ?? 0.85))),
+            'collar_style' => $data['collar_style'] ?? $custCfg['collar_style'] ?? 'vneck',
+            'collar_color' => ColorConverter::resolveHex($data['collar_color'] ?? $custCfg['collar_color'] ?? '#0B132B', '#0B132B'),
+            'cuff_color' => ColorConverter::resolveHex($data['cuff_color'] ?? $custCfg['cuff_color'] ?? ($data['jersey_accent_color'] ?? '#06B6D4'), '#06B6D4'),
+            'sleeve_stripe' => (bool) ($data['sleeve_stripe'] ?? $custCfg['sleeve_stripe'] ?? true),
+            'sleeve_text' => $data['sleeve_text'] ?? $custCfg['sleeve_text'] ?? '',
+            'front_canvas' => $data['front_canvas'] ?? $custCfg['front_canvas'] ?? [],
+            'back_canvas' => $data['back_canvas'] ?? $custCfg['back_canvas'] ?? [],
+            'left_sleeve_canvas' => $data['left_sleeve_canvas'] ?? $custCfg['left_sleeve_canvas'] ?? [],
+            'right_sleeve_canvas' => $data['right_sleeve_canvas'] ?? $custCfg['right_sleeve_canvas'] ?? [],
+            'preview_front' => $frontPreview,
+            'preview_back' => $backPreview,
+            'preview_left_sleeve' => self::isValidImageSource($data['preview_left_sleeve'] ?? $custCfg['preview_left_sleeve'] ?? null)
+                ? ($data['preview_left_sleeve'] ?? $custCfg['preview_left_sleeve'])
+                : null,
+            'preview_right_sleeve' => self::isValidImageSource($data['preview_right_sleeve'] ?? $custCfg['preview_right_sleeve'] ?? null)
+                ? ($data['preview_right_sleeve'] ?? $custCfg['preview_right_sleeve'])
+                : null,
         ];
+    }
+
+    private static function isCatalogAssetPath(?string $source): bool
+    {
+        if (empty($source) || str_starts_with($source, 'data:image')) {
+            return false;
+        }
+        $normalized = str_replace('\\', '/', strtolower($source));
+        return str_contains($normalized, '/images/products/')
+            || str_starts_with($normalized, 'images/products/')
+            || str_contains($normalized, '/images/demos/')
+            || str_starts_with($normalized, 'images/demos/');
+    }
+
+    private static function isValidImageSource(?string $source): bool
+    {
+        if (empty($source) || self::isCatalogAssetPath($source)) {
+            return false;
+        }
+        $bytes = self::resolveImageBytes($source);
+        if ($bytes === null || strlen($bytes) < 64) {
+            return false;
+        }
+        // Accept valid SVG or valid raster image headers
+        $head = ltrim(substr($bytes, 0, 200));
+        if (str_starts_with($head, '<svg') || str_starts_with($head, '<?xml')) {
+            return true;
+        }
+        return str_starts_with($bytes, "\x89PNG")
+            || str_starts_with($bytes, "\xFF\xD8\xFF")
+            || str_starts_with($bytes, 'GIF8')
+            || (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP');
+    }
+
+    private static function pickFallbackPreview(OrderItem $item, ?Customization $cust = null): ?string
+    {
+        if ($cust && self::isValidImageSource($cust->preview_front)) {
+            return $cust->preview_front;
+        }
+        if ($item->design && self::isValidImageSource($item->design->preview_image ?? null)) {
+            return $item->design->preview_image;
+        }
+        // Never paste full catalog garment mockups (/images/products/*.svg) inside cut-piece print panels.
+        return null;
+    }
+
+    private static function isLightHex(string $hex): bool
+    {
+        $clean = ltrim($hex, '#');
+        if (strlen($clean) === 3) {
+            $clean = $clean[0] . $clean[0] . $clean[1] . $clean[1] . $clean[2] . $clean[2];
+        }
+        if (strlen($clean) !== 6 || !ctype_xdigit($clean)) {
+            return false;
+        }
+        $r = hexdec(substr($clean, 0, 2));
+        $g = hexdec(substr($clean, 2, 2));
+        $b = hexdec(substr($clean, 4, 2));
+        return ($r * 0.299 + $g * 0.587 + $b * 0.114) > 155;
+    }
+
+    /**
+     * Render canvas text objects or a clean subtle empty-artwork label inside a panel when no raster preview exists.
+     */
+    private static function buildSvgPanelTextFallback(
+        array $canvasJson,
+        string $title,
+        string $size,
+        string $sideLabel,
+        string $fillHex,
+        float $centerX,
+        float $centerY,
+        float $maxWidth,
+        bool $compact = false
+    ): string {
+        $isLight = self::isLightHex($fillHex);
+        $fg = $isLight ? '#0F172A' : '#F8FAFC';
+        $muted = $isLight ? '#475569' : '#CBD5E1';
+        $pillBg = $isLight ? '#FFFFFF' : '#0F172A';
+        $pillBorder = $isLight ? '#CBD5E1' : '#FFFFFF';
+        $pillOpacity = $isLight ? '0.78' : '0.32';
+
+        $lines = [];
+        foreach (($canvasJson['objects'] ?? []) as $obj) {
+            $type = $obj['type'] ?? '';
+            if (in_array($type, ['i-text', 'text', 'textbox'], true) && !empty($obj['text'])) {
+                $raw = trim(preg_replace('/\s+/', ' ', (string) $obj['text']));
+                if ($raw !== '') {
+                    $color = ColorConverter::resolveHex($obj['fill'] ?? $fg, $fg);
+                    $lines[] = [
+                        'text' => htmlspecialchars(Str::limit($raw, $compact ? 14 : 24, ''), ENT_QUOTES, 'UTF-8'),
+                        'fill' => htmlspecialchars($color, ENT_QUOTES, 'UTF-8'),
+                    ];
+                }
+            }
+            if (count($lines) >= ($compact ? 2 : 4)) {
+                break;
+            }
+        }
+
+        if (!empty($lines)) {
+            $out = '';
+            $lineH = $compact ? 16 : 28;
+            $startY = $centerY - ((count($lines) - 1) * $lineH) / 2;
+            foreach ($lines as $i => $ln) {
+                $y = round($startY + $i * $lineH, 1);
+                $fs = $i === 0 ? ($compact ? 12 : 22) : ($compact ? 10 : 16);
+                $out .= "<text x=\"{$centerX}\" y=\"{$y}\" fill=\"{$ln['fill']}\" font-size=\"{$fs}\" font-weight=\"900\" text-anchor=\"middle\" letter-spacing=\"1\">{$ln['text']}</text>";
+            }
+            return $out;
+        }
+
+        if ($compact) {
+            $shortSide = htmlspecialchars($sideLabel, ENT_QUOTES, 'UTF-8');
+            $sz = htmlspecialchars($size, ENT_QUOTES, 'UTF-8');
+            return "<text x=\"{$centerX}\" y=\"" . ($centerY - 3) . "\" fill=\"{$fg}\" font-size=\"8.5\" font-weight=\"800\" text-anchor=\"middle\" opacity=\"0.85\">{$shortSide}</text>"
+                . "<text x=\"{$centerX}\" y=\"" . ($centerY + 10) . "\" fill=\"{$muted}\" font-size=\"7.5\" font-weight=\"700\" text-anchor=\"middle\" opacity=\"0.85\">SIZE {$sz}</text>";
+        }
+
+        $safeTitle = htmlspecialchars(Str::limit($title, 30, '…'), ENT_QUOTES, 'UTF-8');
+        $safeSide = htmlspecialchars($sideLabel, ENT_QUOTES, 'UTF-8');
+        $safeSize = htmlspecialchars($size, ENT_QUOTES, 'UTF-8');
+        $boxW = min(240, max(160, $maxWidth + 24));
+        $boxX = round($centerX - $boxW / 2, 1);
+        $boxY = round($centerY - 36, 1);
+
+        return "<rect x=\"{$boxX}\" y=\"{$boxY}\" width=\"{$boxW}\" height=\"72\" rx=\"10\" fill=\"{$pillBg}\" fill-opacity=\"{$pillOpacity}\" stroke=\"{$pillBorder}\" stroke-opacity=\"0.4\" stroke-width=\"1\" />"
+            . "<text x=\"{$centerX}\" y=\"" . ($centerY - 12) . "\" fill=\"{$fg}\" font-size=\"10.5\" font-weight=\"900\" text-anchor=\"middle\" letter-spacing=\"0.8\">{$safeSide}</text>"
+            . "<text x=\"{$centerX}\" y=\"" . ($centerY + 7) . "\" fill=\"{$fg}\" font-size=\"10\" font-weight=\"700\" text-anchor=\"middle\" opacity=\"0.9\">{$safeTitle}</text>"
+            . "<text x=\"{$centerX}\" y=\"" . ($centerY + 24) . "\" fill=\"{$muted}\" font-size=\"8.5\" font-weight=\"700\" text-anchor=\"middle\">SIZE {$safeSize} • NO CUSTOM ARTWORK</text>";
     }
 
     public static function saveAiFileForSpec(array $spec, string $prefix = 'design'): string
@@ -155,16 +316,18 @@ class AiPrintFileGenerator
         $stream[] = '/GSfull gs 0 0 0 0 k';
         $stream[] = "0 0 {$wPt} {$hPt} re f";
 
-        // Header Bar (CMYK Dark Navy Slate)
-        $stream[] = '0.78 0.62 0.25 0.78 k';
+        // Header Bar (Always Light Studio Theme)
+        $stream[] = '0.01 0.01 0.00 0.01 k';
         $stream[] = "0 {$fy(54)} {$wPt} 54 re f";
+        $stream[] = '0.12 0.08 0.02 0.12 K 1 w';
+        $stream[] = "0 {$fy(54)} m {$wPt} {$fy(54)} l S";
 
         // Accent Top Strip
         $stream[] = "{$acc['pdf']} k";
         $stream[] = "0 {$fy(5)} {$wPt} 5 re f";
 
-        $stream[] = "BT /F2 15 Tf 0 0 0 0 k 28 {$fy(26)} Td (CAMPUSDROP  |  ADOBE ILLUSTRATOR CMYK CUT & SEW PRINT PACK (.AI)) Tj ET";
-        $stream[] = "BT /F1 9.5 Tf 0.20 0.05 0.00 0.10 k 28 {$fy(43)} Td (PROJECT: {$title}   |   GARMENT: {$garment}   |   SIZE: {$size}   |   FABRIC: {$fabric}   |   PATTERN: {$patternLabel}) Tj ET";
+        $stream[] = "BT /F2 15 Tf 0.15 0.10 0.00 0.85 k 28 {$fy(26)} Td (CAMPUSDROP  |  ADOBE ILLUSTRATOR CMYK CUT & SEW PRINT PACK (.AI)) Tj ET";
+        $stream[] = "BT /F1 9.5 Tf 0.15 0.08 0.00 0.58 k 28 {$fy(43)} Td (PROJECT: {$title}   |   GARMENT: {$garment}   |   SIZE: {$size}   |   FABRIC: {$fabric}   |   PATTERN: {$patternLabel}) Tj ET";
 
         // Crop / Registration Marks
         $stream[] = '0 0 0 1 K 0.7 w';
@@ -256,18 +419,18 @@ class AiPrintFileGenerator
             $stream[] = "BT /F2 9 Tf 0 0 0 0 k 52 {$fy(816)} Td (05. COLLAR NECKBAND STRIP  [STYLE: {$collarLabel}  |  {$col['formatted']}]) Tj ET";
         }
 
-        // 6. RIGHT TOP: DARK ASSEMBLED COMPOSITE MOCKUP CARD
-        $stream[] = '/GSfull gs 0.78 0.62 0.25 0.85 k';
+        // 6. RIGHT TOP: LIGHT ASSEMBLED COMPOSITE MOCKUP CARD
+        $stream[] = '/GSfull gs 0.02 0.01 0.00 0.02 k';
         $stream[] = "745 {$fy(530)} 405 435 re f";
-        $stream[] = '0.2 0.2 0.2 0.4 K 1 w';
+        $stream[] = '0.15 0.10 0.02 0.18 K 1 w';
         $stream[] = "745 {$fy(530)} 405 435 re S";
         $mockHeading = $hasSleeves ? '06. ASSEMBLED FRONT & BACK MOCKUPS + CMYK ARTWORK' : '05. ASSEMBLED FRONT & BACK MOCKUPS + CMYK ARTWORK';
-        $stream[] = "BT /F2 10 Tf 0 0 0 0.9 k 745 {$fy(86)} Td ({$mockHeading}) Tj ET";
+        $stream[] = "BT /F2 10 Tf 0.15 0.10 0.00 0.85 k 745 {$fy(86)} Td ({$mockHeading}) Tj ET";
 
         self::appendPdfAssembledMockup($stream, $hPt, 758, 122, 180, 225, $c1, $c2, $acc, $col, $cuff, $pattern, $collarStyle, 'front', $garmentRaw, $gradientAngle);
         self::appendPdfAssembledMockup($stream, $hPt, 958, 122, 180, 225, $c1, $c2, $acc, $col, $cuff, $pattern, $collarStyle, 'back', $garmentRaw, $gradientAngle);
-        $stream[] = "BT /F2 8.5 Tf /GSfull gs 0.25 0.05 0 0 k 815 {$fy(362)} Td (ASSEMBLED FRONT) Tj ET";
-        $stream[] = "BT /F2 8.5 Tf /GSfull gs 0.45 0 0.25 0 k 1018 {$fy(362)} Td (ASSEMBLED BACK) Tj ET";
+        $stream[] = "BT /F2 8.5 Tf /GSfull gs 0.60 0.80 0.00 0.08 k 815 {$fy(362)} Td (ASSEMBLED FRONT) Tj ET";
+        $stream[] = "BT /F2 8.5 Tf /GSfull gs 0.85 0.05 0.55 0.25 k 1018 {$fy(362)} Td (ASSEMBLED BACK) Tj ET";
 
         // CMYK Swatch Card
         $stream[] = '/GSfull gs 0.02 0.02 0.01 0.04 k';
@@ -324,8 +487,10 @@ class AiPrintFileGenerator
         $extraObjs = [];
         $objIdx = 6;
 
-        // Place Front & Back Artwork cleanly inside product geometry
-        $frontImgData = self::resolveImageBytes($spec['preview_front'] ?? null);
+        // Place Front & Back Artwork cleanly inside product geometry (reject catalog stock images)
+        $frontImgData = self::isValidImageSource($spec['preview_front'] ?? null)
+            ? self::resolveImageBytes($spec['preview_front'] ?? null)
+            : null;
         if ($frontImgData) {
             $parsed = self::buildPdfImageObjects($frontImgData, $objIdx);
             if ($parsed) {
@@ -346,7 +511,9 @@ class AiPrintFileGenerator
             }
         }
 
-        $backImgData = self::resolveImageBytes($spec['preview_back'] ?? null);
+        $backImgData = self::isValidImageSource($spec['preview_back'] ?? null)
+            ? self::resolveImageBytes($spec['preview_back'] ?? null)
+            : null;
         if ($backImgData) {
             $parsed = self::buildPdfImageObjects($backImgData, $objIdx);
             if ($parsed) {
@@ -368,7 +535,9 @@ class AiPrintFileGenerator
         }
 
         if ($hasSleeves) {
-            $leftSleeveImgData = self::resolveImageBytes($spec['preview_left_sleeve'] ?? null);
+            $leftSleeveImgData = self::isValidImageSource($spec['preview_left_sleeve'] ?? null)
+                ? self::resolveImageBytes($spec['preview_left_sleeve'] ?? null)
+                : null;
             if ($leftSleeveImgData) {
                 $parsed = self::buildPdfImageObjects($leftSleeveImgData, $objIdx);
                 if ($parsed) {
@@ -384,7 +553,9 @@ class AiPrintFileGenerator
                 }
             }
 
-            $rightSleeveImgData = self::resolveImageBytes($spec['preview_right_sleeve'] ?? null);
+            $rightSleeveImgData = self::isValidImageSource($spec['preview_right_sleeve'] ?? null)
+                ? self::resolveImageBytes($spec['preview_right_sleeve'] ?? null)
+                : null;
             if ($rightSleeveImgData) {
                 $parsed = self::buildPdfImageObjects($rightSleeveImgData, $objIdx);
                 if ($parsed) {
@@ -480,7 +651,9 @@ class AiPrintFileGenerator
         $fabric = htmlspecialchars((string) ($spec['fabric_name'] ?? 'Pro Performance Fabric'), ENT_QUOTES, 'UTF-8');
         $size = htmlspecialchars(strtoupper((string) ($spec['garment_size'] ?? 'L')), ENT_QUOTES, 'UTF-8');
         $garmentRaw = strtolower((string) ($spec['garment_type'] ?? 'jersey'));
+        $garmentUpper = htmlspecialchars(strtoupper($garmentRaw), ENT_QUOTES, 'UTF-8');
         $pattern = (string) ($spec['jersey_pattern'] ?? 'solid');
+        $patternUpper = htmlspecialchars(strtoupper(str_replace('_', ' ', $pattern)), ENT_QUOTES, 'UTF-8');
         $gradientAngle = (string) ($spec['gradient_angle'] ?? 'diagonal');
         $collarStyle = (string) ($spec['collar_style'] ?? 'vneck');
         $sleeveText = htmlspecialchars((string) ($spec['sleeve_text'] ?? ''), ENT_QUOTES, 'UTF-8');
@@ -493,26 +666,75 @@ class AiPrintFileGenerator
         };
         $gradFillAttr = $gradientAngle === 'radial' ? 'url(#aiSheetRadial)' : 'url(#aiSheetGrad)';
 
-        $frontHref = self::toDataUri($spec['preview_front'] ?? null);
-        $backHref = self::toDataUri($spec['preview_back'] ?? null);
-        $leftSleeveHref = self::toDataUri($spec['preview_left_sleeve'] ?? null, 55, 42, 170, 90);
-        $rightSleeveHref = self::toDataUri($spec['preview_right_sleeve'] ?? null, 55, 42, 170, 90);
+        $frontPreviewValid = self::isValidImageSource($spec['preview_front'] ?? null) ? $spec['preview_front'] : null;
+        $backPreviewValid = self::isValidImageSource($spec['preview_back'] ?? null) ? $spec['preview_back'] : null;
+        $leftSleeveValid = self::isValidImageSource($spec['preview_left_sleeve'] ?? null) ? $spec['preview_left_sleeve'] : null;
+        $rightSleeveValid = self::isValidImageSource($spec['preview_right_sleeve'] ?? null) ? $spec['preview_right_sleeve'] : null;
 
-        $frontMockArt = self::toDataUri($spec['preview_front'] ?? null, 58, 72, 104, 140);
-        $backMockArt = self::toDataUri($spec['preview_back'] ?? null, 58, 72, 104, 140);
-        $lSlMockFront = $hasSleeves ? self::toDataUri($spec['preview_left_sleeve'] ?? null, 18, 66, 36, 22, -24, 36, 77) : '';
-        $rSlMockFront = $hasSleeves ? self::toDataUri($spec['preview_right_sleeve'] ?? null, 166, 66, 36, 22, 24, 184, 77) : '';
-        $lSlMockBack = $hasSleeves ? self::toDataUri($spec['preview_right_sleeve'] ?? null, 18, 66, 36, 22, -24, 36, 77) : '';
-        $rSlMockBack = $hasSleeves ? self::toDataUri($spec['preview_left_sleeve'] ?? null, 166, 66, 36, 22, 24, 184, 77) : '';
+        $frontHref = self::toDataUri($frontPreviewValid);
+        $backHref = self::toDataUri($backPreviewValid);
+        $leftSleeveHref = self::toDataUri($leftSleeveValid, 55, 42, 170, 90);
+        $rightSleeveHref = self::toDataUri($rightSleeveValid, 55, 42, 170, 90);
+
+        $frontMockArt = self::toDataUri($frontPreviewValid, 58, 72, 104, 140);
+        $backMockArt = self::toDataUri($backPreviewValid, 58, 72, 104, 140);
+        $lSlMockFront = $hasSleeves ? self::toDataUri($leftSleeveValid, 18, 66, 36, 22, -24, 36, 77) : '';
+        $rSlMockFront = $hasSleeves ? self::toDataUri($rightSleeveValid, 166, 66, 36, 22, 24, 184, 77) : '';
+        $lSlMockBack = $hasSleeves ? self::toDataUri($rightSleeveValid, 18, 66, 36, 22, -24, 36, 77) : '';
+        $rSlMockBack = $hasSleeves ? self::toDataUri($leftSleeveValid, 166, 66, 36, 22, 24, 184, 77) : '';
+
+        $rawTitle = (string) ($spec['title'] ?? 'Custom Merch');
+        $rawSize = strtoupper((string) ($spec['garment_size'] ?? 'L'));
+        $frontCenterY = $garmentRaw === 'cap' ? 185 : 196;
+        $frontFallbackMarkup = $frontHref === ''
+            ? self::buildSvgPanelTextFallback($spec['front_canvas'] ?? [], $rawTitle, $rawSize, 'FRONT PANEL', $c1, 150, $frontCenterY, 210, false)
+            : '';
+        $backFallbackMarkup = $backHref === ''
+            ? self::buildSvgPanelTextFallback($spec['back_canvas'] ?? [], $rawTitle, $rawSize, 'BACK PANEL', $c1, 150, $frontCenterY, 210, false)
+            : '';
+        $frontMockFallback = $frontMockArt === ''
+            ? self::buildSvgPanelTextFallback($spec['front_canvas'] ?? [], $rawTitle, $rawSize, 'FRONT', $c1, 110, $garmentRaw === 'cap' ? 132 : 146, 96, true)
+            : '';
+        $backMockFallback = $backMockArt === ''
+            ? self::buildSvgPanelTextFallback($spec['back_canvas'] ?? [], $rawTitle, $rawSize, 'BACK', $c1, 110, $garmentRaw === 'cap' ? 132 : 146, 96, true)
+            : '';
+        $sleeveTextColor = self::isLightHex($c1) ? '#0F172A' : '#FFFFFF';
+        $leftSleeveFallback = ($leftSleeveHref === '' && $sleeveText === '')
+            ? self::buildSvgPanelTextFallback($spec['left_sleeve_canvas'] ?? [], $rawTitle, $rawSize, 'L SLEEVE', $c1, 140, 88, 130, true)
+            : '';
+        $rightSleeveFallback = ($rightSleeveHref === '' && $sleeveText === '')
+            ? self::buildSvgPanelTextFallback($spec['right_sleeve_canvas'] ?? [], $rawTitle, $rawSize, 'R SLEEVE', $c1, 140, 88, 130, true)
+            : '';
 
         $patScale = max(0.5, min(2.2, (float) ($spec['pattern_scale'] ?? 1.0)));
         $patOpacity = max(0.1, min(1.0, (float) ($spec['pattern_opacity'] ?? 0.85)));
         $graphicPatDefs = GraphicPatternLibrary::svgDefs($acc, 'aiGp', $patScale);
         $patMarkup = self::buildPatternSvgMarkup($pattern, $acc, $patOpacity);
+        $mockupPatMarkup = self::buildMockupPatternSvgMarkup($pattern, $acc, $garmentRaw, $patOpacity);
+        $sleevePatMarkup = in_array($pattern, ['geometric_shards', 'polygonal_web', 'camo_splash', 'hex_mesh', 'circuit'], true) || GraphicPatternLibrary::find($pattern)
+            ? $patMarkup
+            : "<g transform=\"scale(0.93, 0.43)\">{$patMarkup}</g>";
+        $frontCollarStroke = $hasSleeves
+            ? ($collarStyle === 'crew'
+                ? "<path d=\"M95,0 C115,38 185,38 205,0\" fill=\"none\" stroke=\"{$col}\" stroke-width=\"5\" stroke-linecap=\"round\" />"
+                : "<path d=\"M95,0 L150,52 L205,0\" fill=\"none\" stroke=\"{$col}\" stroke-width=\"5\" stroke-linecap=\"round\" />")
+            : '';
+        $backCollarStroke = $hasSleeves
+            ? "<path d=\"M95,0 C118,22 182,22 205,0\" fill=\"none\" stroke=\"{$col}\" stroke-width=\"5\" stroke-linecap=\"round\" />"
+            : '';
+        $mockFrontCollarStroke = $hasSleeves
+            ? ($collarStyle === 'crew'
+                ? "<path d=\"M76,62 C95,84 125,84 144,62\" fill=\"none\" stroke=\"{$col}\" stroke-width=\"4\" stroke-linecap=\"round\" />"
+                : "<path d=\"M76,62 L110,92 L144,62\" fill=\"none\" stroke=\"{$col}\" stroke-width=\"4\" stroke-linecap=\"round\" />")
+            : '';
+        $mockBackCollarStroke = $hasSleeves
+            ? "<path d=\"M76,62 C95,72 125,72 144,62\" fill=\"none\" stroke=\"{$col}\" stroke-width=\"4\" stroke-linecap=\"round\" />"
+            : '';
 
         $frontCut = match ($garmentRaw) {
             'cap' => 'M30,275 C32,120 75,65 150,65 C225,65 268,120 270,275 Z',
             'bag' => 'M35,38 L265,38 L256,338 L44,338 Z',
+            'hoodie' => 'M95,0 C115,38 185,38 205,0 L285,22 L285,360 L15,360 L15,22 Z',
             default => ($collarStyle === 'crew'
                 ? 'M95,0 C115,38 185,38 205,0 L285,22 L285,360 L15,360 L15,22 Z'
                 : 'M95,0 L150,52 L205,0 L285,22 L285,360 L15,360 L15,22 Z'),
@@ -538,92 +760,94 @@ class AiPrintFileGenerator
         $svgLowerPanels = match ($garmentRaw) {
             'cap' => <<<SUB
   <g transform="translate(36, 510)">
-    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. CURVED BRIM / VISOR PANEL (7.5" x 2.8")</text>
-    <path d="M18,125 C55,22 225,22 262,125 Q140,86 18,125 Z" fill="{$col}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
-    <path d="M46,108 C80,44 200,44 234,108" fill="none" stroke="{$acc}" stroke-width="2" opacity="0.65" />
-    <path d="M68,100 C95,60 185,60 212,100" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="4 3" opacity="0.4" />
+    <text x="0" y="-10" fill="#0369A1" font-size="11" font-weight="800">03. CURVED BRIM / VISOR PANEL (7.5" x 2.8")</text>
+    <path d="M18,125 C55,22 225,22 262,125 Q140,86 18,125 Z" fill="{$col}" stroke="#475569" stroke-width="2" stroke-dasharray="5 3" />
+    <path d="M46,108 C80,44 200,44 234,108" fill="none" stroke="{$acc}" stroke-width="2" opacity="0.75" />
+    <path d="M68,100 C95,60 185,60 212,100" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="4 3" opacity="0.5" />
   </g>
   <g transform="translate(376, 510)">
-    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">04. SWEATBAND &amp; TOP BUTTON (23" x 1.5")</text>
-    <rect x="16" y="42" width="248" height="34" rx="4" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <text x="0" y="-10" fill="#B45309" font-size="11" font-weight="800">04. SWEATBAND &amp; TOP BUTTON (23" x 1.5")</text>
+    <rect x="16" y="42" width="248" height="34" rx="4" fill="{$cuff}" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3" />
     <rect x="16" y="68" width="248" height="4" fill="{$acc}" />
-    <circle cx="140" cy="116" r="18" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 2" />
-    <text x="140" y="148" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">TOP CROWN BUTTON SPEC</text>
+    <circle cx="140" cy="116" r="18" fill="{$cuff}" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 2" />
+    <text x="140" y="148" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">TOP CROWN BUTTON SPEC</text>
   </g>
   <g transform="translate(36, 700)">
-    <rect x="0" y="0" width="640" height="42" rx="8" fill="#111827" stroke="#334155" stroke-width="1" stroke-dasharray="5 3" />
-    <text x="320" y="26" fill="#94A3B8" font-size="11" font-weight="700" text-anchor="middle">6-PANEL SNAPBACK CAP — NO SLEEVE OR COLLAR PANELS REQUIRED</text>
+    <rect x="0" y="0" width="640" height="42" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 3" />
+    <text x="320" y="26" fill="#334155" font-size="11" font-weight="700" text-anchor="middle">6-PANEL SNAPBACK CAP — NO SLEEVE OR COLLAR PANELS REQUIRED</text>
   </g>
 SUB,
             'bag' => <<<SUB
   <g transform="translate(36, 510)">
-    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. CARRY STRAP / HANDLE PAIR (2 x 26" x 1.25")</text>
-    <rect x="14" y="34" width="252" height="28" rx="4" fill="{$col}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
-    <rect x="14" y="88" width="252" height="28" rx="4" fill="{$col}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <text x="0" y="-10" fill="#0369A1" font-size="11" font-weight="800">03. CARRY STRAP / HANDLE PAIR (2 x 26" x 1.25")</text>
+    <rect x="14" y="34" width="252" height="28" rx="4" fill="{$col}" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3" />
+    <rect x="14" y="88" width="252" height="28" rx="4" fill="{$col}" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3" />
     <rect x="26" y="34" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
     <rect x="230" y="34" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
     <rect x="26" y="88" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
     <rect x="230" y="88" width="24" height="28" fill="none" stroke="{$acc}" stroke-width="1.5" />
   </g>
   <g transform="translate(376, 510)">
-    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">04. BOTTOM GUSSET &amp; BASE PANEL (14" x 4")</text>
-    <rect x="16" y="42" width="248" height="72" rx="6" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
-    <line x1="16" y1="78" x2="264" y2="78" stroke="#FFFFFF" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.55" />
-    <text x="140" y="138" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">FOLD &amp; REINFORCED BOX CORNER LINE</text>
+    <text x="0" y="-10" fill="#B45309" font-size="11" font-weight="800">04. BOTTOM GUSSET &amp; BASE PANEL (14" x 4")</text>
+    <rect x="16" y="42" width="248" height="72" rx="6" fill="{$cuff}" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3" />
+    <line x1="16" y1="78" x2="264" y2="78" stroke="#FFFFFF" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.65" />
+    <text x="140" y="138" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">FOLD &amp; REINFORCED BOX CORNER LINE</text>
   </g>
   <g transform="translate(36, 700)">
-    <rect x="0" y="0" width="640" height="42" rx="8" fill="#111827" stroke="#334155" stroke-width="1" stroke-dasharray="5 3" />
-    <text x="320" y="26" fill="#94A3B8" font-size="11" font-weight="700" text-anchor="middle">HEAVYWEIGHT TOTE BAG — NO SLEEVE OR COLLAR PANELS REQUIRED</text>
+    <rect x="0" y="0" width="640" height="42" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 3" />
+    <text x="320" y="26" fill="#334155" font-size="11" font-weight="700" text-anchor="middle">HEAVYWEIGHT TOTE BAG — NO SLEEVE OR COLLAR PANELS REQUIRED</text>
   </g>
 SUB,
             'hoodie' => <<<SUB
   <g transform="translate(36, 510)">
-    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. DOUBLE-LAYER HOOD PANEL (11.5" x 14")</text>
-    <path d="M88,128 C74,64 102,16 154,18 C194,20 210,56 196,94 L182,128 Z" fill="{$col}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
+    <text x="0" y="-10" fill="#0369A1" font-size="11" font-weight="800">03. DOUBLE-LAYER HOOD PANEL (11.5" x 14")</text>
+    <path d="M88,128 C74,64 102,16 154,18 C194,20 210,56 196,94 L182,128 Z" fill="{$col}" stroke="#475569" stroke-width="2" stroke-dasharray="5 3" />
     <path d="M168,36 C178,60 174,88 164,116" fill="none" stroke="{$acc}" stroke-width="2" stroke-dasharray="4 3" />
-    <circle cx="156" cy="96" r="5" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.5" />
-    <text x="140" y="148" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">CURVED HOOD PROFILE + EYELET</text>
+    <circle cx="156" cy="96" r="5" fill="#F8FAFC" stroke="#475569" stroke-width="1.5" />
+    <text x="140" y="148" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">CURVED HOOD PROFILE + EYELET</text>
   </g>
   <g transform="translate(376, 510)">
-    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">04. KANGAROO POCKET PANEL (15" x 8.5")</text>
-    <path d="M62,28 L218,28 L244,74 L224,122 L56,122 L36,74 Z" fill="{$c1}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
+    <text x="0" y="-10" fill="#B45309" font-size="11" font-weight="800">04. KANGAROO POCKET PANEL (15" x 8.5")</text>
+    <path d="M62,28 L218,28 L244,74 L224,122 L56,122 L36,74 Z" fill="{$c1}" stroke="#475569" stroke-width="2" stroke-dasharray="5 3" />
     <path d="M62,28 L36,74 M218,28 L244,74" fill="none" stroke="{$acc}" stroke-width="3" stroke-linecap="round" />
-    <text x="140" y="148" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="middle">FRONT POUCH + SIDE ENTRY OPENING</text>
+    <text x="140" y="148" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">FRONT POUCH + SIDE ENTRY OPENING</text>
   </g>
   <g transform="translate(36, 700)">
-    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">05. RIBBED WAISTBAND &amp; DRAWSTRING SPEC (20" x 2.5")</text>
-    <rect x="0" y="0" width="640" height="42" rx="4" fill="{$cuff}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <text x="0" y="-10" fill="#B45309" font-size="11" font-weight="800">05. RIBBED WAISTBAND &amp; DRAWSTRING SPEC (20" x 2.5")</text>
+    <rect x="0" y="0" width="640" height="42" rx="4" fill="{$cuff}" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3" />
     <rect x="0" y="28" width="640" height="6" fill="{$acc}" />
   </g>
 SUB,
             default => <<<SUB
   <g transform="translate(36, 510)">
-    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">03. LEFT SLEEVE (14.5" x 9.5")</text>
+    <text x="0" y="-10" fill="#0369A1" font-size="11" font-weight="800">03. LEFT SLEEVE (14.5" x 9.5")</text>
     <g clip-path="url(#clipSleeve)">
       <rect x="0" y="0" width="280" height="160" fill="{$gradFillAttr}" />
-      {$patMarkup}
-      <rect x="20" y="132" width="240" height="22" fill="{$cuff}" />
+      {$sleevePatMarkup}
+      <rect x="0" y="130" width="280" height="24" fill="{$cuff}" />
+      {$leftSleeveHref}
+      {$leftSleeveFallback}
+      <text x="140" y="96" fill="{$sleeveTextColor}" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
     </g>
-    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
-    {$leftSleeveHref}
-    <text x="140" y="96" fill="#FFFFFF" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
+    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5 3" />
   </g>
 
   <g transform="translate(376, 510)">
-    <text x="0" y="-10" fill="#38BDF8" font-size="11" font-weight="800">04. RIGHT SLEEVE (14.5" x 9.5")</text>
+    <text x="0" y="-10" fill="#0369A1" font-size="11" font-weight="800">04. RIGHT SLEEVE (14.5" x 9.5")</text>
     <g clip-path="url(#clipSleeve)">
       <rect x="0" y="0" width="280" height="160" fill="{$gradFillAttr}" />
-      {$patMarkup}
-      <rect x="20" y="132" width="240" height="22" fill="{$cuff}" />
+      {$sleevePatMarkup}
+      <rect x="0" y="130" width="280" height="24" fill="{$cuff}" />
+      {$rightSleeveHref}
+      {$rightSleeveFallback}
+      <text x="140" y="96" fill="{$sleeveTextColor}" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
     </g>
-    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
-    {$rightSleeveHref}
-    <text x="140" y="96" fill="#FFFFFF" font-size="14" font-weight="900" text-anchor="middle">{$sleeveText}</text>
+    <path d="M15,120 C50,18 230,18 265,120 L250,152 L30,152 Z" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5 3" />
   </g>
 
   <g transform="translate(36, 700)">
-    <text x="0" y="-10" fill="#FBBF24" font-size="11" font-weight="800">05. COLLAR / NECKBAND TRIM (20" x 1.5")</text>
-    <rect x="0" y="0" width="640" height="42" rx="4" fill="{$col}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3" />
+    <text x="0" y="-10" fill="#B45309" font-size="11" font-weight="800">05. COLLAR / NECKBAND TRIM (20" x 1.5")</text>
+    <rect x="0" y="0" width="640" height="42" rx="4" fill="{$col}" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3" />
     <rect x="0" y="28" width="640" height="6" fill="{$acc}" />
   </g>
 SUB,
@@ -637,7 +861,7 @@ SUB,
         };
 
         return <<<SVG
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 780" width="1280" height="780" style="background:#0B0F19;font-family:'Space Grotesk',Arial,sans-serif;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 780" width="1280" height="780" style="background:#F8FAFC;font-family:'Plus Jakarta Sans','Space Grotesk',Arial,sans-serif;">
   <defs>
     <linearGradient id="aiSheetGrad" x1="{$gradDef[0]}" y1="{$gradDef[1]}" x2="{$gradDef[2]}" y2="{$gradDef[3]}">
       <stop offset="0%" stop-color="{$c1}" />
@@ -671,72 +895,114 @@ SUB,
     <clipPath id="clipMockupBody"><path d="{$mockupBodyClip}" /></clipPath>
   </defs>
 
-  <rect x="0" y="0" width="1280" height="62" fill="#111827" />
+  <rect x="0" y="0" width="1280" height="780" fill="#F8FAFC" />
+  <rect x="0" y="0" width="1280" height="62" fill="#FFFFFF" />
+  <line x1="0" y1="62" x2="1280" y2="62" stroke="#E2E8F0" stroke-width="1.5" />
   <rect x="0" y="0" width="1280" height="4" fill="{$acc}" />
-  <text x="28" y="29" fill="#F8FAFC" font-size="16" font-weight="900">{$title} — .AI ALL-SECTION PRODUCTION SHEET</text>
-  <text x="28" y="49" fill="#94A3B8" font-size="11" font-weight="700">SIZE: {$size}  •  FABRIC: {$fabric}  •  {$cmyk1['formatted']} / {$cmyk2['formatted']}  •  ACCENT: {$cmykAcc['formatted']}</text>
+  <text x="28" y="29" fill="#0F172A" font-size="16" font-weight="900">{$title} — .AI ALL-SECTION PRODUCTION SHEET</text>
+  <text x="28" y="49" fill="#475569" font-size="11" font-weight="700">SIZE: {$size}  •  FABRIC: {$fabric}  •  {$cmyk1['formatted']} / {$cmyk2['formatted']}  •  ACCENT: {$cmykAcc['formatted']}</text>
 
   <g transform="translate(36, 92)">
-    <text x="0" y="-10" fill="#A78BFA" font-size="11" font-weight="800">{$svgFrontLabel}</text>
+    <text x="0" y="-10" fill="#6D28D9" font-size="11" font-weight="800">{$svgFrontLabel}</text>
     <g clip-path="url(#clipFrontPanel)">
       <rect x="0" y="0" width="300" height="365" fill="{$gradFillAttr}" />
       {$patMarkup}
+      {$frontHref}
+      {$frontFallbackMarkup}
     </g>
-    <path d="{$collarCut}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
-    {$frontHref}
+    <path d="{$collarCut}" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5 3" />
+    {$frontCollarStroke}
   </g>
 
   <g transform="translate(376, 92)">
-    <text x="0" y="-10" fill="#34D399" font-size="11" font-weight="800">{$svgBackLabel}</text>
+    <text x="0" y="-10" fill="#047857" font-size="11" font-weight="800">{$svgBackLabel}</text>
     <g clip-path="url(#clipBackPanel)">
       <rect x="0" y="0" width="300" height="365" fill="{$gradFillAttr}" />
       {$patMarkup}
+      {$backHref}
+      {$backFallbackMarkup}
     </g>
-    <path d="{$backCut}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" />
-    {$backHref}
+    <path d="{$backCut}" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5 3" />
+    {$backCollarStroke}
   </g>
 
   {$svgLowerPanels}
 
   <g transform="translate(740, 82)">
-    <rect x="0" y="0" width="504" height="660" rx="18" fill="#111827" stroke="#334155" stroke-width="1.5" />
-    <text x="24" y="34" fill="#F8FAFC" font-size="14" font-weight="900">ASSEMBLED PREVIEW &amp; CMYK SPEC</text>
+    <rect x="0" y="0" width="504" height="660" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="24" y="34" fill="#0F172A" font-size="14" font-weight="900">ASSEMBLED PREVIEW &amp; CMYK SPEC</text>
 
-    <g transform="translate(24, 54)">
-      <rect x="0" y="0" width="456" height="48" rx="10" fill="#0B0F19" stroke="#1E293B" />
-      <rect x="12" y="10" width="28" height="28" rx="6" fill="{$c1}" stroke="#FFFFFF" stroke-opacity="0.3" />
-      <text x="48" y="22" fill="#CBD5E1" font-size="10" font-weight="800">PRIMARY CMYK</text>
-      <text x="48" y="36" fill="#38BDF8" font-size="11" font-family="monospace" font-weight="800">{$cmyk1['formatted']}</text>
+    <g transform="translate(24, 52)">
+      <rect x="0" y="0" width="456" height="58" rx="10" fill="#F8FAFC" stroke="#CBD5E1" />
 
-      <rect x="236" y="10" width="28" height="28" rx="6" fill="{$c2}" stroke="#FFFFFF" stroke-opacity="0.3" />
-      <text x="272" y="22" fill="#CBD5E1" font-size="10" font-weight="800">GRADIENT / ACCENT</text>
-      <text x="272" y="36" fill="#A78BFA" font-size="11" font-family="monospace" font-weight="800">{$cmyk2['short']} • {$cmykAcc['short']}</text>
+      <rect x="12" y="15" width="26" height="28" rx="6" fill="{$c1}" stroke="#94A3B8" stroke-width="1" />
+      <text x="45" y="25" fill="#475569" font-size="8.5" font-weight="800">PRIMARY CMYK</text>
+      <text x="45" y="39" fill="#0369A1" font-size="9.5" font-family="monospace" font-weight="800">{$cmyk1['short']}</text>
+
+      <line x1="152" y1="10" x2="152" y2="48" stroke="#E2E8F0" stroke-width="1" />
+
+      <rect x="164" y="15" width="26" height="28" rx="6" fill="{$c2}" stroke="#94A3B8" stroke-width="1" />
+      <text x="197" y="25" fill="#475569" font-size="8.5" font-weight="800">SECONDARY / END</text>
+      <text x="197" y="39" fill="#6D28D9" font-size="9.5" font-family="monospace" font-weight="800">{$cmyk2['short']}</text>
+
+      <line x1="304" y1="10" x2="304" y2="48" stroke="#E2E8F0" stroke-width="1" />
+
+      <rect x="316" y="15" width="26" height="28" rx="6" fill="{$acc}" stroke="#94A3B8" stroke-width="1" />
+      <text x="349" y="25" fill="#475569" font-size="8.5" font-weight="800">ACCENT / TRIM</text>
+      <text x="349" y="39" fill="#047857" font-size="9.5" font-family="monospace" font-weight="800">{$cmykAcc['short']}</text>
     </g>
 
-    <g transform="translate(24, 126)">
-      <rect x="0" y="0" width="220" height="270" rx="12" fill="#0B0F19" stroke="#1E293B" />
-      <text x="110" y="24" fill="#A78BFA" font-size="10" font-weight="800" text-anchor="middle">ASSEMBLED FRONT</text>
+    <g transform="translate(24, 132)">
+      <rect x="0" y="0" width="220" height="270" rx="12" fill="#F8FAFC" stroke="#CBD5E1" />
+      <text x="110" y="24" fill="#6D28D9" font-size="10" font-weight="800" text-anchor="middle">ASSEMBLED FRONT</text>
       <g clip-path="url(#clipMockupBody)">
         <rect x="0" y="0" width="220" height="260" fill="{$gradFillAttr}" />
-        <g transform="scale(0.68)">{$patMarkup}</g>
+        {$mockupPatMarkup}
+        {$frontMockArt}
+        {$frontMockFallback}
+        {$lSlMockFront}
+        {$rSlMockFront}
       </g>
-      <path d="{$mockupBodyClip}" fill="none" stroke="#475569" stroke-width="1.5" />
-      {$frontMockArt}
-      {$lSlMockFront}
-      {$rSlMockFront}
+      <path d="{$mockupBodyClip}" fill="none" stroke="#64748B" stroke-width="1.5" />
+      {$mockFrontCollarStroke}
     </g>
 
-    <g transform="translate(260, 126)">
-      <rect x="0" y="0" width="220" height="270" rx="12" fill="#0B0F19" stroke="#1E293B" />
-      <text x="110" y="24" fill="#34D399" font-size="10" font-weight="800" text-anchor="middle">ASSEMBLED BACK</text>
+    <g transform="translate(260, 132)">
+      <rect x="0" y="0" width="220" height="270" rx="12" fill="#F8FAFC" stroke="#CBD5E1" />
+      <text x="110" y="24" fill="#047857" font-size="10" font-weight="800" text-anchor="middle">ASSEMBLED BACK</text>
       <g clip-path="url(#clipMockupBody)">
         <rect x="0" y="0" width="220" height="260" fill="{$gradFillAttr}" />
-        <g transform="scale(0.68)">{$patMarkup}</g>
+        {$mockupPatMarkup}
+        {$backMockArt}
+        {$backMockFallback}
+        {$lSlMockBack}
+        {$rSlMockBack}
       </g>
-      <path d="{$mockupBodyClip}" fill="none" stroke="#475569" stroke-width="1.5" />
-      {$backMockArt}
-      {$lSlMockBack}
-      {$rSlMockBack}
+      <path d="{$mockupBodyClip}" fill="none" stroke="#64748B" stroke-width="1.5" />
+      {$mockBackCollarStroke}
+    </g>
+
+    <g transform="translate(24, 424)">
+      <rect x="0" y="0" width="456" height="196" rx="12" fill="#F8FAFC" stroke="#CBD5E1" />
+      <text x="18" y="26" fill="#0F172A" font-size="10.5" font-weight="900">PRODUCTION &amp; PRINT SPECIFICATIONS</text>
+      <line x1="18" y1="36" x2="438" y2="36" stroke="#E2E8F0" stroke-width="1" />
+
+      <text x="18" y="58" fill="#64748B" font-size="9.5" font-weight="700">GARMENT</text>
+      <text x="130" y="58" fill="#0F172A" font-size="10" font-weight="800">{$garmentUpper}</text>
+
+      <text x="18" y="80" fill="#64748B" font-size="9.5" font-weight="700">SIZE</text>
+      <text x="130" y="80" fill="#0F172A" font-size="10" font-weight="800">{$size}</text>
+
+      <text x="18" y="102" fill="#64748B" font-size="9.5" font-weight="700">FABRIC</text>
+      <text x="130" y="102" fill="#0F172A" font-size="10" font-weight="800">{$fabric}</text>
+
+      <text x="18" y="124" fill="#64748B" font-size="9.5" font-weight="700">PATTERN</text>
+      <text x="130" y="124" fill="#0F172A" font-size="10" font-weight="800">{$patternUpper}</text>
+
+      <text x="18" y="146" fill="#64748B" font-size="9.5" font-weight="700">COLOR PROFILE</text>
+      <text x="130" y="146" fill="#0369A1" font-size="10" font-family="monospace" font-weight="800">{$cmyk1['formatted']}</text>
+
+      <text x="18" y="172" fill="#475569" font-size="9" font-weight="600">All cut lines are dashed (0.25&quot; bleed recommended). Export .AI for layered CMYK press artwork.</text>
     </g>
   </g>
 </svg>
@@ -947,8 +1213,8 @@ SVG;
 
             case 'side_panels':
                 $stream[] = "/GSstrong gs {$acc['pdf']} k";
-                $stream[] = ($x + 12 * $scale) . " {$fy($y + $h)} " . round(26 * $scale, 2) . " {$h} re f";
-                $stream[] = ($x + $w - 38 * $scale) . " {$fy($y + $h)} " . round(26 * $scale, 2) . " {$h} re f";
+                $stream[] = ($x + 14 * $scale) . " {$fy($y + $h)} " . round(24 * $scale, 2) . " {$h} re f";
+                $stream[] = ($x + $w - 38 * $scale) . " {$fy($y + $h)} " . round(24 * $scale, 2) . " {$h} re f";
                 break;
 
             case 'varsity_split':
@@ -1490,7 +1756,29 @@ SVG;
         $stream[] = 'q';
         $stream[] = $silhouette . ' W n';
         self::appendPdfSmoothGradient($stream, $pageH, $x, $y + 8, $w, $h - 12, $c1, $c2, $gradientAngle);
-        self::appendPdfPattern($stream, $pageH, $x, $y + 8, $w, $h - 12, $acc, $pattern, 0.52);
+        if ($pattern === 'side_panels' && !in_array($garmentType, ['bag', 'cap'], true)) {
+            $sideTop = $garmentType === 'hoodie' ? ($y + 122) : ($y + 72);
+            $sideBot = $y + $h - 8;
+            $lx = $garmentType === 'hoodie' ? ($x + 42) : ($x + 44);
+            $rx = $garmentType === 'hoodie' ? ($x + 129) : ($x + 127);
+            $stream[] = "/GSstrong gs {$acc['pdf']} k";
+            $stream[] = "{$lx} {$fy($sideBot)} 9 " . ($sideBot - $sideTop) . ' re f';
+            $stream[] = "{$rx} {$fy($sideBot)} 9 " . ($sideBot - $sideTop) . ' re f';
+            $stream[] = '/GSfull gs';
+        } elseif (in_array($pattern, ['varsity_split', 'diagonal_slash', 'chevron_rise', 'halftone_v', 'cyber_stripes', 'minimal_crest'], true)) {
+            if ($garmentType === 'bag') {
+                self::appendPdfPattern($stream, $pageH, $x + 34, $y + 62, $w - 68, $h - 70, $acc, $pattern, 0.52);
+            } elseif ($garmentType === 'cap') {
+                self::appendPdfPattern($stream, $pageH, $x + 38, $y + 42, $w - 76, 108, $acc, $pattern, 0.50);
+            } elseif ($garmentType === 'hoodie') {
+                self::appendPdfPattern($stream, $pageH, $x + 36, $y + 24, $w - 72, $h - 32, $acc, $pattern, 0.50);
+            } else {
+                // Anchor torso-aligned patterns directly to the jersey/tshirt torso (x+44..x+136) so they never spill onto sleeves
+                self::appendPdfPattern($stream, $pageH, $x + 38, $y + 12, $w - 76, $h - 20, $acc, $pattern, 0.45);
+            }
+        } else {
+            self::appendPdfPattern($stream, $pageH, $x, $y + 8, $w, $h - 12, $acc, $pattern, 0.52);
+        }
         $stream[] = 'Q';
 
         if ($garmentType === 'cap' && $side === 'front') {
@@ -1516,7 +1804,7 @@ SVG;
     {
         $fy = fn (float $val) => round($pageH - $val, 2);
         $objects = $canvasJson['objects'] ?? [];
-        $stream[] = "BT /F2 8 Tf /GSfull gs 0.2 0.05 0 0 k {$x} {$fy($y)} Td ({$heading}:) Tj ET";
+        $stream[] = "BT /F2 8 Tf /GSfull gs 0.15 0.10 0.00 0.80 k {$x} {$fy($y)} Td ({$heading}:) Tj ET";
         $curY = $y + 13;
         $count = 0;
         foreach ($objects as $obj) {
@@ -1525,7 +1813,7 @@ SVG;
                 $txt = self::pdfEscape(str_replace(["\r", "\n"], ' ', (string) $obj['text']));
                 $cmyk = ColorConverter::hexToCmyk($obj['fill'] ?? '#FFFFFF');
                 $line = self::pdfEscape(substr("{$txt} [{$cmyk['short']}]", 0, 32));
-                $stream[] = "BT /F1 7.5 Tf 0.1 0.05 0 0.15 k {$x} {$fy($curY)} Td (- {$line}) Tj ET";
+                $stream[] = "BT /F1 7.5 Tf 0.15 0.08 0.00 0.58 k {$x} {$fy($curY)} Td (- {$line}) Tj ET";
                 $curY += 11;
                 $count++;
                 if ($count >= 6) {
@@ -1534,7 +1822,7 @@ SVG;
             }
         }
         if ($count === 0) {
-            $stream[] = "BT /F1 7.5 Tf 0.1 0 0 0.3 k {$x} {$fy($curY)} Td (Vector artwork embedded) Tj ET";
+            $stream[] = "BT /F1 7.5 Tf 0.10 0.05 0.00 0.45 k {$x} {$fy($curY)} Td (Vector artwork embedded) Tj ET";
         }
     }
 
@@ -1566,16 +1854,42 @@ SVG;
         float $rotCx = 0,
         float $rotCy = 0
     ): string {
-        if (empty($source)) {
+        if (empty($source) || self::isCatalogAssetPath($source)) {
             return '';
         }
-        $norm = str_starts_with($source, 'data:image')
-            ? $source
-            : (\App\Models\Product::normalizeImageUrl($source) ?? '');
-        if ($norm === '') {
+
+        $dataUri = '';
+        if (str_starts_with($source, 'data:image')) {
+            $dataUri = $source;
+        } else {
+            // Embed local file bytes as a real base64 data URI so standalone SVGs render everywhere
+            $bytes = self::resolveImageBytes($source);
+            if ($bytes !== null && strlen($bytes) >= 64) {
+                $head = ltrim(substr($bytes, 0, 200));
+                if (str_starts_with($head, '<svg') || str_starts_with($head, '<?xml')) {
+                    $mime = 'image/svg+xml';
+                } elseif (str_starts_with($bytes, "\x89PNG")) {
+                    $mime = 'image/png';
+                } elseif (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+                    $mime = 'image/jpeg';
+                } elseif (str_starts_with($bytes, 'GIF8')) {
+                    $mime = 'image/gif';
+                } elseif (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
+                    $mime = 'image/webp';
+                } else {
+                    $mime = null;
+                }
+                if ($mime !== null) {
+                    $dataUri = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+                }
+            }
+        }
+
+        if ($dataUri === '') {
             return '';
         }
-        $safe = htmlspecialchars($norm, ENT_QUOTES, 'UTF-8');
+
+        $safe = htmlspecialchars($dataUri, ENT_QUOTES, 'UTF-8');
         $transform = $rotDeg != 0.0 ? " transform=\"rotate({$rotDeg} {$rotCx} {$rotCy})\"" : '';
         return "<image href=\"{$safe}\" x=\"{$x}\" y=\"{$y}\" width=\"{$w}\" height=\"{$h}\" preserveAspectRatio=\"xMidYMid meet\"{$transform} />";
     }
@@ -1652,7 +1966,7 @@ SVG;
             'diagonal_slash' => "<line x1='20' y1='310' x2='285' y2='90' stroke='{$acc}' stroke-width='16' opacity='0.85'/><line x1='45' y1='350' x2='285' y2='155' stroke='{$acc}' stroke-width='7' opacity='0.6'/>",
             'chevron_rise' => "<g fill='none' stroke='{$acc}' stroke-width='9' opacity='0.8'><polyline points='55,210 150,155 245,210'/><polyline points='45,270 150,210 255,270'/></g>",
             'retro_hoops' => "<rect x='0' y='130' width='300' height='26' fill='{$acc}' opacity='0.82'/>",
-            'side_panels' => "<rect x='0' y='0' width='26' height='365' fill='{$acc}' opacity='0.85'/><rect x='274' y='0' width='26' height='365' fill='{$acc}' opacity='0.85'/>",
+            'side_panels' => "<rect x='15' y='0' width='24' height='365' fill='{$acc}' opacity='0.85'/><rect x='261' y='0' width='24' height='365' fill='{$acc}' opacity='0.85'/>",
             'varsity_split' => "<rect x='150' y='0' width='150' height='365' fill='{$acc}' opacity='0.5'/>",
             'halftone_v' => "<polygon points='35,60 150,180 265,60 265,105 150,225 35,105' fill='{$acc}' opacity='0.28'/>",
             'cyber_stripes' => "<path d='M30,40 L230,360' stroke='{$acc}' stroke-width='26' opacity='0.45'/><path d='M75,30 L265,345' stroke='{$acc}' stroke-width='10' opacity='0.65'/>",
@@ -1664,6 +1978,59 @@ SVG;
             'circuit' => "<rect x='0' y='0' width='300' height='365' fill='url(#aiPatCircuit)'/>",
             default => '',
         };
+    }
+
+    /**
+     * Render patterns aligned to the assembled mockup silhouette (torso box for structural patterns,
+     * full silhouette for seamless tiled patterns) so patterns match the 2D editor 1:1.
+     */
+    private static function buildMockupPatternSvgMarkup(string $pattern, string $acc, string $garmentType, float $opacity = 0.85): string
+    {
+        if (GraphicPatternLibrary::find($pattern)) {
+            return GraphicPatternLibrary::svgPatternMarkup($pattern, 'aiGp', $opacity, 220, 260);
+        }
+
+        $tiled = match ($pattern) {
+            'geometric_shards' => "<rect x='0' y='0' width='220' height='260' fill='url(#aiPatShards)'/>",
+            'polygonal_web' => "<rect x='0' y='0' width='220' height='260' fill='url(#aiPatWeb)'/>",
+            'camo_splash' => "<rect x='0' y='0' width='220' height='260' fill='url(#aiPatCamo)'/>",
+            'hex_mesh' => "<rect x='0' y='0' width='220' height='260' fill='url(#aiPatHex)'/>",
+            'circuit' => "<rect x='0' y='0' width='220' height='260' fill='url(#aiPatCircuit)'/>",
+            'retro_hoops' => "<rect x='0' y='118' width='220' height='15' fill='{$acc}' opacity='0.82'/>",
+            default => null,
+        };
+        if ($tiled !== null) {
+            return $tiled;
+        }
+
+        // Exact torso bounding box inside each 220x270 assembled mockup silhouette
+        [$tx, $ty, $tw, $th] = match ($garmentType) {
+            'hoodie' => [54.0, 44.0, 112.0, 200.0],
+            'bag' => [42.0, 72.0, 136.0, 180.0],
+            'cap' => [48.0, 62.0, 124.0, 124.0],
+            default => [55.0, 44.0, 110.0, 200.0],
+        };
+
+        $raw = self::buildPatternSvgMarkup($pattern, $acc, $opacity);
+        if ($raw === '') {
+            return '';
+        }
+
+        if ($pattern === 'side_panels' && in_array($garmentType, ['jersey', 'tshirt', 'hoodie'], true)) {
+            $sideY = $garmentType === 'hoodie' ? 144.0 : 98.0;
+            $sideH = 244.0 - $sideY;
+            $lx = $garmentType === 'hoodie' ? 54.0 : 55.0;
+            $rx = $garmentType === 'hoodie' ? 156.0 : 155.0;
+            return "<rect x='{$lx}' y='{$sideY}' width='10' height='{$sideH}' fill='{$acc}' opacity='0.85'/><rect x='{$rx}' y='{$sideY}' width='10' height='{$sideH}' fill='{$acc}' opacity='0.85'/>";
+        }
+
+        // Map cut-piece torso [x=15..285 (w=270), y=0..360] onto the mockup torso [$tx..$tx+$tw, $ty..$ty+$th]
+        $sx = round($tw / 270.0, 4);
+        $sy = round($th / 360.0, 4);
+        $ox = round($tx - (15.0 * $sx), 2);
+        $oy = round($ty, 2);
+
+        return "<g transform=\"translate({$ox} {$oy}) scale({$sx} {$sy})\">{$raw}</g>";
     }
 
     private static function pdfEscape(string $str): string

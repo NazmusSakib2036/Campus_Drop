@@ -334,7 +334,7 @@ class EditorWorkflowTest extends TestCase
         $adminOrderRes->assertStatus(200);
         $adminOrderRes->assertSee('CMYK(');
         $adminOrderRes->assertSee('Direct View (.AI Sheet)');
-        $adminOrderRes->assertSee('Download .AI Print File');
+        $adminOrderRes->assertSee('Download .AI');
 
         $aiPreviewRes = $this->actingAs($admin)->get(route('admin.orders.items.ai-preview', ['order' => $order->id, 'item' => $item->id]));
         $aiPreviewRes->assertStatus(200);
@@ -442,8 +442,8 @@ class EditorWorkflowTest extends TestCase
         $previewSvg = $aiPreviewRes->getContent();
         $this->assertStringContainsString('03. LEFT SLEEVE (14.5" x 9.5")', $previewSvg);
         $this->assertStringContainsString('04. RIGHT SLEEVE (14.5" x 9.5")', $previewSvg);
-        $this->assertStringContainsString('/uploads/customizations/lsleeve_', $previewSvg);
-        $this->assertStringContainsString('/uploads/customizations/rsleeve_', $previewSvg);
+        $this->assertStringContainsString('data:image/png;base64,', $previewSvg);
+        $this->assertStringNotContainsString('/images/products/', $previewSvg);
     }
 
     public function test_all_formats_match_tiled_patterns_gradient_angles_and_assembled_sleeves(): void

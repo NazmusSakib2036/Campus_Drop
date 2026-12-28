@@ -4,15 +4,36 @@
 @section('page-title', 'Orders & Dispatch')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6"
+     x-data="{
+        selectedIds: [],
+        allIds: {{ json_encode($orders->pluck('id')->values()->all()) }},
+        toggleAll(checked) {
+            this.selectedIds = checked ? [...this.allIds] : [];
+        },
+        toggleOne(id) {
+            const idx = this.selectedIds.indexOf(id);
+            if (idx > -1) this.selectedIds.splice(idx, 1);
+            else this.selectedIds.push(id);
+        },
+        get allSelected() {
+            return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length;
+        }
+     }">
 
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-display font-extrabold tracking-tight text-slate-900 dark:text-white">Orders & Factory Dispatch</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Track customer checkout orders, inspect 2D/3D custom artwork, assign factories, and manage delivery status.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Track customer checkout orders, download .AI/.PNG/.ZIP print packs, bulk dispatch factories, and manage delivery status.</p>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="{{ route('admin.export.orders') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200 dark:border-emerald-500/30 shadow-xs transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Export CSV</span>
+            </a>
             <a href="{{ route('admin.settings') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200 dark:border-slate-700 shadow-xs transition">
                 <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -122,12 +143,65 @@
             </form>
         </div>
 
-        <!-- Clean 6-Column Non-Crushed Data Table -->
+        <!-- Sticky Bulk Action Bar (Shown when 1+ orders selected) -->
+        <div x-show="selectedIds.length > 0" x-cloak x-transition
+             class="px-4 py-3 bg-violet-50 dark:bg-violet-950/60 border-b border-violet-200 dark:border-violet-500/30 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-bold text-violet-900 dark:text-violet-200">
+                <span class="px-2 py-0.5 rounded-full bg-violet-600 text-white font-mono" x-text="selectedIds.length"></span>
+                <span>order(s) selected</span>
+                <button type="button" @click="selectedIds = []" class="ml-2 text-[11px] font-semibold text-violet-600 dark:text-violet-400 hover:underline">Clear</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Bulk ZIP Download Form -->
+                <form method="POST" action="{{ route('admin.orders.bulk-print-pack') }}" class="inline">
+                    @csrf
+                    <template x-for="id in selectedIds" :key="'zip-'+id">
+                        <input type="hidden" name="order_ids[]" :value="id">
+                    </template>
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] shadow-sm transition cursor-pointer">
+                        <span>⬇</span>
+                        <span>Bulk .ZIP (.AI + .PNG)</span>
+                    </button>
+                </form>
+
+                <!-- Bulk Status Update Form -->
+                <form method="POST" action="{{ route('admin.orders.bulk-status') }}" class="inline-flex items-center gap-1.5">
+                    @csrf
+                    <template x-for="id in selectedIds" :key="'st-'+id">
+                        <input type="hidden" name="order_ids[]" :value="id">
+                    </template>
+                    <select name="status" required
+                            class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-violet-300 dark:border-violet-500/40 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <option value="payment_confirmed">Payment Confirmed</option>
+                        <option value="supplier_assigned">Supplier Assigned</option>
+                        <option value="production_started">Production Started</option>
+                        <option value="quality_check">Quality Check</option>
+                        <option value="ready_for_dispatch">Ready for Dispatch</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[11px] transition cursor-pointer">
+                        Apply
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Clean Data Table -->
         <div class="overflow-x-auto admin-scrollbar">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/90 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-                        <th class="py-3.5 px-4 whitespace-nowrap">Order Ref</th>
+                        <th class="py-3.5 pl-4 pr-2 w-9">
+                            <input type="checkbox"
+                                   :checked="allSelected"
+                                   @change="toggleAll($event.target.checked)"
+                                   title="Select all orders on page"
+                                   class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-violet-600 focus:ring-violet-500 cursor-pointer">
+                        </th>
+                        <th class="py-3.5 px-3 whitespace-nowrap">Order Ref</th>
                         <th class="py-3.5 px-4">Artwork & Item</th>
                         <th class="py-3.5 px-4">Customer / Campus</th>
                         <th class="py-3.5 px-4">Specs & Factory</th>
@@ -146,10 +220,18 @@
                         $displayCampus = !empty($sAddr['university']) ? $sAddr['university'] : (!empty($sAddr['city']) ? $sAddr['city'] : 'Campus Delivery');
                         $displayPhone = $sAddr['phone'] ?? $ord->user->phone ?? 'N/A';
                     @endphp
-                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/35 transition-colors">
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/35 transition-colors" :class="selectedIds.includes({{ $ord->id }}) ? 'bg-violet-50/40 dark:bg-violet-950/20' : ''">
+
+                        <!-- Checkbox -->
+                        <td class="py-3.5 pl-4 pr-2 align-top">
+                            <input type="checkbox"
+                                   :checked="selectedIds.includes({{ $ord->id }})"
+                                   @change="toggleOne({{ $ord->id }})"
+                                   class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-violet-600 focus:ring-violet-500 cursor-pointer mt-0.5">
+                        </td>
 
                         <!-- 1. Order Reference & Timestamp (Never wraps!) -->
-                        <td class="py-3.5 px-4 whitespace-nowrap align-top">
+                        <td class="py-3.5 px-3 whitespace-nowrap align-top">
                             <a href="{{ route('admin.orders.show', $ord->id) }}" class="inline-flex items-center font-mono font-bold text-violet-700 dark:text-cyan-400 hover:underline text-[13px]">
                                 {{ $ord->order_number }}
                             </a>
@@ -190,6 +272,11 @@
                                                title="Download Adobe Illustrator (.AI) CMYK Print File"
                                                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition">
                                                 ⬇ .AI
+                                            </a>
+                                            <a href="{{ route('admin.orders.items.png-download', ['order' => $ord->id, 'item' => $firstItem->id, 'side' => 'front']) }}"
+                                               title="Download Front Artwork (.PNG)"
+                                               class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition">
+                                                ⬇ .PNG
                                             </a>
                                         @endif
                                         @if($ord->items->count() > 1)
@@ -253,10 +340,80 @@
                         <!-- 6. Lifecycle Status + Quick Actions -->
                         <td class="py-3.5 px-4 whitespace-nowrap align-top text-right">
                             <div class="flex flex-col items-end gap-2">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border {{ $ord->status_color }}">
-                                    {{ $ord->formatted_status }}
-                                </span>
+                                <!-- Quick 1-Click Status Switcher -->
+                                <form action="{{ route('admin.orders.update-status', $ord->id) }}" method="POST" class="inline-block">
+                                    @csrf
+                                    <select name="status"
+                                            onchange="this.form.submit()"
+                                            title="Quick change order status"
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer focus:outline-none {{ $ord->status_color }} bg-transparent">
+                                        @foreach([
+                                            'pending_confirmation' => 'Pending Confirmation',
+                                            'payment_confirmed' => 'Payment Confirmed',
+                                            'supplier_assigned' => 'Supplier Assigned',
+                                            'production_started' => 'Production Started',
+                                            'quality_check' => 'Quality Check',
+                                            'ready_for_dispatch' => 'Ready for Dispatch',
+                                            'shipped' => 'Shipped',
+                                            'delivered' => 'Delivered',
+                                            'cancelled' => 'Cancelled',
+                                        ] as $stVal => $stLabel)
+                                            <option value="{{ $stVal }}" @selected($ord->status === $stVal) class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">{{ $stLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </form>
+
                                 <div class="flex items-center gap-1.5">
+                                    <!-- NEW: Print Files Download Dropdown (.AI / .PNG / .ZIP Pack / Vector Preview) -->
+                                    @if($firstItem)
+                                    <div class="relative" x-data="{ filesOpen: false }">
+                                        <button type="button"
+                                                @click="filesOpen = !filesOpen"
+                                                @click.outside="filesOpen = false"
+                                                title="Download .AI, .PNG, or Full .ZIP Print Pack"
+                                                class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/35 font-bold text-[11px] inline-flex items-center gap-1 transition cursor-pointer">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                            </svg>
+                                            <span>Files</span>
+                                            <svg class="w-3 h-3 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </button>
+
+                                        <div x-show="filesOpen" x-cloak x-transition
+                                             class="absolute right-0 mt-1.5 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-40 text-left space-y-0.5 text-[11px]">
+                                            <div class="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-slate-400">Print Pack Downloads</div>
+                                            <a href="{{ route('admin.orders.items.ai-download', ['order' => $ord->id, 'item' => $firstItem->id]) }}"
+                                               class="flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-500/15 text-slate-800 dark:text-slate-100 font-semibold transition">
+                                                <span>⬇ Download .AI</span>
+                                                <span class="text-[9px] font-mono font-bold text-amber-600 dark:text-amber-400">CMYK</span>
+                                            </a>
+                                            <a href="{{ route('admin.orders.items.png-download', ['order' => $ord->id, 'item' => $firstItem->id, 'side' => 'front']) }}"
+                                               class="flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-500/15 text-slate-800 dark:text-slate-100 font-semibold transition">
+                                                <span>⬇ Download .PNG</span>
+                                                <span class="text-[9px] font-mono font-bold text-emerald-600 dark:text-emerald-400">FRONT</span>
+                                            </a>
+                                            <a href="{{ route('admin.orders.items.png-download', ['order' => $ord->id, 'item' => $firstItem->id, 'side' => 'back']) }}"
+                                               class="flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-500/15 text-slate-800 dark:text-slate-100 font-semibold transition">
+                                                <span>⬇ Download .PNG</span>
+                                                <span class="text-[9px] font-mono font-bold text-emerald-600 dark:text-emerald-400">BACK</span>
+                                            </a>
+                                            <a href="{{ route('admin.orders.print-pack', $ord->id) }}"
+                                               class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-500/15 dark:hover:bg-violet-500/25 text-violet-700 dark:text-violet-300 font-bold transition">
+                                                <span>📦 Full .ZIP Pack</span>
+                                                <span class="text-[9px] font-mono">AI+PNG</span>
+                                            </a>
+                                            <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
+                                            <a href="{{ route('admin.orders.items.ai-preview', ['order' => $ord->id, 'item' => $firstItem->id]) }}" target="_blank"
+                                               class="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium transition">
+                                                <span>Preview Vector Sheet</span>
+                                                <span>↗</span>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    @endif
+
                                     <a href="{{ route('admin.orders.show', $ord->id) }}" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[11px] shadow-xs transition inline-flex items-center gap-1">
                                         <span>Inspect</span>
                                         <span>&rarr;</span>
@@ -284,7 +441,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="py-16 px-4 text-center">
+                        <td colspan="7" class="py-16 px-4 text-center">
                             <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl mb-3">📦</div>
                             <div class="font-bold text-slate-800 dark:text-slate-200 text-sm">No orders matched your filter</div>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Try switching tabs or clearing your search query.</p>
