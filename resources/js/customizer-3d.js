@@ -9,13 +9,13 @@ export const READY_THEMES = {
         subtitle: 'Batch 64 Sec 9B // Official Varsity Badge',
         color: '#0F172A',
         secondaryColor: '#1D4ED8',
-        accentColor: '#38BDF8',
-        pattern: 'circuit',
+        accentColor: '#06B6D4',
+        pattern: 'solid',
         textColor: '#38BDF8',
         fontFamily: "'Space Grotesk', sans-serif",
-        fontSize: 72,
+        fontSize: 64,
         textPosition: 'below',
-        defaultText: 'NORTHERN UNIVERSITY BANGLADESH // CSE DAY',
+        defaultText: '',
         scale: 0.72,
         y: 0.04,
         iconSvg: '<svg class="w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>',
@@ -602,32 +602,33 @@ export class Customizer3D {
         this.renderer.setSize(width, height);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.18;
+        this.renderer.toneMappingExposure = 1.0;
         this.renderer.shadowMap.enabled = true;
         this.container.innerHTML = '';
         this.container.appendChild(this.renderer.domElement);
 
-        // Studio Lights
+        // Studio Lights (balanced so dark navy #0F172A stays rich, never washed out)
         this.lights = {};
-        this.lights.ambient = new THREE.AmbientLight(0xffffff, 1.35);
+        this.lights.ambient = new THREE.AmbientLight(0xffffff, 0.92);
         this.scene.add(this.lights.ambient);
 
-        this.lights.hemi = new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 0.9);
+        this.lights.hemi = new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 0.72);
         this.scene.add(this.lights.hemi);
 
-        this.lights.key = new THREE.DirectionalLight(0xffffff, 2.25);
-        this.lights.key.position.set(2.8, 4.2, 3.8);
+        this.lights.key = new THREE.DirectionalLight(0xffffff, 1.85);
+        this.keyLightPos = new THREE.Vector3(2.8, 4.2, 3.8);
+        this.lights.key.position.copy(this.keyLightPos);
         this.scene.add(this.lights.key);
 
-        this.lights.fill = new THREE.DirectionalLight(0xe2e8f0, 1.45);
+        this.lights.fill = new THREE.DirectionalLight(0xe2e8f0, 1.05);
         this.lights.fill.position.set(-3.2, 1.6, 3.2);
         this.scene.add(this.lights.fill);
 
-        this.lights.rimLeft = new THREE.DirectionalLight(0x818cf8, 2.2);
+        this.lights.rimLeft = new THREE.DirectionalLight(0x818cf8, 1.6);
         this.lights.rimLeft.position.set(-4.0, 2.5, -3.5);
         this.scene.add(this.lights.rimLeft);
 
-        this.lights.rimRight = new THREE.DirectionalLight(0x38bdf8, 2.2);
+        this.lights.rimRight = new THREE.DirectionalLight(0x38bdf8, 1.6);
         this.lights.rimRight.position.set(4.0, 2.5, -3.5);
         this.scene.add(this.lights.rimRight);
 
@@ -638,23 +639,24 @@ export class Customizer3D {
             shadowCanvas.height = 256;
             const sCtx = shadowCanvas.getContext('2d');
             const radGrad = sCtx.createRadialGradient(128, 128, 12, 128, 128, 122);
-            radGrad.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
-            radGrad.addColorStop(0.55, 'rgba(15, 23, 42, 0.22)');
+            radGrad.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+            radGrad.addColorStop(0.55, 'rgba(15, 23, 42, 0.18)');
             radGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             sCtx.fillStyle = radGrad;
             sCtx.fillRect(0, 0, 256, 256);
 
             const shadowMesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(3.4, 3.4),
-                new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, opacity: 0.78, depthWrite: false })
+                new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, opacity: 0.45, depthWrite: false })
             );
             shadowMesh.rotation.x = -Math.PI / 2;
             shadowMesh.position.y = -1.28;
             this.scene.add(shadowMesh);
+            this.shadowDisc = shadowMesh;
 
             const ringMesh = new THREE.Mesh(
-                new THREE.RingGeometry(1.18, 1.21, 64),
-                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+                new THREE.RingGeometry(1.16, 1.185, 64),
+                new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
             );
             ringMesh.rotation.x = -Math.PI / 2;
             ringMesh.position.y = -1.275;
@@ -1053,34 +1055,63 @@ export class Customizer3D {
             );
             this.garmentGroup.add(torso);
 
-            // Collar Trim
+            // Collar Trim with Athletic Piping (matching 2D Editor)
             if (isJersey && this.surfaceState.collarStyle === 'vneck') {
-                const vCollar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.036, 14, 32, Math.PI * 1.1), collarMat);
+                const vCollar = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.032, 14, 32, Math.PI * 1.15), collarMat);
                 vCollar.rotation.x = Math.PI / 2.2;
-                vCollar.rotation.z = Math.PI * 0.95;
-                vCollar.position.set(0, 0.82, -0.02);
+                vCollar.rotation.z = Math.PI * 0.92;
+                vCollar.position.set(0, 0.825, -0.02);
                 this.garmentGroup.add(vCollar);
 
                 const vTrimGeo = new THREE.BufferGeometry();
                 vTrimGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-                    -0.14, 0.80, 0.25, 0.14, 0.80, 0.25, 0.0, 0.62, 0.41
+                    -0.15, 0.81, 0.255, 0.15, 0.81, 0.255, 0.0, 0.61, 0.425
                 ], 3));
                 vTrimGeo.computeVertexNormals();
                 this.garmentGroup.add(new THREE.Mesh(vTrimGeo, collarMat));
+
+                // Crisp cyan accent V-piping lines
+                for (const sideS of [-1, 1]) {
+                    const pipeCurve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(sideS * 0.16, 0.815, 0.255),
+                        new THREE.Vector3(sideS * 0.08, 0.715, 0.355),
+                        new THREE.Vector3(0, 0.605, 0.432),
+                    ]);
+                    this.garmentGroup.add(new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 12, 0.013, 8, false), accentMat));
+                }
             } else {
-                const crew = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.042, 16, 40), collarMat);
+                const crew = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.038, 16, 40), collarMat);
                 crew.rotation.x = Math.PI / 2.15;
-                crew.position.set(0, 0.81, 0.01);
+                crew.position.set(0, 0.815, 0.01);
                 this.garmentGroup.add(crew);
+
+                if (isJersey) {
+                    const crewPipe = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.012, 10, 40, Math.PI * 0.95), accentMat);
+                    crewPipe.rotation.x = Math.PI / 2.15;
+                    crewPipe.rotation.z = Math.PI * 1.02;
+                    crewPipe.position.set(0, 0.805, 0.02);
+                    this.garmentGroup.add(crewPipe);
+                }
             }
 
             if (isJersey) {
+                // Tight stitched hem matching torso bottom (NO protruding cyan pool ring!)
                 const hem = new THREE.Mesh(
-                    (() => { const g = new THREE.CylinderGeometry(0.74, 0.74, 0.055, 48); g.scale(1.10, 1, 0.65); return g; })(),
-                    accentMat
+                    (() => { const g = new THREE.CylinderGeometry(0.682, 0.676, 0.042, 48); g.scale(1.10, 1, 0.65); return g; })(),
+                    ribMat
                 );
-                hem.position.y = -0.91;
+                hem.position.y = -0.908;
                 this.garmentGroup.add(hem);
+
+                // Shoulder accent stripes matching 2D Editor
+                for (const s of [-1, 1]) {
+                    const shCurve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(s * 0.36, 0.845, 0.02),
+                        new THREE.Vector3(s * 0.56, 0.77, 0.02),
+                        new THREE.Vector3(s * 0.76, 0.65, 0.02),
+                    ]);
+                    this.garmentGroup.add(new THREE.Mesh(new THREE.TubeGeometry(shCurve, 12, 0.014, 8, false), accentMat));
+                }
             }
 
             const sleeveCuffMat = isJersey ? accentMat : mat;
@@ -1284,10 +1315,11 @@ export class Customizer3D {
 
         if (colorMode === 'gradient' && secondaryColor) {
             let grad;
+            // Match 2D Editor CSS/SVG gradient directions (top #0F172A -> bottom #1D4ED8)
             if (gradientAngle === 'horizontal') grad = ctx.createLinearGradient(0, 0, 1024, 0);
-            else if (gradientAngle === 'vertical') grad = ctx.createLinearGradient(0, 1024, 0, 0);
-            else if (gradientAngle === 'radial') grad = ctx.createRadialGradient(512, 540, 60, 512, 512, 680);
-            else grad = ctx.createLinearGradient(0, 1024, 1024, 0);
+            else if (gradientAngle === 'vertical') grad = ctx.createLinearGradient(0, 0, 0, 1024);
+            else if (gradientAngle === 'radial') grad = ctx.createRadialGradient(512, 460, 60, 512, 512, 680);
+            else grad = ctx.createLinearGradient(0, 0, 1024, 1024);
             grad.addColorStop(0, primaryColor);
             grad.addColorStop(1, secondaryColor);
             ctx.fillStyle = grad;
@@ -1515,34 +1547,58 @@ export class Customizer3D {
         }
     }
 
+    setCollarStyle(style = 'vneck') {
+        if (!style || this.surfaceState.collarStyle === style) return;
+        this.surfaceState.collarStyle = style;
+        this.buildModel(this.options.productType);
+        this.pushHistory();
+    }
+
+    setSizeScale(size = 'L') {
+        if (!this.garmentGroup) return;
+        const map = { XS: 0.91, S: 0.95, M: 0.98, L: 1.0, XL: 1.045, '2XL': 1.09 };
+        const s = map[size] || 1.0;
+        this.garmentGroup.scale.set(s, 0.96 + (s - 1) * 0.65 + 0.04, s);
+    }
+
+    setStudioTheme(isDark) {
+        if (this.shadowDisc && this.shadowDisc.material) {
+            this.shadowDisc.material.opacity = isDark ? 0.72 : 0.36;
+        }
+        if (this.pedestalRing && this.pedestalRing.material) {
+            this.pedestalRing.material.color.setHex(isDark ? 0x38bdf8 : 0x7c3aed);
+            this.pedestalRing.material.opacity = isDark ? 0.24 : 0.20;
+        }
+    }
+
     setLightingMode(mode) {
         if (!this.lights) return;
         if (mode === 'daylight') {
-            this.lights.ambient.intensity = 1.6;
+            this.lights.ambient.intensity = 1.25;
             this.lights.key.color.setHex(0xffffff);
-            this.lights.key.intensity = 2.3;
+            this.lights.key.intensity = 1.9;
             this.lights.rimLeft.color.setHex(0xe2e8f0);
-            this.lights.rimLeft.intensity = 1.2;
+            this.lights.rimLeft.intensity = 0.95;
             this.lights.rimRight.color.setHex(0xf8fafc);
-            this.lights.rimRight.intensity = 1.2;
-            if (this.pedestalRing) this.pedestalRing.material.color.setHex(0x94a3b8);
+            this.lights.rimRight.intensity = 0.95;
+            if (this.pedestalRing) this.pedestalRing.material.color.setHex(0x64748b);
         } else if (mode === 'neon') {
-            this.lights.ambient.intensity = 1.05;
+            this.lights.ambient.intensity = 0.85;
             this.lights.key.color.setHex(0xf0f9ff);
-            this.lights.key.intensity = 1.85;
+            this.lights.key.intensity = 1.65;
             this.lights.rimLeft.color.setHex(0xa855f7);
-            this.lights.rimLeft.intensity = 3.1;
+            this.lights.rimLeft.intensity = 2.8;
             this.lights.rimRight.color.setHex(0x06b6d4);
-            this.lights.rimRight.intensity = 3.1;
+            this.lights.rimRight.intensity = 2.8;
             if (this.pedestalRing) this.pedestalRing.material.color.setHex(0xa855f7);
         } else {
-            this.lights.ambient.intensity = 1.35;
+            this.lights.ambient.intensity = 0.92;
             this.lights.key.color.setHex(0xffffff);
-            this.lights.key.intensity = 2.25;
+            this.lights.key.intensity = 1.85;
             this.lights.rimLeft.color.setHex(0x818cf8);
-            this.lights.rimLeft.intensity = 2.2;
+            this.lights.rimLeft.intensity = 1.6;
             this.lights.rimRight.color.setHex(0x38bdf8);
-            this.lights.rimRight.intensity = 2.2;
+            this.lights.rimRight.intensity = 1.6;
             if (this.pedestalRing) this.pedestalRing.material.color.setHex(0x38bdf8);
         }
     }
@@ -1703,14 +1759,23 @@ export class Customizer3D {
 
         if (layer.text && layer.text.trim().length > 0) {
             ctx.save();
-            const fontSize = Math.round((layer.fontSize || 72) * ratio);
-            ctx.font = `900 ${fontSize}px ${layer.fontFamily || "'Space Grotesk', sans-serif"}`;
+            const upperText = layer.text.toUpperCase();
+            let fontSize = Math.round((layer.fontSize || 72) * ratio);
+            const fontFam = layer.fontFamily || "'Space Grotesk', sans-serif";
+            ctx.font = `900 ${fontSize}px ${fontFam}`;
+            // Auto-fit text width inside safe print zone so long strings never clip!
+            const maxTextWidth = dim * 0.84;
+            const measured = ctx.measureText(upperText).width;
+            if (measured > maxTextWidth && measured > 0) {
+                fontSize = Math.max(18, Math.floor(fontSize * (maxTextWidth / measured)));
+                ctx.font = `900 ${fontSize}px ${fontFam}`;
+            }
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
             let textY = centerY;
             if (layer.image) {
-                const offset = (310 * layer.scale * ratio) + (fontSize * 0.65);
+                const offset = (310 * layer.scale * ratio) + (fontSize * 0.72);
                 if (layer.textPosition === 'above') textY = centerY - offset;
                 else if (layer.textPosition === 'center') textY = centerY;
                 else textY = centerY + offset;
@@ -1720,12 +1785,12 @@ export class Customizer3D {
             ctx.lineJoin = 'round';
             ctx.lineWidth = Math.max(4, fontSize * 0.12);
             ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
-            ctx.strokeText(layer.text.toUpperCase(), centerX, textY);
+            ctx.strokeText(upperText, centerX, textY);
 
             ctx.fillStyle = layer.textColor || '#FFFFFF';
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-            ctx.shadowBlur = 12 * ratio;
-            ctx.fillText(layer.text.toUpperCase(), centerX, textY);
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            ctx.shadowBlur = 10 * ratio;
+            ctx.fillText(upperText, centerX, textY);
             ctx.restore();
         }
 

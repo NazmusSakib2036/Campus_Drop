@@ -6,59 +6,87 @@
 <div class="min-h-[calc(100vh-76px)] bg-slate-100 dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row relative overflow-hidden" x-data="customizerApp()">
 
     <!-- ============================================================ -->
-    <!-- LEFT / MAIN: INTERACTIVE 3D STAGE                            -->
+    <!-- LEFT / MAIN: INTERACTIVE 3D STAGE (Light & Dark Theme Sync)  -->
     <!-- ============================================================ -->
-    <div class="flex-1 flex flex-col relative min-h-[54vh] lg:min-h-[calc(100vh-76px)] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800/80 overflow-hidden bg-gradient-to-br from-slate-900 via-[#090E1A] to-[#0B1221]">
+    <div class="flex-1 flex flex-col relative min-h-[54vh] lg:min-h-[calc(100vh-76px)] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800/80 overflow-hidden transition-colors duration-300"
+         :class="{
+             'bg-gradient-to-br from-slate-100 via-white to-indigo-50/80 dark:from-slate-900 dark:via-[#090E1A] dark:to-[#0B1221]': stageBackdrop === 'auto',
+             'bg-gradient-to-br from-white via-slate-50 to-slate-100': stageBackdrop === 'white',
+             'bg-gradient-to-br from-slate-200 via-slate-100 to-indigo-100/70': stageBackdrop === 'slate',
+             'bg-gradient-to-br from-slate-900 via-[#090E1A] to-[#0B1221]': stageBackdrop === 'dark'
+         }">
 
-        <!-- Background Studio Spotlight Glows -->
-        <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_40%,rgba(124,58,237,0.16),transparent_60%)]"></div>
-        <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:26px_26px]"></div>
+        <!-- Background Studio Spotlight Glows (Theme-Aware) -->
+        <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_40%,rgba(124,58,237,0.12),transparent_60%)] dark:bg-[radial-gradient(circle_at_50%_40%,rgba(124,58,237,0.18),transparent_60%)]"></div>
+        <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(rgba(15,23,42,0.06)_1px,transparent_1px)] dark:bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:24px_24px]"></div>
 
-        <!-- Top Studio Bar (Responsive 2-row friendly) -->
-        <div class="relative z-20 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 backdrop-blur-md border-b border-white/10">
+        <!-- Top Studio Bar (Light & Dark Theme Aware) -->
+        <div class="relative z-20 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 bg-white/85 dark:bg-slate-950/70 backdrop-blur-md border-b border-slate-200 dark:border-white/10 transition-colors">
             <!-- Camera Presets -->
-            <div class="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-900/90 border border-white/10 shadow-lg">
-                <button type="button" @click="setView('hero')" :class="view === 'hero' ? 'bg-violet-600 text-white font-bold shadow-sm' : 'text-slate-300 hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition">
+            <div class="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-100/95 dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 shadow-xs">
+                <button type="button" @click="setView('hero')" :class="view === 'hero' ? 'bg-violet-600 text-white font-bold shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
                     3/4 Hero
                 </button>
-                <button type="button" @click="setView('front')" :class="view === 'front' ? 'bg-violet-600 text-white font-bold shadow-sm' : 'text-slate-300 hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition">
+                <button type="button" @click="setView('front')" :class="view === 'front' ? 'bg-violet-600 text-white font-bold shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
                     Front
                 </button>
-                <button type="button" @click="setView('back')" :class="view === 'back' ? 'bg-violet-600 text-white font-bold shadow-sm' : 'text-slate-300 hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition">
+                <button type="button" @click="setView('back')" :class="view === 'back' ? 'bg-violet-600 text-white font-bold shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
                     Back
                 </button>
-                <button type="button" x-show="supportsSleeves()" @click="setView('left_sleeve')" :class="view === 'left_sleeve' ? 'bg-cyan-600 text-white font-bold shadow-sm' : 'text-slate-300 hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition">
+                <button type="button" x-show="supportsSleeves()" @click="setView('left_sleeve')" :class="view === 'left_sleeve' ? 'bg-cyan-600 text-white font-bold shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
                     L Sleeve
                 </button>
-                <button type="button" x-show="supportsSleeves()" @click="setView('right_sleeve')" :class="view === 'right_sleeve' ? 'bg-cyan-600 text-white font-bold shadow-sm' : 'text-slate-300 hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition">
+                <button type="button" x-show="supportsSleeves()" @click="setView('right_sleeve')" :class="view === 'right_sleeve' ? 'bg-cyan-600 text-white font-bold shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
                     R Sleeve
                 </button>
             </div>
 
-            <!-- Lighting, Turntable, Undo/Redo, Snapshot -->
+            <!-- Lighting, Stage Backdrop, Grid, Turntable, Undo/Redo, 2D Handoff, Snapshot -->
             <div class="flex flex-wrap items-center gap-1.5">
                 <!-- Studio Lighting Mode -->
-                <div class="hidden sm:flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-white/10 text-[10px] font-bold">
-                    <button type="button" @click="setLighting('runway')" :class="lightingMode === 'runway' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'" class="px-2 py-1 rounded-lg transition">Runway</button>
-                    <button type="button" @click="setLighting('daylight')" :class="lightingMode === 'daylight' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'" class="px-2 py-1 rounded-lg transition">Daylight</button>
-                    <button type="button" @click="setLighting('neon')" :class="lightingMode === 'neon' ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'" class="px-2 py-1 rounded-lg transition">Cyber</button>
+                <div class="hidden xl:flex items-center gap-1 p-1 rounded-xl bg-slate-100/95 dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 text-[10px] font-bold">
+                    <button type="button" @click="setLighting('runway')" :class="lightingMode === 'runway' ? 'bg-violet-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" class="px-2 py-1 rounded-lg transition cursor-pointer">Runway</button>
+                    <button type="button" @click="setLighting('daylight')" :class="lightingMode === 'daylight' ? 'bg-violet-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" class="px-2 py-1 rounded-lg transition cursor-pointer">Daylight</button>
+                    <button type="button" @click="setLighting('neon')" :class="lightingMode === 'neon' ? 'bg-violet-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" class="px-2 py-1 rounded-lg transition cursor-pointer">Cyber</button>
                 </div>
 
+                <!-- Stage Backdrop Switcher -->
+                <select x-model="stageBackdrop" @change="syncStageTheme()" title="Stage Backdrop"
+                        class="hidden sm:block px-2 py-1.5 rounded-xl bg-slate-100/95 dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer focus:outline-none">
+                    <option value="auto">Auto BG</option>
+                    <option value="white">White BG</option>
+                    <option value="slate">Slate BG</option>
+                    <option value="dark">Dark BG</option>
+                </select>
+
+                <!-- Print Zone Guide Toggle -->
+                <button type="button" @click="showPrintGrid = !showPrintGrid"
+                        :class="showPrintGrid ? 'bg-violet-600 text-white border-violet-500' : 'bg-slate-100/95 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'"
+                        class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer" title="Toggle 12x16 Print Safe Guide">
+                    Grid
+                </button>
+
                 <button type="button" @click="toggleAutoSpin()"
-                        :class="autoSpin ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-900/90 text-slate-300 border-white/10 hover:text-white'"
-                        class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition flex items-center gap-1">
+                        :class="autoSpin ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-100/95 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:text-slate-900 dark:hover:text-white'"
+                        class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
                     <span>🔄</span>
                     <span class="hidden sm:inline" x-text="autoSpin ? 'Spinning' : 'Turntable'">Turntable</span>
                 </button>
 
-                <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-white/10">
-                    <button type="button" @click="undo()" title="Undo" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                <a :href="editor2DUrl()" title="Switch to 2D Vector Studio with this product"
+                   class="px-2.5 py-1.5 rounded-xl bg-cyan-600/15 hover:bg-cyan-600 text-cyan-700 dark:text-cyan-300 hover:text-white border border-cyan-500/35 text-[11px] font-bold transition flex items-center gap-1">
+                    <span>2D</span>
+                    <span class="hidden md:inline">Studio</span>
+                </a>
+
+                <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100/95 dark:bg-slate-900/90 border border-slate-200 dark:border-white/10">
+                    <button type="button" @click="undo()" title="Undo (Ctrl+Z)" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
                     </button>
-                    <button type="button" @click="redo()" title="Redo" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                    <button type="button" @click="redo()" title="Redo (Ctrl+Y)" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/></svg>
                     </button>
-                    <button type="button" @click="downloadSnapshot()" title="Download 3D PNG Snapshot" class="px-2 py-1 rounded-lg bg-violet-600/80 hover:bg-violet-500 text-white text-[10px] font-bold transition">
+                    <button type="button" @click="downloadSnapshot()" title="Download 3D PNG Snapshot" class="px-2 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[10px] font-bold transition cursor-pointer">
                         📷 PNG
                     </button>
                 </div>
@@ -66,24 +94,40 @@
         </div>
 
         <!-- 3D Three.js Canvas Container -->
-        <div id="customizer-3d-viewport" class="flex-1 w-full min-h-[340px] cursor-grab active:cursor-grabbing flex items-center justify-center relative">
-            <div class="text-center text-xs text-slate-400 space-y-2 pointer-events-none">
-                <div class="w-8 h-8 mx-auto border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
-                <div>Initializing Sculpted 3D Garment Engine...</div>
+        <div class="flex-1 w-full min-h-[340px] relative flex items-center justify-center">
+            <div id="customizer-3d-viewport" class="w-full h-full min-h-[340px] cursor-grab active:cursor-grabbing flex items-center justify-center relative">
+                <div class="text-center text-xs text-slate-500 dark:text-slate-400 space-y-2 pointer-events-none">
+                    <div class="w-8 h-8 mx-auto border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+                    <div>Initializing Sculpted 3D Garment Engine...</div>
+                </div>
+            </div>
+
+            <!-- Safe Print Zone Overlay Guide (Toggleable) -->
+            <div x-show="showPrintGrid" x-cloak class="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
+                <div class="w-44 sm:w-52 h-56 sm:h-64 border-2 border-dashed border-violet-500/70 dark:border-cyan-400/70 rounded-xl relative">
+                    <span class="absolute -top-5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-violet-600 text-white text-[9px] font-mono font-bold whitespace-nowrap">
+                        SAFE PRINT 12&quot; &times; 16&quot;
+                    </span>
+                    <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-violet-400/40"></div>
+                    <div class="absolute inset-y-0 left-1/2 border-l border-dashed border-violet-400/40"></div>
+                </div>
             </div>
         </div>
 
-        <!-- Bottom Status Pill -->
-        <div class="relative z-20 p-3 flex flex-wrap items-center justify-between gap-2 bg-slate-950/50 backdrop-blur-md border-t border-white/10 text-[11px] text-slate-300">
-            <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Garment: <strong class="text-white uppercase" x-text="productType"></strong></span>
-                <span class="text-slate-600">|</span>
-                <span class="font-mono text-cyan-300" x-text="(window.cdHexToCmyk ? window.cdHexToCmyk(currentColor).formatted : currentColor)"></span>
-                <span class="hidden sm:inline text-slate-500">&bull; OrbitControls 360° Drag &bull; Scroll Zoom</span>
+        <!-- Bottom Status Pill (Light & Dark Theme Aware) -->
+        <div class="relative z-20 p-3 flex flex-wrap items-center justify-between gap-2 bg-white/85 dark:bg-slate-950/70 backdrop-blur-md border-t border-slate-200 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300 transition-colors">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Garment: <strong class="text-slate-900 dark:text-white uppercase" x-text="productType"></strong></span>
+                <span class="text-slate-300 dark:text-slate-600">|</span>
+                <span class="font-mono text-violet-700 dark:text-cyan-300 font-semibold" x-text="(window.cdHexToCmyk ? window.cdHexToCmyk(currentColor).formatted : currentColor)"></span>
+                <span class="hidden md:inline text-slate-400 dark:text-slate-500">&bull; Drag 360&deg; &bull; Scroll Zoom &bull; Space: Spin &bull; R: Reset</span>
             </div>
-            <div class="font-bold text-emerald-400 font-mono">
-                ৳<span x-text="estimatedUnitPrice().toFixed(0)"></span> / unit
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200">Size <span x-text="garmentSize"></span></span>
+                <span class="font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                    ৳<span x-text="estimatedUnitPrice().toFixed(0)"></span> / unit
+                </span>
             </div>
         </div>
     </div>
@@ -195,6 +239,25 @@
                                 <option value="horizontal">Left → Right</option>
                                 <option value="radial">Radial Glow</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <!-- Live Collar & Fit Selector -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div x-show="productType === 'jersey'">
+                            <label class="block text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-1">Collar Style</label>
+                            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] font-bold">
+                                <button type="button" @click="setCollar('vneck')" :class="collarStyle === 'vneck' ? 'bg-violet-600 text-white' : 'text-slate-500'" class="py-1.5 rounded-lg transition cursor-pointer">V-Neck</button>
+                                <button type="button" @click="setCollar('crew')" :class="collarStyle === 'crew' ? 'bg-violet-600 text-white' : 'text-slate-500'" class="py-1.5 rounded-lg transition cursor-pointer">Crew</button>
+                            </div>
+                        </div>
+                        <div :class="productType === 'jersey' ? '' : 'col-span-2'">
+                            <label class="block text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-1">Fit Scale Preview</label>
+                            <div class="grid grid-cols-5 gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] font-bold">
+                                @foreach(['S', 'M', 'L', 'XL', '2XL'] as $fsz)
+                                    <button type="button" @click="setPreviewSize('{{ $fsz }}')" :class="garmentSize === '{{ $fsz }}' ? 'bg-violet-600 text-white' : 'text-slate-500'" class="py-1.5 rounded-lg transition cursor-pointer">{{ $fsz }}</button>
+                                @endforeach
+                            </div>
                         </div>
                     </div>
 
@@ -435,13 +498,16 @@ function customizerApp() {
         view: 'hero',
         activeSide: 'front',
         lightingMode: 'runway',
+        stageBackdrop: 'auto',
+        showPrintGrid: false,
+        collarStyle: @json($preloadedCustomization->config_json['collar_style'] ?? 'vneck'),
         autoSpin: false,
 
         colorMode: @json($preloadedCustomization->config_json['color_mode'] ?? 'gradient'),
         currentColor: @json($preloadedCustomization->config_json['product_color'] ?? '#0F172A'),
         secondaryColor: @json($preloadedCustomization->config_json['product_color_secondary'] ?? '#1D4ED8'),
         gradientAngle: @json($preloadedCustomization->config_json['gradient_angle'] ?? 'diagonal'),
-        jerseyPattern: @json($preloadedCustomization->config_json['jersey_pattern'] ?? 'polygonal_web'),
+        jerseyPattern: @json($preloadedCustomization->config_json['jersey_pattern'] ?? 'solid'),
         accentColor: @json($preloadedCustomization->config_json['jersey_accent_color'] ?? '#06B6D4'),
         fabricFinish: 'standard',
         selectedFabricName: @json($preloadedCustomization->config_json['fabric_name'] ?? ''),
@@ -521,6 +587,26 @@ function customizerApp() {
                 });
 
                 this.engine.setView('hero');
+                this.syncStageTheme();
+                this.engine.setSizeScale(this.garmentSize);
+
+                // Keep 3D stage lighting & pedestal synced whenever Light/Dark theme toggles
+                if (window.MutationObserver && !this._themeObserver) {
+                    this._themeObserver = new MutationObserver(() => this.syncStageTheme());
+                    this._themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+                }
+
+                // Helpful studio keyboard shortcuts (Space: spin, R: reset, Ctrl+Z/Y: undo/redo)
+                if (!this._kbBound) {
+                    this._kbBound = true;
+                    window.addEventListener('keydown', (ev) => {
+                        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+                        if (ev.code === 'Space') { ev.preventDefault(); this.toggleAutoSpin(); }
+                        else if (ev.key === 'r' || ev.key === 'R') { this.setView('hero'); }
+                        else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey) { ev.preventDefault(); this.undo(); }
+                        else if ((ev.ctrlKey || ev.metaKey) && (ev.key.toLowerCase() === 'y' || (ev.shiftKey && ev.key.toLowerCase() === 'z'))) { ev.preventDefault(); this.redo(); }
+                    });
+                }
 
                 @if(!empty($importedArtwork))
                     this.hasArtwork = true;
@@ -610,6 +696,34 @@ function customizerApp() {
         setLighting(mode) {
             this.lightingMode = mode;
             if (this.engine) this.engine.setLightingMode(mode);
+        },
+
+        syncStageTheme() {
+            if (!this.engine || typeof this.engine.setStudioTheme !== 'function') return;
+            const isDark = this.stageBackdrop === 'dark'
+                || (this.stageBackdrop === 'auto' && document.documentElement.classList.contains('dark'));
+            this.engine.setStudioTheme(isDark);
+        },
+
+        setCollar(style) {
+            this.collarStyle = style;
+            if (this.engine && typeof this.engine.setCollarStyle === 'function') {
+                this.engine.setCollarStyle(style);
+            }
+        },
+
+        setPreviewSize(sz) {
+            this.garmentSize = sz;
+            if (this.engine && typeof this.engine.setSizeScale === 'function') {
+                this.engine.setSizeScale(sz);
+            }
+        },
+
+        editor2DUrl() {
+            if (this.customizationId) {
+                return "{{ route('editor.index') }}?customization_id=" + encodeURIComponent(this.customizationId);
+            }
+            return "{{ route('editor.index') }}?product_id=" + encodeURIComponent(this.productId);
         },
 
         toggleAutoSpin() {
