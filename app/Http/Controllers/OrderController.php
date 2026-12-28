@@ -82,14 +82,12 @@ class OrderController extends Controller
         }
 
         $isCustomOrder = $customization !== null;
-        $printMethod = $request->query('print_method', $customization?->config_json['print_method'] ?? 'dtf');
-        if (!in_array($printMethod, ['screen', 'dtg', 'dtf', 'sublimation', 'embroidery'], true)) {
-            $printMethod = 'dtf';
-        }
-        $defaultLocations = !empty($customization?->config_json['print_locations'])
-            ? (int) $customization->config_json['print_locations']
-            : (($customization && !empty($customization->preview_back)) ? 2 : 1);
-        $printLocations = (int) $request->query('print_locations', $defaultLocations) === 2 ? 2 : 1;
+        $printMethod = 'dtf';
+        $hasFrontArt = $customization && (!empty($customization->preview_front) || !empty($customization->config_json['front_canvas']['objects']));
+        $hasBackArt = $customization && (!empty($customization->preview_back) || !empty($customization->config_json['back_canvas']['objects']));
+        $printLocations = ($hasFrontArt && $hasBackArt)
+            ? 2
+            : ((!empty($customization?->config_json['print_locations']) && (int) $customization->config_json['print_locations'] === 2 && !empty($customization->preview_back)) ? 2 : 1);
 
         $pricingBreakdown = CustomOrderPricing::calculate(
             $product,
@@ -172,14 +170,12 @@ class OrderController extends Controller
         }
 
         $isCustomOrder = $cust !== null;
-        $printMethod = $request->input('print_method', $cust?->config_json['print_method'] ?? 'dtf');
-        if (!in_array($printMethod, ['screen', 'dtg', 'dtf', 'sublimation', 'embroidery'], true)) {
-            $printMethod = 'dtf';
-        }
-        $defaultLocations = !empty($cust?->config_json['print_locations'])
-            ? (int) $cust->config_json['print_locations']
-            : (($cust && !empty($cust->preview_back)) ? 2 : 1);
-        $printLocations = (int) $request->input('print_locations', $defaultLocations) === 2 ? 2 : 1;
+        $printMethod = 'dtf';
+        $hasFrontArt = $cust && (!empty($cust->preview_front) || !empty($cust->config_json['front_canvas']['objects']));
+        $hasBackArt = $cust && (!empty($cust->preview_back) || !empty($cust->config_json['back_canvas']['objects']));
+        $printLocations = ($hasFrontArt && $hasBackArt)
+            ? 2
+            : ((!empty($cust?->config_json['print_locations']) && (int) $cust->config_json['print_locations'] === 2 && !empty($cust->preview_back)) ? 2 : 1);
 
         $pricing = CustomOrderPricing::calculate(
             $product,

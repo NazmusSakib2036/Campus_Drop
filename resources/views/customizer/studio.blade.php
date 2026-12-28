@@ -443,25 +443,17 @@
                     </div>
                 </div>
 
-                <!-- Print Technology & Location (Synced to Admin Pricing) -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Print Method</label>
-                        <select x-model="printMethod" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold">
-                            <option value="dtf">DTF (Direct to Film)</option>
-                            <option value="sublimation">Sublimation</option>
-                            <option value="screen">Screen Printing</option>
-                            <option value="dtg">DTG Print</option>
-                            <option value="embroidery">Embroidery Crest</option>
-                        </select>
+                <!-- Auto-Detected Print Locations (Read-Only) -->
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                        <span>Print Locations</span>
+                        <span class="text-[10px] font-bold text-violet-600 dark:text-cyan-400">🔒 Auto-Detected</span>
+                    </label>
+                    <div class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs font-bold flex items-center justify-between select-none cursor-not-allowed">
+                        <span x-text="detectPrintLocations() === 2 ? 'Front & Back (Both Sides)' : 'One Side Only (1 Location)'"></span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black" :class="detectPrintLocations() === 2 ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" x-text="detectPrintLocations() === 2 ? '2x' : '1x'"></span>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Print Locations</label>
-                        <select x-model.number="printLocations" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold">
-                            <option value="1">Front Only (1)</option>
-                            <option value="2">Front &amp; Back (2)</option>
-                        </select>
-                    </div>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400">Automatically switches when you design on Front only vs both Front &amp; Back.</p>
                 </div>
 
                 <!-- Transparent Itemized Pricing Breakdown Card -->
@@ -479,7 +471,7 @@
                     <div class="flex justify-between"><span class="text-slate-500">Plain Fabric Base</span><span class="font-bold font-mono">৳<span x-text="pricingBreakdown().basePlain.toFixed(2)"></span></span></div>
                     <div class="flex justify-between" x-show="pricingBreakdown().fabricAddon > 0"><span class="text-slate-500">Fabric Add-on</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().fabricAddon.toFixed(2)"></span></span></div>
                     <div class="flex justify-between" x-show="pricingBreakdown().discountPct > 0"><span class="text-slate-500">Bulk Discount</span><span class="font-bold font-mono text-violet-600 dark:text-violet-400" x-text="pricingBreakdown().discountPct + '% OFF'"></span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Print Fee (<span x-text="printMethod.toUpperCase()"></span> • <span x-text="printLocations === 2 ? 'F+B' : 'F'"></span>)</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().printUnit.toFixed(2)"></span></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Print Fee (<span x-text="detectPrintLocations() === 2 ? 'Front + Back' : 'One Side'"></span>)</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().printUnit.toFixed(2)"></span></span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Handling / Extra Charge</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().handlingUnit.toFixed(2)"></span></span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Platform Fee (<span x-text="pricingBreakdown().platformPct"></span>%)</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().platformFee.toLocaleString()"></span></span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Est. Delivery</span><span class="font-bold font-mono" :class="pricingBreakdown().delivery === 0 ? 'text-emerald-600 dark:text-emerald-400' : ''" x-text="pricingBreakdown().delivery === 0 ? 'FREE' : '৳' + pricingBreakdown().delivery.toFixed(0)"></span></div>
@@ -593,6 +585,16 @@ function customizerApp() {
             return p && p.materials ? p.materials : [];
         },
 
+        detectPrintLocations() {
+            const eng = this.engine;
+            if (!eng || !eng.layers) {
+                return parseInt(this.printLocations, 10) === 2 ? 2 : 1;
+            }
+            const hasSide = (s) => !!(eng.layers[s]?.image || (eng.layers[s]?.text && String(eng.layers[s].text).trim()));
+            const detected = (hasSide('front') && hasSide('back')) ? 2 : 1;
+            return detected;
+        },
+
         pricingBreakdown() {
             const p = this.currentProductRecord();
             const basePlain = p ? parseFloat(p.base_price || 300) : 300;
@@ -615,17 +617,8 @@ function customizerApp() {
             }
             const baseUnit = basePlain + fabricAddon;
             const discountedGarment = baseUnit * (1 - discountPct / 100);
-            const locFee = parseInt(this.printLocations, 10) === 2 ? (frontFee + backFee) : frontFee;
-            let printUnit = locFee;
-            if (this.printMethod === 'screen') {
-                printUnit = Math.round(locFee * 0.65 * 100) / 100 + ((qty >= 50 ? 300 : 600) / qty);
-            } else if (this.printMethod === 'dtg') {
-                printUnit = Math.round(locFee * 1.25 * 100) / 100;
-            } else if (this.printMethod === 'sublimation') {
-                printUnit = Math.round(locFee * 0.90 * 100) / 100;
-            } else if (this.printMethod === 'embroidery') {
-                printUnit = Math.round(locFee * 1.50 * 100) / 100 + (800 / qty);
-            }
+            const locs = this.detectPrintLocations();
+            const printUnit = locs === 2 ? (frontFee + backFee) : frontFee;
             const subtotalBeforePlatform = (discountedGarment + printUnit + handlingUnit) * qty;
             const platformFee = Math.round(subtotalBeforePlatform * (platformPct / 100) * 100) / 100;
             const subtotalWithPlatform = subtotalBeforePlatform + platformFee;
@@ -917,8 +910,8 @@ function customizerApp() {
                 const exportData = this.engine.getExportData(false);
                 exportData.garment_size = this.garmentSize;
                 exportData.fabric_name = this.selectedFabricName || 'Standard Campus Grade';
-                exportData.print_method = this.printMethod || 'dtf';
-                exportData.print_locations = parseInt(this.printLocations, 10) === 2 ? 2 : 1;
+                exportData.print_method = 'dtf';
+                exportData.print_locations = this.detectPrintLocations();
                 exportData.collar_style = this.collarStyle;
                 exportData.collar_color = exportData.collar_color || '#0B132B';
                 exportData.cuff_color = this.accentColor || exportData.cuff_color || '#06B6D4';
@@ -1072,8 +1065,8 @@ function customizerApp() {
                     "&size=" + encodeURIComponent(this.garmentSize) +
                     "&color=" + encodeURIComponent(this.currentColor) +
                     "&fabric=" + encodeURIComponent(this.selectedFabricName || '') +
-                    "&print_method=" + encodeURIComponent(this.printMethod || 'dtf') +
-                    "&print_locations=" + (parseInt(this.printLocations, 10) === 2 ? 2 : 1) +
+                    "&print_method=dtf" +
+                    "&print_locations=" + this.detectPrintLocations() +
                     "&quantity=" + qty;
             }
         }

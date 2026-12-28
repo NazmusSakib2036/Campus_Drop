@@ -180,8 +180,9 @@
                 <!-- Price & Base Info -->
                 <div class="p-4 rounded-2xl glass-panel border border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div>
-                        <span class="text-slate-500 dark:text-slate-400 text-xs block">Standard Sample Price</span>
-                        <span class="text-2xl font-black text-slate-900 dark:text-white">BDT {{ number_format($product->base_price) }}</span>
+                        <span class="text-slate-500 dark:text-slate-400 text-xs block">Printed Starting Price (1 Side)</span>
+                        <span class="text-2xl font-black text-slate-900 dark:text-white">BDT {{ rtrim(rtrim(number_format($product->main_print_price, 2), '0'), '.') }}</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">Plain fabric base: BDT {{ number_format($product->base_price) }}</span>
                     </div>
                     <div class="text-right">
                         <span class="text-slate-500 dark:text-slate-400 text-xs block">Bulk Discounts</span>

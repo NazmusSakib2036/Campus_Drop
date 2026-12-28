@@ -125,5 +125,15 @@ class Product extends Model
     {
         return $this->reviews()->where('is_approved', true)->count();
     }
+
+    /**
+     * Main custom-printed unit price (MOQ starting price with 1-side print, handling, bulk discount & platform fee).
+     */
+    public function getMainPrintPriceAttribute(): float
+    {
+        $minQty = max(1, (int) Setting::get('min_order_quantity', 20));
+        $calc = \App\Services\CustomOrderPricing::calculate($this, $minQty, 'dtf', 1, null, true);
+        return (float) $calc['unit_price'];
+    }
 }
 

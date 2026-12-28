@@ -440,7 +440,7 @@
                                     <span class="font-mono font-bold">BDT <span x-text="computedPricing.discountedGarment.toFixed(2)"></span> / pc</span>
                                 </div>
                                 <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                                    <span>Print Fee (<span x-text="printMethod.toUpperCase()"></span> &bull; <span x-text="printLocations === 2 ? 'Front + Back' : 'Front'"></span>):</span>
+                                    <span>Print Fee (<span x-text="printLocations === 2 ? 'Front + Back' : 'One Side'"></span>):</span>
                                     <span class="font-bold text-slate-900 dark:text-white font-mono">+BDT <span x-text="computedPricing.printUnit.toFixed(2)"></span> / pc</span>
                                 </div>
                                 <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">

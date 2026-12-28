@@ -53,7 +53,7 @@
                             </div>
                         @endif
                         <div class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg text-xs font-black bg-white/90 dark:bg-slate-950/90 text-slate-900 dark:text-white backdrop-blur-md border border-slate-200 dark:border-transparent">
-                            ৳{{ number_format($product->base_price) }}
+                            ৳{{ rtrim(rtrim(number_format($product->main_print_price, 2), '0'), '.') }}
                         </div>
                     </div>
 

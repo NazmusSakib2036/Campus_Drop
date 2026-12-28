@@ -1290,6 +1290,14 @@ export class CampusDropEditor {
         });
     }
 
+    hasViewArtwork(view = 'front') {
+        if (view === this.activeView && this.canvas) {
+            return this.canvas.getObjects().some((obj) => obj && obj.visible !== false);
+        }
+        const objs = this.viewsData?.[view]?.json?.objects;
+        return Array.isArray(objs) && objs.some((obj) => obj && obj.visible !== false);
+    }
+
     exportDesignJSON() {
         // Save current view first
         this.viewsData[this.activeView].json = this.canvas.toJSON(['id', 'name', 'locked', 'lockMovementX', 'lockMovementY', 'lockRotation', 'lockScalingX', 'lockScalingY']);

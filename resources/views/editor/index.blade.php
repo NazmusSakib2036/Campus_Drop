@@ -1933,28 +1933,22 @@
             <div class="p-6 overflow-y-auto studio-scroll space-y-5">
                 <!-- Calculator Inputs -->
                 @php $editorMinQty = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Order Quantity <span class="text-violet-600 dark:text-violet-400">(Min {{ $editorMinQty }})</span></label>
                         <input type="number" min="{{ $editorMinQty }}" max="500" x-model.number="costQty" @change="if(!costQty || costQty < minOrderQty) costQty = minOrderQty; if(costQty > 500) costQty = 500; recalculateCost()" @input="if(costQty > 0 && costQty <= 10000) recalculateCost()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
                         <p x-show="costQty > 500" x-cloak class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-1">Online checkout max is 500 pcs. For 500+, use Bulk Quote.</p>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Print Technology</label>
-                        <select x-model="costMethod" @change="recalculateCost()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
-                            <option value="dtf">DTF (Direct to Film)</option>
-                            <option value="screen">Screen Printing (Bulk)</option>
-                            <option value="dtg">DTG (Photographic)</option>
-                            <option value="sublimation">Sublimation (Polyester)</option>
-                            <option value="embroidery">Embroidery Crest</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Print Locations</label>
-                        <select x-model="costLocations" @change="recalculateCost()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
-                            <option value="1">Front Only (1 Location)</option>
-                            <option value="2">Front & Back (2 Locations)</option>
-                        </select>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1 flex items-center justify-between">
+                            <span>Print Locations</span>
+                            <span class="text-[10px] font-bold text-violet-600 dark:text-cyan-400">🔒 Auto-Detected</span>
+                        </label>
+                        <div class="w-full px-3 py-2.5 rounded-2xl bg-slate-100/80 dark:bg-slate-950/80 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-between select-none cursor-not-allowed">
+                            <span x-text="Number(costLocations) === 2 ? 'Front & Back (Both Sides)' : 'One Side Only (1 Location)'"></span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black" :class="Number(costLocations) === 2 ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" x-text="Number(costLocations) === 2 ? '2x' : '1x'"></span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Updates automatically based on Front/Back artwork.</p>
                     </div>
                 </div>
 
@@ -2543,6 +2537,11 @@ function editorApp() {
                     },
                     onLayersChange: (layers) => {
                         this.layersList = layers;
+                        if (typeof this.syncAutoPrintLocations === 'function') {
+                            const prev = Number(this.costLocations) === 2 ? 2 : 1;
+                            const next = this.syncAutoPrintLocations();
+                            if (prev !== next) this.recalculateCost();
+                        }
                     }
                 });
 
@@ -3499,8 +3498,8 @@ function editorApp() {
                         current_view: this.activeView === 'all_sections' ? 'front' : this.activeView,
                         fabric_id: this.selectedFabricId,
                         fabric_name: this.selectedFabricName,
-                        print_method: this.costMethod || 'dtf',
-                        print_locations: Number(this.costLocations) === 2 ? 2 : 1,
+                        print_method: 'dtf',
+                        print_locations: this.syncAutoPrintLocations(),
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.jerseyAccentColor,
                         pattern_scale: this.patternScale,
@@ -4716,7 +4715,19 @@ function editorApp() {
             this.recalculateCost();
         },
 
+        syncAutoPrintLocations() {
+            if (!this.editor || typeof this.editor.hasViewArtwork !== 'function') {
+                return Number(this.costLocations) === 2 ? 2 : 1;
+            }
+            const hasFront = this.editor.hasViewArtwork('front');
+            const hasBack = this.editor.hasViewArtwork('back');
+            const detected = (hasFront && hasBack) ? 2 : 1;
+            this.costLocations = detected;
+            return detected;
+        },
+
         async recalculateCost() {
+            this.syncAutoPrintLocations();
             const qty = parseInt(this.costQty, 10);
             const prodId = parseInt(this.productId, 10);
             if (!Number.isFinite(prodId) || prodId < 1 || !Number.isFinite(qty) || qty < 1) {
@@ -4728,7 +4739,7 @@ function editorApp() {
                 const payload = {
                     product_id: prodId,
                     quantity: safeQty,
-                    print_method: this.costMethod || 'dtf',
+                    print_method: 'dtf',
                     print_locations: Number(this.costLocations) === 2 ? 2 : 1,
                     product_color: this.productColor || '#0F172A',
                     is_within_bounds: !!this.isWithinBounds,
@@ -4805,8 +4816,8 @@ function editorApp() {
                         current_view: this.activeView === 'all_sections' ? 'front' : this.activeView,
                         fabric_id: this.selectedFabricId,
                         fabric_name: this.selectedFabricName,
-                        print_method: this.costMethod || 'dtf',
-                        print_locations: Number(this.costLocations) === 2 ? 2 : 1,
+                        print_method: 'dtf',
+                        print_locations: this.syncAutoPrintLocations(),
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.jerseyAccentColor,
                         pattern_scale: this.patternScale,
@@ -4841,8 +4852,8 @@ function editorApp() {
                         "&size=" + encodeURIComponent(this.garmentSize) +
                         "&color=" + encodeURIComponent(this.productColor) +
                         "&fabric=" + encodeURIComponent(this.selectedFabricName || '') +
-                        "&print_method=" + encodeURIComponent(this.costMethod || 'dtf') +
-                        "&print_locations=" + (Number(this.costLocations) === 2 ? 2 : 1) +
+                        "&print_method=dtf" +
+                        "&print_locations=" + this.syncAutoPrintLocations() +
                         "&quantity=" + targetQty;
 
                     window.location.href = checkoutUrl;

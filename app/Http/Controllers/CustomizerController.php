@@ -119,8 +119,8 @@ class CustomizerController extends Controller
             'cuff_color' => $cfg['cuff_color'] ?? ($cfg['jersey_accent_color'] ?? '#06B6D4'),
             'garment_size' => $cfg['garment_size'] ?? 'L',
             'fabric_name' => $cfg['fabric_name'] ?? 'Standard Campus Grade',
-            'print_method' => in_array($cfg['print_method'] ?? 'dtf', ['screen', 'dtg', 'dtf', 'sublimation', 'embroidery'], true) ? ($cfg['print_method'] ?? 'dtf') : 'dtf',
-            'print_locations' => ((int) ($cfg['print_locations'] ?? ($backUrl ? 2 : 1))) === 2 ? 2 : 1,
+            'print_method' => 'dtf',
+            'print_locations' => (!empty($frontUrl) && !empty($backUrl)) ? 2 : 1,
             'preview_left_sleeve' => $leftSleeveUrl,
             'preview_right_sleeve' => $rightSleeveUrl,
         ]);

@@ -344,10 +344,11 @@
                         <!-- Pricing & Bulk Tier Note -->
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 mt-3 flex items-baseline justify-between">
                             <div>
-                                <span class="text-xs text-slate-400">Unit Price:</span>
+                                <span class="text-xs text-slate-400">Starting Price:</span>
                                 <div class="text-lg font-black text-slate-900 dark:text-white">
-                                    ৳{{ number_format($prod->base_price) }}
+                                    ৳{{ rtrim(rtrim(number_format($prod->main_print_price, 2), '0'), '.') }}
                                 </div>
+                                <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">Plain base: ৳{{ number_format($prod->base_price) }}</span>
                             </div>
                             <div class="text-right">
                                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-black">
