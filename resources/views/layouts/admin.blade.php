@@ -235,6 +235,16 @@
                         </span>
                     </a>
 
+                    <a href="{{ route('admin.email-settings') }}"
+                       class="flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all {{ request()->routeIs('admin.email-settings*') ? 'bg-violet-600 text-white shadow-md shadow-violet-600/25' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60' }}">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-[18px] h-[18px] shrink-0 {{ request()->routeIs('admin.email-settings*') ? 'text-white' : 'text-slate-400 dark:text-slate-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            <span>Email Settings</span>
+                        </div>
+                    </a>
+
                     @php
                         $homeAnimCfg = \App\Services\HomeAnimationCatalog::currentConfig();
                     @endphp

@@ -122,6 +122,7 @@ Route::get('/orders/{order}/invoice', [OrderController::class, 'invoice'])->name
 Route::get('/checkout/gateway/{order}', [OrderController::class, 'gateway'])->name('checkout.gateway');
 Route::post('/checkout/gateway/{order}/callback', [OrderController::class, 'gatewayCallback'])->name('checkout.gateway.callback');
 Route::get('/verify-order/{number}', [OrderController::class, 'verifyQr'])->name('orders.verify');
+Route::get('/track/{token}', [OrderController::class, 'trackByToken'])->name('orders.track-token');
 
 // Friendly Route Aliases & Redirects
 Route::redirect('/community', '/designs');
@@ -199,6 +200,20 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
         Route::get('/api-settings', [DashboardController::class, 'adminApiSettings'])->name('api-settings');
         Route::post('/api-settings', [DashboardController::class, 'updateApiSettings'])->name('api-settings.update');
         Route::post('/api-settings/test-gemini', [DashboardController::class, 'testGeminiConnection'])->name('api-settings.test-gemini');
+
+        // Email Notification System & Settings
+        Route::prefix('email-settings')->name('email-settings')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'index']);
+            Route::post('/general', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'updateGeneral'])->name('.general');
+            Route::post('/events', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'updateEvents'])->name('.events');
+            Route::post('/smtp', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'updateBrandingAndSmtp'])->name('.smtp');
+            Route::post('/preview', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'previewTemplate'])->name('.preview');
+            Route::post('/test', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'sendTestEmail'])->name('.test');
+            Route::post('/templates/{template}', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'updateTemplate'])->name('.templates.update');
+            Route::post('/templates/{template}/restore', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'restoreTemplateDefault'])->name('.templates.restore');
+            Route::post('/templates/{template}/rollback/{version}', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'rollbackTemplateVersion'])->name('.templates.rollback');
+            Route::post('/logs/{log}/resend', [\App\Http\Controllers\Admin\EmailSettingsController::class, 'resendLog'])->name('.logs.resend');
+        });
 
         // Homepage Atmospheric 3D Animations Control Center
         Route::get('/homepage-animations', [DashboardController::class, 'adminAnimations'])->name('animations');

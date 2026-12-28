@@ -147,6 +147,13 @@ class SupplierController extends Controller
             $shipment->save();
         }
 
+        // Notify customer WITHOUT mentioning supplier name or details
+        app(\App\Services\Email\EmailNotificationService::class)->notifyCustomerOrderStatus(
+            $order,
+            $validated['status'],
+            'Order milestone updated.'
+        );
+
         return back()->with('success', 'Production milestone updated successfully!');
     }
 }

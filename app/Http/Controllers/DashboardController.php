@@ -324,6 +324,14 @@ class DashboardController extends Controller
 
         ActivityLogger::log('order', 'order.status_updated', "Order #{$order->order_number} status changed: {$oldStatus} → {$order->status}.", 'info', Auth::id(), ['order_id' => $order->id, 'order_number' => $order->order_number, 'from' => $oldStatus, 'to' => $order->status]);
 
+        if ($oldStatus !== $order->status) {
+            app(\App\Services\Email\EmailNotificationService::class)->notifyCustomerOrderStatus(
+                $order,
+                $order->status,
+                $request->input('comment')
+            );
+        }
+
         return back()->with('success', "Order #{$order->order_number} status updated to " . ucwords(str_replace('_', ' ', $order->status)) . ".");
     }
 
@@ -338,6 +346,7 @@ class DashboardController extends Controller
         ]);
 
         $supplier = Supplier::findOrFail($request->input('supplier_id'));
+        $previousSupplierId = $order->supplier_id ? (int) $order->supplier_id : null;
         $order->supplier_id = $supplier->id;
         if ($order->status === 'pending_confirmation' || $order->status === 'payment_confirmed') {
             $order->status = 'supplier_assigned';
@@ -352,6 +361,9 @@ class DashboardController extends Controller
         ]);
 
         ActivityLogger::log('order', 'order.supplier_assigned', "Order #{$order->order_number} assigned to {$supplier->company_name}.", 'info', Auth::id(), ['order_id' => $order->id, 'supplier_id' => $supplier->id]);
+
+        app(\App\Services\Email\EmailNotificationService::class)->notifySupplierAssigned($order, $supplier, $previousSupplierId);
+
         return back()->with('success', "Order #{$order->order_number} assigned to {$supplier->company_name} successfully.");
     }
 
@@ -660,6 +672,10 @@ class DashboardController extends Controller
                 'comment' => "Bulk status update from " . ucwords(str_replace('_', ' ', $oldStatus)) . " to {$label} by Administrator.",
                 'changed_by' => Auth::id(),
             ]);
+
+            if ($oldStatus !== $order->status) {
+                app(\App\Services\Email\EmailNotificationService::class)->notifyCustomerOrderStatus($order, $order->status, "Bulk status updated to {$label}.");
+            }
         }
 
         ActivityLogger::log('admin', 'admin.orders_bulk_status', "Bulk updated {$orders->count()} order(s) to '{$validated['status']}'.", 'info', Auth::id(), ['order_ids' => $orders->pluck('id')->all(), 'status' => $validated['status']]);

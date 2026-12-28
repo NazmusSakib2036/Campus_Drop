@@ -351,6 +351,8 @@ class OrderController extends Controller
 
         ActivityLogger::log('order', 'order.created', "Order {$order->order_number} placed (BDT {$order->total_amount}, {$validated['payment_method']}).", 'success', Auth::id(), ['order_id' => $order->id, 'order_number' => $order->order_number, 'total' => $order->total_amount, 'payment_method' => $validated['payment_method']]);
 
+        app(\App\Services\Email\EmailNotificationService::class)->notifyOrderCreated($order);
+
         // Direct to payment simulation or order page
         $paymentResult = $paymentService->initiatePayment($order, $validated['payment_method']);
 
@@ -484,6 +486,22 @@ class OrderController extends Controller
 
         return redirect()->route('orders.show', $order->id)
             ->with('success', 'Payment verified successfully! Your order is now in production queue.');
+    }
+
+    /**
+     * Public Order Tracking Page using secure, unguessable tracking_token (zero supplier info).
+     */
+    public function trackByToken(string $token)
+    {
+        if (strlen($token) < 24) {
+            abort(404);
+        }
+
+        $order = Order::with(['items.product', 'shipment', 'statusHistories'])
+            ->where('tracking_token', $token)
+            ->firstOrFail();
+
+        return view('orders.track-token', compact('order'));
     }
 
     /**

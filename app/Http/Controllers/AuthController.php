@@ -112,6 +112,7 @@ class AuthController extends Controller
             }
 
             ActivityLogger::log('auth', 'auth.login', "User {$user->email} logged in ({$user->role}).", 'success', $user->id, ['role' => $user->role]);
+            app(\App\Services\Email\EmailNotificationService::class)->notifyAdminUserLogin($user, $request);
 
             return redirect()->intended(route('dashboard'))
                 ->with('success', 'Welcome back, ' . $user->name . '!');
@@ -213,6 +214,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         ActivityLogger::log('auth', 'auth.registered', "New user registered: {$user->email} ({$user->role}).", 'success', $user->id, ['role' => $user->role, 'email' => $user->email]);
+        app(\App\Services\Email\EmailNotificationService::class)->notifyAdminUserRegistered($user, $request);
 
         try {
             $result = $this->verificationService->sendCode($user, enforceCooldown: false);
@@ -365,6 +367,7 @@ class AuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
         ActivityLogger::log('auth', $oauthEvent, "Google OAuth sign-in ({$oauthEvent}) for {$user->email}.", 'success', $user->id, ['role' => $user->role]);
+        app(\App\Services\Email\EmailNotificationService::class)->notifyAdminUserLogin($user, $request);
 
         return redirect()->intended(route('dashboard'))
             ->with('success', 'Signed in with Google as ' . $user->name . '!');
@@ -443,6 +446,11 @@ class AuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
         ActivityLogger::log('auth', $oauthEvent, "Google OAuth registration completed for {$user->email} as {$user->role}.", 'success', $user->id, ['role' => $user->role]);
+        if ($oauthEvent === 'auth.google_registered') {
+            app(\App\Services\Email\EmailNotificationService::class)->notifyAdminUserRegistered($user, $request);
+        } else {
+            app(\App\Services\Email\EmailNotificationService::class)->notifyAdminUserLogin($user, $request);
+        }
 
         $welcomeMsg = $user->role === 'supplier'
             ? 'Welcome to CampusDrop Supplier Portal, ' . $user->name . '!'

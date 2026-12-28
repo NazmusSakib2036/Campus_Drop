@@ -36,7 +36,26 @@ class Order extends Model
         'billing_address',
         'notes',
         'qr_code_url',
+        'tracking_token',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            if (empty($order->tracking_token)) {
+                $order->tracking_token = \Illuminate\Support\Str::random(48);
+            }
+        });
+    }
+
+    public function getTrackingUrlAttribute(): string
+    {
+        if (empty($this->tracking_token)) {
+            $this->tracking_token = \Illuminate\Support\Str::random(48);
+            $this->saveQuietly();
+        }
+        return route('orders.track-token', ['token' => $this->tracking_token]);
+    }
 
     protected function casts(): array
     {
