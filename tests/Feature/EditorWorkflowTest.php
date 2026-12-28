@@ -770,11 +770,13 @@ class EditorWorkflowTest extends TestCase
         $plainCheckout->assertSee('Plain Garment', false);
         $plainCheckout->assertSee('unitPrice: 180', false);
 
-        // Custom edited checkout charges full custom calculation matching 2D & 3D Studio
+        // Custom edited checkout with both Front & Back artwork auto-detects 2 locations matching 2D & 3D Studio
         $cust = Customization::create([
             'user_id' => $user->id,
             'product_id' => $jersey->id,
             'title' => 'Custom Jersey Price Parity',
+            'preview_front' => '/uploads/test_front.png',
+            'preview_back' => '/uploads/test_back.png',
             'config_json' => [
                 'editor_type' => '2d',
                 'garment_type' => 'jersey',
@@ -782,15 +784,32 @@ class EditorWorkflowTest extends TestCase
                 'print_locations' => 2,
                 'product_color' => '#0F172A',
                 'garment_size' => 'L',
+                'front_canvas' => ['objects' => [['type' => 'i-text', 'text' => 'FRONT']]],
+                'back_canvas' => ['objects' => [['type' => 'i-text', 'text' => 'BACK']]],
             ],
         ]);
         $customCheckout = $this->actingAs($user)->get(route('checkout', [
             'customization_id' => $cust->id,
+            'print_locations' => 1, // Attempted spoof must be ignored; auto-detected from front+back artwork
             'quantity' => 20,
         ]));
         $customCheckout->assertStatus(200);
         $customCheckout->assertSee('Custom Edited', false);
         $customCheckout->assertSee('unitPrice: 352.8', false);
         $customCheckout->assertSee('Handling / Extra Charge:', false);
+
+        // Home page displays main custom printed price (৳289.8 for Apex Jersey), not plain ৳180 as main headline
+        $homeRes = $this->get(route('home'));
+        $homeRes->assertStatus(200);
+        $homeRes->assertSee('৳289.8', false);
+        $homeRes->assertSee('Plain base: ৳180', false);
+
+        // 2D Editor & 3D Studio remove Print Technology dropdown and lock Print Locations to auto-detected read-only
+        $editorRes = $this->actingAs($user)->get(route('editor.index', ['product_id' => $jersey->id]));
+        $editorRes->assertStatus(200);
+        $editorRes->assertDontSee('Print Technology', false);
+        $editorRes->assertSee('Auto-Detected', false);
+        $studioRes->assertDontSee('Print Method', false);
+        $studioRes->assertSee('Auto-Detected', false);
     }
 }
