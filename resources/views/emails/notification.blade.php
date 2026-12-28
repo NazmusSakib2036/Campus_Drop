@@ -17,6 +17,10 @@
     $primary = $branding['primary_color'] ?? '#7C3AED';
     $accent = $branding['accent_color'] ?? '#06B6D4';
     $logoUrl = $branding['logo_url'] ?? null;
+    if (!empty($logoUrl) && preg_match('~^https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/~i', (string) $logoUrl)) {
+        $logoUrl = null;
+    }
+    $isLocalAction = !empty($actionUrl) && preg_match('~^https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/~i', (string) $actionUrl);
 @endphp
 <body style="margin:0; padding:0; background-color:#F1F5F9; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#0F172A;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F1F5F9; padding:28px 12px;">
@@ -25,7 +29,7 @@
                 <table role="presentation" class="email-container" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background-color:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; box-shadow:0 6px 24px rgba(15,23,42,0.06);">
                     <!-- Brand Header -->
                     <tr>
-                        <td style="background:linear-gradient(135deg, {{ $primary }}, {{ $accent }}); padding:24px 32px; text-align:left;" class="email-pad">
+                        <td bgcolor="{{ $primary }}" style="background-color:{{ $primary }}; background-image:linear-gradient(135deg, {{ $primary }}, {{ $accent }}); padding:24px 32px; text-align:left;" class="email-pad">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td style="vertical-align:middle;">
@@ -50,7 +54,7 @@
                                 {!! $bodyHtml !!}
                             </div>
 
-                            @if(!empty($buttonText) && !empty($actionUrl))
+                            @if(!empty($buttonText) && !empty($actionUrl) && !$isLocalAction)
                                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
                                     <tr>
                                         <td>
@@ -62,7 +66,7 @@
                                     </tr>
                                 </table>
                                 <p style="margin:14px 0 0 0; font-size:11px; color:#64748B; word-break:break-all;">
-                                    Or copy this link: <a href="{{ $actionUrl }}" style="color:{{ $primary }}; text-decoration:underline;">{{ $actionUrl }}</a>
+                                    Direct link: <a href="{{ $actionUrl }}" style="color:{{ $primary }}; text-decoration:underline;">{{ $actionUrl }}</a>
                                 </p>
                             @endif
                         </td>
@@ -75,7 +79,7 @@
                                 <div>{!! $footerHtml !!}</div>
                             @endif
                             <div style="margin-top:6px; font-size:11px; color:#94A3B8;">
-                                &copy; {{ date('Y') }} {{ $brandName }}. Automated notification — please do not share sensitive links.
+                                &copy; {{ date('Y') }} {{ $brandName }}. This is a transactional notification about your account or order.
                             </div>
                         </td>
                     </tr>

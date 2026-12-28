@@ -305,5 +305,29 @@ class EmailNotificationTest extends TestCase
         $this->actingAs($admin)->post(route('admin.email-settings.logs.resend', $failedLog->id))->assertRedirect();
         $this->assertEquals('pending', $failedLog->fresh()->status);
         Queue::assertPushed(SendNotificationEmailJob::class, fn ($j) => $j->emailLogId === $failedLog->id);
+
+        // Quick Send Test Email works without event_key field
+        $this->actingAs($admin)->post(route('admin.email-settings.test'), [
+            'test_email' => 'qa@campusdrop.test',
+            'locale' => 'en',
+        ])->assertRedirect();
+        $testLog = EmailLog::where('event_key', 'admin.test_email')->where('recipient_email', 'qa@campusdrop.test')->first();
+        $this->assertNotNull($testLog);
+        $this->assertEquals('CampusDrop Email System Test', $testLog->subject);
+
+        // Deliverability check: multipart text/plain + HTML and localhost logo/links stripped
+        $mailable = new \App\Mail\CampusNotificationMail(
+            renderedSubject: 'Test Deliverability',
+            renderedHeading: 'Order Update',
+            renderedBodyHtml: 'Hello Rahim',
+            renderedBodyText: 'Hello Rahim',
+            renderedButtonText: 'Open Admin',
+            actionUrl: 'http://127.0.0.1:8000/admin-panel/email-settings',
+            renderedFooterHtml: 'CampusDrop',
+            branding: ['brand_name' => 'CampusDrop', 'logo_url' => 'http://127.0.0.1:8000/images/logo.png']
+        );
+        $mailable->assertSeeInText('Hello Rahim');
+        $mailable->assertDontSeeInHtml('127.0.0.1');
+        $mailable->assertDontSeeInText('127.0.0.1');
     }
 }

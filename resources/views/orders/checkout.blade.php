@@ -3,24 +3,7 @@
 @section('title', 'Complete Your Order — CampusDrop')
 
 @section('content')
-<div class="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 py-8 sm:py-12 transition-colors duration-200" x-data="checkoutApp({
-    unitPrice: {{ $unitPrice }},
-    basePlainUnit: {{ $pricingBreakdown['garment_base_raw'] ?? $product->base_price }},
-    fabricAddonUnit: {{ $pricingBreakdown['fabric_surcharge'] ?? 0 }},
-    isCustomOrder: {{ $isCustomOrder ? 'true' : 'false' }},
-    printMethod: '{{ $printMethod }}',
-    printLocations: {{ $printLocations }},
-    pricingRules: @json($pricingRules ?? []),
-    quantity: {{ $quantity }},
-    minOrderQty: {{ $minOrderQty }},
-    shippingCampus: {{ $shippingCampus }},
-    shippingInside: {{ $shippingInside }},
-    shippingOutside: {{ $shippingOutside }},
-    freeShippingEnabled: {{ $freeShippingEnabled ? 'true' : 'false' }},
-    freeShippingThreshold: {{ $freeShippingThreshold }},
-    validateCouponUrl: '{{ route('orders.validate-coupon') }}',
-    csrfToken: '{{ csrf_token() }}'
-})">
+<div class="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 py-8 sm:py-12 transition-colors duration-200" x-data="checkoutApp(window.__cdCheckoutConfig)">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
         <!-- Header -->
@@ -49,8 +32,8 @@
             <input type="hidden" name="product_id" value="{{ $product->id }}">
             <input type="hidden" name="size" value="{{ $selectedSize }}">
             <input type="hidden" name="color" value="{{ $selectedColor }}">
-            <input type="hidden" name="quantity" :value="quantity">
-            <input type="hidden" name="delivery_zone" :value="deliveryZone">
+            <input type="hidden" name="quantity" :value="quantity" value="{{ old('quantity', $quantity) }}">
+            <input type="hidden" name="delivery_zone" :value="deliveryZone" value="{{ old('delivery_zone', 'campus') }}">
             <input type="hidden" name="payment_method" value="cod">
             <input type="hidden" name="print_method" value="{{ $printMethod }}">
             <input type="hidden" name="print_locations" value="{{ $printLocations }}">
@@ -506,6 +489,27 @@
 
 @push('scripts')
 <script>
+window.__cdCheckoutConfig = {
+    unitPrice: {{ (float) $unitPrice }},
+    basePlainUnit: {{ (float) ($pricingBreakdown['garment_base_raw'] ?? $product->base_price) }},
+    fabricAddonUnit: {{ (float) ($pricingBreakdown['fabric_surcharge'] ?? 0) }},
+    isCustomOrder: {{ $isCustomOrder ? 'true' : 'false' }},
+    printMethod: @json($printMethod),
+    printLocations: {{ (int) $printLocations }},
+    pricingRules: @json($pricingRules ?? []),
+    quantity: {{ (int) old('quantity', $quantity) }},
+    minOrderQty: {{ (int) $minOrderQty }},
+    shippingCampus: {{ (float) $shippingCampus }},
+    shippingInside: {{ (float) $shippingInside }},
+    shippingOutside: {{ (float) $shippingOutside }},
+    freeShippingEnabled: {{ $freeShippingEnabled ? 'true' : 'false' }},
+    freeShippingThreshold: {{ (float) $freeShippingThreshold }},
+    validateCouponUrl: @json(route('orders.validate-coupon')),
+    csrfToken: @json(csrf_token()),
+    initialDeliveryZone: @json(old('delivery_zone', 'campus')),
+    initialCity: @json(old('city', 'Dhaka')),
+};
+
 function checkoutApp(config) {
     return {
         unitPrice: config.unitPrice || 0,
@@ -525,8 +529,8 @@ function checkoutApp(config) {
         validateCouponUrl: config.validateCouponUrl,
         csrfToken: config.csrfToken,
 
-        city: 'Dhaka',
-        deliveryZone: 'campus',
+        city: config.initialCity || 'Dhaka',
+        deliveryZone: config.initialDeliveryZone || 'campus',
         couponCode: '',
         couponApplied: false,
         couponMessage: '',

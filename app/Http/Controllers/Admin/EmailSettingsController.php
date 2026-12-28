@@ -321,8 +321,9 @@ class EmailSettingsController extends Controller
             recipientEmail: $validated['test_email'],
             recipientName: 'Test Recipient',
             variables: [
+                'subject' => 'CampusDrop Email System Test',
                 'heading' => 'CampusDrop Email System Test',
-                'body' => "This is a test notification from CampusDrop Admin Email Settings.\nEvent Context: " . ($validated['event_key'] ?: 'general') . "\nTime: " . now()->format('Y-m-d H:i:s T'),
+                'body' => "This is a test notification from CampusDrop Admin Email Settings.\nEvent Context: " . ($validated['event_key'] ?? 'general') . "\nTime: " . now()->format('Y-m-d H:i:s T'),
                 'button_text' => 'Open Admin Panel',
                 'footer' => EmailSetting::current()->footer_text_en,
             ],

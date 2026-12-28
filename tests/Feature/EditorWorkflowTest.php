@@ -795,8 +795,27 @@ class EditorWorkflowTest extends TestCase
         ]));
         $customCheckout->assertStatus(200);
         $customCheckout->assertSee('Custom Edited', false);
+        $customCheckout->assertSee('window.__cdCheckoutConfig', false);
+        $customCheckout->assertSee('x-data="checkoutApp(window.__cdCheckoutConfig)"', false);
         $customCheckout->assertSee('unitPrice: 352.8', false);
         $customCheckout->assertSee('Handling / Extra Charge:', false);
+
+        // Full POST /orders submission succeeds with quantity=20 & delivery_zone=campus
+        $orderRes = $this->actingAs($user)->post(route('orders.store'), [
+            'product_id' => $jersey->id,
+            'customization_id' => $cust->id,
+            'size' => 'L',
+            'color' => '#0F172A',
+            'quantity' => 20,
+            'payment_method' => 'cod',
+            'delivery_zone' => 'campus',
+            'full_name' => 'Test Buyer',
+            'phone' => '01712345678',
+            'hall_or_hostel' => 'NUB Uttara Campus',
+            'city' => 'Dhaka',
+        ]);
+        $orderRes->assertSessionHasNoErrors();
+        $orderRes->assertRedirect();
 
         // Home page displays main custom printed price (৳289.8 for Apex Jersey), not plain ৳180 as main headline
         $homeRes = $this->get(route('home'));

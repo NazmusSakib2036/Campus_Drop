@@ -9,6 +9,7 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 
 class CampusNotificationMail extends Mailable
@@ -44,17 +45,36 @@ class CampusNotificationMail extends Mailable
         );
     }
 
+    public function headers(): Headers
+    {
+        return new Headers(
+            text: [
+                'X-Auto-Response-Suppress' => 'OOF, AutoReply',
+                'Auto-Submitted' => 'auto-generated',
+            ],
+        );
+    }
+
     public function content(): Content
     {
+        $safeLogo = $this->branding['logo_url'] ?? null;
+        if (!empty($safeLogo) && preg_match('~^https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/~i', (string) $safeLogo)) {
+            $safeLogo = null;
+        }
+        $brandingClean = array_merge($this->branding, ['logo_url' => $safeLogo]);
+
         return new Content(
             view: 'emails.notification',
+            text: 'emails.notification-text',
             with: [
                 'heading' => $this->renderedHeading,
                 'bodyHtml' => $this->renderedBodyHtml,
+                'bodyText' => $this->renderedBodyText,
                 'buttonText' => $this->renderedButtonText,
                 'actionUrl' => $this->actionUrl,
                 'footerHtml' => $this->renderedFooterHtml,
-                'branding' => $this->branding,
+                'footerText' => strip_tags((string) $this->renderedFooterHtml),
+                'branding' => $brandingClean,
             ],
         );
     }
