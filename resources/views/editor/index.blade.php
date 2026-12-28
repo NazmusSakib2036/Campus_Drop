@@ -1472,7 +1472,7 @@
                             </svg>
                         </template>
 
-                        <!-- 5. HERITAGE 6-PANEL SNAPBACK (CAP) SILHOUETTE -->
+                        <!-- 5. HERITAGE 6-PANEL SNAPBACK (CAP) SILHOUETTE (Matched to 3D Studio Model) -->
                         <template x-if="activeView !== 'left_sleeve' && activeView !== 'right_sleeve' && garmentType === 'cap'">
                             <svg class="w-full h-full drop-shadow-2xl" viewBox="0 0 620 680" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <defs>
@@ -1480,57 +1480,73 @@
                                         <stop offset="0%" :stop-color="productColor" />
                                         <stop offset="100%" :stop-color="colorMode === 'gradient' ? productColorSecondary : productColor" />
                                     </linearGradient>
-                                    <radialGradient id="capBodyRadial" cx="50%" cy="40%" r="60%">
+                                    <radialGradient id="capBodyRadial" cx="50%" cy="38%" r="62%">
                                         <stop offset="0%" :stop-color="productColor" />
                                         <stop offset="100%" :stop-color="colorMode === 'gradient' ? productColorSecondary : productColor" />
                                     </radialGradient>
                                     <linearGradient id="capVisorShadow" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#000000" stop-opacity="0.4" />
-                                        <stop offset="100%" stop-color="#000000" stop-opacity="0.1" />
+                                        <stop offset="0%" stop-color="#000000" stop-opacity="0.34" />
+                                        <stop offset="100%" stop-color="#000000" stop-opacity="0.06" />
                                     </linearGradient>
-                                    <radialGradient id="capCrownGlow" cx="50%" cy="40%" r="60%">
-                                        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
-                                        <stop offset="100%" stop-color="#000000" stop-opacity="0.3"/>
+                                    <radialGradient id="capCrownGlow" cx="46%" cy="30%" r="66%">
+                                        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+                                        <stop offset="70%" stop-color="#000000" stop-opacity="0.04"/>
+                                        <stop offset="100%" stop-color="#000000" stop-opacity="0.32"/>
                                     </radialGradient>
                                     <clipPath id="capBodyClip">
-                                        <path d="M165,420 C165,210 230,135 310,135 C390,135 455,210 455,420 Z" />
+                                        <path d="M128,412 C128,200 206,120 310,120 C414,120 492,200 492,412 Z" />
+                                    </clipPath>
+                                    <clipPath id="capVisorClip">
+                                        <path d="M116,414 C162,534 458,534 504,414 C446,442 174,442 116,414 Z" />
                                     </clipPath>
                                 </defs>
-                                <path :fill="getBodyFill('cap')" d="M165,420 C165,210 230,135 310,135 C390,135 455,210 455,420 Z" stroke="#334155" stroke-width="2.5" />
+                                <!-- Curved 3D-Matched Structured Dome Crown -->
+                                <path :fill="getBodyFill('cap')" d="M128,412 C128,200 206,120 310,120 C414,120 492,200 492,412 Z" stroke="#334155" stroke-width="2.5" />
                                 <g clip-path="url(#capBodyClip)">
                                     @include('editor.partials.pattern-layers')
                                 </g>
-                                <path fill="url(#capCrownGlow)" d="M165,420 C165,210 230,135 310,135 C390,135 455,210 455,420 Z" />
-                                <line x1="310" y1="135" x2="310" y2="420" stroke="#475569" stroke-width="2" />
-                                <path d="M310,135 C260,215 220,320 200,420" stroke="#475569" stroke-width="1.8" />
-                                <path d="M310,135 C360,215 400,320 420,420" stroke="#475569" stroke-width="1.8" />
-                                <circle cx="250" cy="250" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
-                                <circle cx="370" cy="250" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
-                                <circle cx="215" cy="330" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
-                                <circle cx="405" cy="330" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
-                                <ellipse cx="310" cy="135" rx="14" ry="9" :fill="jerseyAccentColor" stroke="#64748B" stroke-width="2" />
-                                <ellipse cx="310" cy="134" rx="10" ry="6" :fill="getBodyFill('cap')" />
+                                <path fill="url(#capCrownGlow)" d="M128,412 C128,200 206,120 310,120 C414,120 492,200 492,412 Z" />
+                                <!-- 6-Panel Curved Seam Lines -->
+                                <line x1="310" y1="120" x2="310" y2="412" stroke="#475569" stroke-opacity="0.65" stroke-width="2" />
+                                <path d="M310,120 C248,204 202,310 182,412" stroke="#475569" stroke-opacity="0.65" stroke-width="1.8" />
+                                <path d="M310,120 C372,204 418,310 438,412" stroke="#475569" stroke-opacity="0.65" stroke-width="1.8" />
+                                <!-- Stitched Ventilation Eyelets -->
+                                <circle cx="242" cy="228" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
+                                <circle cx="378" cy="228" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
+                                <circle cx="198" cy="316" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
+                                <circle cx="422" cy="316" r="5" fill="#0F172A" stroke="#64748B" stroke-width="2" />
+                                <!-- Top Crown Button (3D Accent Match) -->
+                                <ellipse cx="310" cy="120" rx="18" ry="10" :fill="jerseyAccentColor" stroke="#475569" stroke-width="2" />
+                                <ellipse cx="310" cy="118" rx="13" ry="6" fill="rgba(255,255,255,0.28)" />
+
+                                <!-- Sculpted Bottom Sweatband Accent Rim (Matched to 3D Cap) -->
+                                <rect x="118" y="402" width="384" height="18" rx="9" :fill="jerseyAccentColor" stroke="#334155" stroke-width="2" />
+                                <rect x="128" y="404" width="364" height="4" rx="2" fill="rgba(255,255,255,0.28)" />
 
                                 <g x-show="activeView === 'front'">
-                                    <path d="M145,418 C180,515 440,515 475,418 C415,448 205,448 145,418 Z" :fill="getBodyFill('cap')" stroke="#334155" stroke-width="2.5" />
-                                    <path d="M145,418 C180,515 440,515 475,418 C415,448 205,448 145,418 Z" fill="url(#capVisorShadow)" />
-                                    <path d="M165,428 C195,490 425,490 455,428" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
-                                    <path d="M175,438 C205,495 415,495 445,438" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
-                                    <path d="M185,448 C215,500 405,500 435,448" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
-                                    <path d="M195,458 C225,505 395,505 425,458" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
+                                    <!-- Curved Visor / Brim with Pattern + Concentric Stitch Arcs -->
+                                    <path d="M116,414 C162,534 458,534 504,414 C446,442 174,442 116,414 Z" :fill="getBodyFill('cap')" stroke="#334155" stroke-width="2.5" />
+                                    <g clip-path="url(#capVisorClip)" opacity="0.55">
+                                        @include('editor.partials.pattern-layers')
+                                    </g>
+                                    <path d="M116,414 C162,534 458,534 504,414 C446,442 174,442 116,414 Z" fill="url(#capVisorShadow)" />
+                                    <path d="M142,424 C180,502 440,502 478,424" stroke="rgba(255,255,255,0.24)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
+                                    <path d="M156,436 C194,508 426,508 464,436" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
+                                    <path d="M172,448 C208,512 412,512 448,448" stroke="rgba(255,255,255,0.20)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
+                                    <path d="M190,460 C224,515 396,515 430,460" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />
                                 </g>
 
                                 <g x-show="activeView === 'back'">
-                                    <path d="M235,420 C250,360 370,360 385,420 Z" fill="#0B132B" stroke="#475569" stroke-width="2" />
-                                    <path d="M245,420 C258,375 362,375 375,420" fill="none" stroke="#64748B" stroke-width="3" />
-                                    <rect x="235" y="405" width="150" height="20" rx="4" fill="#1E293B" stroke="#475569" stroke-width="1.5" />
-                                    <circle cx="255" cy="415" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
-                                    <circle cx="273" cy="415" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
-                                    <circle cx="291" cy="415" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
-                                    <circle cx="310" cy="415" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
-                                    <circle cx="328" cy="415" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
-                                    <circle cx="346" cy="415" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
-                                    <circle cx="365" cy="415" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
+                                    <path d="M225,412 C242,344 378,344 395,412 Z" fill="#0B132B" stroke="#475569" stroke-width="2" />
+                                    <path d="M236,412 C252,360 368,360 384,412" fill="none" stroke="#64748B" stroke-width="3" />
+                                    <rect x="225" y="400" width="170" height="22" rx="6" fill="#1E293B" stroke="#475569" stroke-width="1.8" />
+                                    <circle cx="247" cy="411" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
+                                    <circle cx="268" cy="411" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
+                                    <circle cx="289" cy="411" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
+                                    <circle cx="310" cy="411" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
+                                    <circle cx="331" cy="411" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
+                                    <circle cx="352" cy="411" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
+                                    <circle cx="373" cy="411" r="3.5" fill="#0B132B" stroke="#94A3B8" stroke-width="1.5" />
                                 </g>
                             </svg>
                         </template>
@@ -2122,7 +2138,10 @@
 <script>
 function editorApp() {
     @php
-        $resolvedType = $preloadedTemplate['product_type']
+        $savedTypeRaw = $customization->config_json['garment_type'] ?? ($customization->config_json['productType'] ?? null);
+        $savedType = $savedTypeRaw ? ($savedTypeRaw === 'tote' ? 'bag' : $savedTypeRaw) : null;
+        $resolvedType = $savedType
+            ?? $preloadedTemplate['product_type']
             ?? match($selectedProduct->default_model_type ?? '') {
                 'tote' => 'bag',
                 'jersey', 'tshirt', 'hoodie', 'cap' => $selectedProduct->default_model_type,
@@ -2544,7 +2563,46 @@ function editorApp() {
                 }
 
                 @if(!empty($customization) && !empty($customization->config_json))
-                    this.editor.loadDesignJSON(@json($customization->config_json));
+                    @php
+                        $cJson = $customization->config_json;
+                        $has2DCanvas = !empty($cJson['front_canvas']['objects']) || !empty($cJson['back_canvas']['objects']);
+                    @endphp
+                    this.editor.loadDesignJSON(@json($cJson));
+                    @if(!$has2DCanvas)
+                        // Seamless 3D -> 2D handoff: import saved 3D artwork layers directly onto the 2D Fabric.js canvas
+                        const saved3DFront = @json($customization->preview_front);
+                        const saved3DBack = @json($customization->preview_back);
+                        const saved3DL = @json($cJson['preview_left_sleeve'] ?? null);
+                        const saved3DR = @json($cJson['preview_right_sleeve'] ?? null);
+                        const savedFabName = @json($cJson['fabric_name'] ?? '');
+                        if (savedFabName) {
+                            const fMatch = (this.currentGarmentFabrics || []).find(f => f.name === savedFabName);
+                            if (fMatch) { this.selectedFabricId = fMatch.id; this.selectedFabricName = fMatch.name; }
+                            else { this.selectedFabricName = savedFabName; }
+                        }
+                        if (saved3DBack) {
+                            this.sheetBackPreview = saved3DBack;
+                            if (typeof this.editor.seedViewImage === 'function') {
+                                this.editor.seedViewImage('back', saved3DBack, initialConf.width, initialConf.height);
+                            }
+                        }
+                        if (saved3DL) {
+                            this.sheetLeftSleevePreview = saved3DL;
+                            if (typeof this.editor.seedViewImage === 'function') {
+                                this.editor.seedViewImage('left_sleeve', saved3DL, 380, 210);
+                            }
+                        }
+                        if (saved3DR) {
+                            this.sheetRightSleevePreview = saved3DR;
+                            if (typeof this.editor.seedViewImage === 'function') {
+                                this.editor.seedViewImage('right_sleeve', saved3DR, 380, 210);
+                            }
+                        }
+                        if (saved3DFront) {
+                            this.sheetFrontPreview = saved3DFront;
+                            this.editor.addImageFromUrl(saved3DFront);
+                        }
+                    @endif
                 @elseif(!empty($preloadedTemplate))
                     this.applyRichTemplate(this.preloadedTemplate);
                 @elseif(!empty($importedArtwork))
@@ -3620,16 +3678,20 @@ function editorApp() {
                 }
 
                 case 'cap': {
-                    const crownPath = `M165,420 C165,210 230,135 310,135 C390,135 455,210 455,420 Z`;
+                    const crownPath = `M128,412 C128,200 206,120 310,120 C414,120 492,200 492,412 Z`;
+                    const visorPath = `M116,414 C162,534 458,534 504,414 C446,442 174,442 116,414 Z`;
                     const extra = view === 'back'
-                        ? `<path d="M235,420 C250,360 370,360 385,420 Z" fill="#0B132B" stroke="#475569" stroke-width="2" /><rect x="235" y="405" width="150" height="20" rx="4" fill="#1E293B" stroke="#475569" stroke-width="1.5" />`
-                        : `<path d="M145,418 C180,515 440,515 475,418 C415,448 205,448 145,418 Z" fill="${bodyFill}" stroke="#334155" stroke-width="2.5" />`;
+                        ? `<path d="M225,412 C242,344 378,344 395,412 Z" fill="#0B132B" stroke="#475569" stroke-width="2" /><rect x="225" y="400" width="170" height="22" rx="6" fill="#1E293B" stroke="#475569" stroke-width="1.8" />`
+                        : `<path fill="${bodyFill}" d="${visorPath}" stroke="#334155" stroke-width="2.5" /><g clip-path="url(#expVisorClip)" opacity="0.55">${patternOverlay()}</g><path d="M142,424 C180,502 440,502 478,424" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" /><path d="M164,442 C202,510 418,510 456,442" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" stroke-dasharray="6 3" fill="none" />`;
                     return `<svg xmlns="http://www.w3.org/2000/svg" width="620" height="680" viewBox="0 0 620 680" fill="none">
-                        <defs>${gradDefs}<clipPath id="expClip"><path d="${crownPath}"/></clipPath></defs>
+                        <defs>${gradDefs}<clipPath id="expClip"><path d="${crownPath}"/></clipPath><clipPath id="expVisorClip"><path d="${visorPath}"/></clipPath></defs>
                         <path fill="${bodyFill}" d="${crownPath}" stroke="#334155" stroke-width="2.5" />
                         <g clip-path="url(#expClip)">${patternOverlay()}</g>
-                        <line x1="310" y1="135" x2="310" y2="420" stroke="#475569" stroke-width="2" />
-                        <ellipse cx="310" cy="135" rx="14" ry="9" fill="${accent}" stroke="#64748B" stroke-width="2" />
+                        <line x1="310" y1="120" x2="310" y2="412" stroke="#475569" stroke-opacity="0.65" stroke-width="2" />
+                        <path d="M310,120 C248,204 202,310 182,412" stroke="#475569" stroke-opacity="0.65" stroke-width="1.8" />
+                        <path d="M310,120 C372,204 418,310 438,412" stroke="#475569" stroke-opacity="0.65" stroke-width="1.8" />
+                        <ellipse cx="310" cy="120" rx="18" ry="10" fill="${accent}" stroke="#475569" stroke-width="2" />
+                        <rect x="118" y="402" width="384" height="18" rx="9" fill="${accent}" stroke="#334155" stroke-width="2" />
                         ${extra}
                     </svg>`;
                 }

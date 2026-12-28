@@ -73,11 +73,11 @@
                     <span class="hidden sm:inline" x-text="autoSpin ? 'Spinning' : 'Turntable'">Turntable</span>
                 </button>
 
-                <a :href="editor2DUrl()" title="Switch to 2D Vector Studio with this product"
-                   class="px-2.5 py-1.5 rounded-xl bg-cyan-600/15 hover:bg-cyan-600 text-cyan-700 dark:text-cyan-300 hover:text-white border border-cyan-500/35 text-[11px] font-bold transition flex items-center gap-1">
+                <button type="button" @click="openIn2DStudio()" :disabled="saving" title="Transfer full 3D design & open in 2D Vector Studio"
+                        class="px-2.5 py-1.5 rounded-xl bg-cyan-50 dark:bg-cyan-600/15 hover:bg-cyan-600 text-cyan-800 dark:text-cyan-300 hover:text-white border border-cyan-300 dark:border-cyan-500/35 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer disabled:opacity-50">
                     <span>2D</span>
                     <span class="hidden md:inline">Studio</span>
-                </a>
+                </button>
 
                 <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100/95 dark:bg-slate-900/90 border border-slate-200 dark:border-white/10">
                     <button type="button" @click="undo()" title="Undo (Ctrl+Z)" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer">
@@ -159,7 +159,7 @@
         </div>
 
         <!-- Scrollable Tab Content -->
-        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div class="flex-1 overflow-y-auto p-5 pb-8 space-y-5">
 
             <!-- ========== TAB 1: MODEL, THEMES, COLORS, FABRICS & PATTERNS ========== -->
             <div x-show="panelTab === 'style'" class="space-y-5">
@@ -451,19 +451,20 @@
 
                 <!-- Pro Print Exports & 2D Studio Handoff -->
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" @click="downloadSnapshot()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition">
+                    <button type="button" @click="downloadSnapshot()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white text-xs font-bold transition cursor-pointer">
                         📷 Download 3D PNG
                     </button>
-                    <button type="button" @click="exportAiPrintFile()" class="py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-600 dark:text-amber-300 hover:text-white border border-amber-500/30 text-xs font-bold transition">
+                    <button type="button" @click="exportAiPrintFile()" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 hover:text-white border border-amber-300 dark:border-amber-500/35 text-xs font-bold transition cursor-pointer">
                         📐 Export .AI CMYK
                     </button>
                 </div>
 
-                <a :href="'{{ route('editor.index') }}?product_id=' + productId + '&color=' + encodeURIComponent(currentColor) + (artworkPreviewUrl ? '&imported_artwork=' + encodeURIComponent(artworkPreviewUrl) : '') + '&imported_title=' + encodeURIComponent(designTitle)"
-                   class="w-full py-2.5 rounded-xl bg-cyan-600/15 hover:bg-cyan-600 border border-cyan-500/30 text-cyan-600 dark:text-cyan-300 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition">
-                    <span>🎨 Edit Flat Patterns &amp; Layers in 2D Studio</span>
-                    <span>&rarr;</span>
-                </a>
+                <button type="button" @click="openIn2DStudio()" :disabled="saving"
+                        class="w-full py-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-600 dark:bg-cyan-600/15 dark:hover:bg-cyan-600 border border-cyan-300 dark:border-cyan-500/35 text-cyan-800 dark:text-cyan-300 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50">
+                    <span x-show="!saving">🎨 Edit Flat Patterns &amp; Layers in 2D Studio</span>
+                    <span x-show="saving">Transferring to 2D Studio...</span>
+                    <span x-show="!saving">&rarr;</span>
+                </button>
             </div>
         </div>
 
@@ -530,7 +531,15 @@ function customizerApp() {
         hasArtwork: false,
         artworkPreviewUrl: '',
         saving: false,
-        engine: null,
+        // Keep Three.js instance outside Alpine's reactive Proxy so WebGL exports/renders never fail
+        get engine() {
+            return window.CampusDropCustomizer3DInstance || null;
+        },
+        set engine(val) {
+            window.CampusDropCustomizer3DInstance = (typeof window.Alpine !== 'undefined' && typeof window.Alpine.raw === 'function')
+                ? window.Alpine.raw(val)
+                : val;
+        },
 
         supportsSleeves() {
             return ['jersey', 'tshirt'].includes(this.productType);
@@ -820,27 +829,118 @@ function customizerApp() {
         undo() { if (this.engine) this.engine.undo(); },
         redo() { if (this.engine) this.engine.redo(); },
 
+        async saveCurrentDesignToServer(silentSuccess = false) {
+            if (!this.engine) {
+                if (typeof window.showToast === 'function') window.showToast('error', '3D engine is still loading. Please try again.');
+                return null;
+            }
+            this.saving = true;
+            try {
+                const exportData = this.engine.getExportData(false);
+                exportData.garment_size = this.garmentSize;
+                exportData.fabric_name = this.selectedFabricName || 'Standard Campus Grade';
+                exportData.collar_style = this.collarStyle;
+                exportData.collar_color = exportData.collar_color || '#0B132B';
+                exportData.cuff_color = this.accentColor || exportData.cuff_color || '#06B6D4';
+                exportData.garment_type = this.productType === 'tote' ? 'bag' : this.productType;
+
+                const payloadFront = exportData.preview_front_layer || null;
+                const payloadBack = exportData.preview_back_layer || null;
+                const payloadLS = exportData.preview_left_sleeve_layer || null;
+                const payloadRS = exportData.preview_right_sleeve_layer || null;
+
+                const res = await fetch("{{ route('customizer.save') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        product_id: this.productId,
+                        customization_id: this.customizationId,
+                        title: this.designTitle || 'Campus Custom 3D Drop',
+                        config_json: exportData,
+                        preview_front: payloadFront,
+                        preview_back: payloadBack,
+                        preview_left_sleeve: payloadLS,
+                        preview_right_sleeve: payloadRS,
+                    })
+                });
+                const data = await res.json();
+                this.saving = false;
+                if (res.ok && data.success && data.customization_id) {
+                    this.customizationId = data.customization_id;
+                    if (!silentSuccess && typeof window.showToast === 'function') {
+                        window.showToast('success', data.message || '3D design saved!');
+                    }
+                    return data;
+                }
+                if (data.redirect) {
+                    window.location.href = data.redirect;
+                    return null;
+                }
+                if (typeof window.showToast === 'function') {
+                    window.showToast('error', data.message || ('Save failed (HTTP ' + res.status + ')'));
+                }
+                return null;
+            } catch (err) {
+                this.saving = false;
+                console.error('3D save error:', err);
+                if (typeof window.showToast === 'function') {
+                    window.showToast('error', 'Could not save 3D design: ' + (err.message || 'Network error'));
+                }
+                return null;
+            }
+        },
+
+        async openIn2DStudio() {
+            if (typeof window.showToast === 'function') {
+                window.showToast('info', 'Transferring full 3D design to 2D Studio...');
+            }
+            const data = await this.saveCurrentDesignToServer(true);
+            if (data && data.customization_id) {
+                window.location.href = "{{ route('editor.index') }}?customization_id=" + encodeURIComponent(data.customization_id);
+            }
+        },
+
         downloadSnapshot() {
-            if (!this.engine) return;
+            if (!this.engine) {
+                if (typeof window.showToast === 'function') window.showToast('error', '3D engine is still loading.');
+                return;
+            }
             const url = this.engine.getSnapshotDataUrl();
+            if (!url) {
+                if (typeof window.showToast === 'function') window.showToast('error', 'Could not capture 3D PNG snapshot.');
+                return;
+            }
             const a = document.createElement('a');
             a.href = url;
             a.download = (this.designTitle.replace(/\s+/g, '_') || 'campusdrop_3d') + '_' + this.productType.toUpperCase() + '_3D.png';
+            document.body.appendChild(a);
             a.click();
+            a.remove();
+            if (typeof window.showToast === 'function') {
+                window.showToast('success', 'Downloaded 3D PNG snapshot!');
+            }
         },
 
         async exportAiPrintFile() {
-            if (!this.engine) return;
-            const exportData = this.engine.getExportData();
+            if (!this.engine) {
+                if (typeof window.showToast === 'function') window.showToast('error', '3D engine is still loading.');
+                return;
+            }
             try {
+                const exportData = this.engine.getExportData(false);
                 const res = await fetch("{{ route('editor.export-ai') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/pdf, application/postscript, application/json',
                     },
                     body: JSON.stringify({
-                        title: this.designTitle,
+                        title: this.designTitle || 'Campus Custom 3D Drop',
                         garment_type: this.productType === 'tote' ? 'bag' : this.productType,
                         garment_size: this.garmentSize,
                         fabric_name: this.selectedFabricName || 'Standard Campus Grade',
@@ -850,11 +950,12 @@ function customizerApp() {
                         gradient_angle: this.gradientAngle,
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.accentColor,
+                        collar_style: this.collarStyle,
                         cuff_color: this.accentColor,
-                        preview_front: exportData.preview_front_layer || exportData.snapshot,
-                        preview_back: exportData.preview_back_layer,
-                        preview_left_sleeve: exportData.preview_left_sleeve_layer,
-                        preview_right_sleeve: exportData.preview_right_sleeve_layer,
+                        preview_front: exportData.preview_front_layer || null,
+                        preview_back: exportData.preview_back_layer || null,
+                        preview_left_sleeve: exportData.preview_left_sleeve_layer || null,
+                        preview_right_sleeve: exportData.preview_right_sleeve_layer || null,
                     })
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -863,103 +964,35 @@ function customizerApp() {
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = (this.designTitle.replace(/\s+/g, '_') || 'campusdrop_3d') + '_CMYK_PRINT.ai';
+                document.body.appendChild(a);
                 a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
                 if (typeof window.showToast === 'function') {
                     window.showToast('success', 'Downloaded Adobe Illustrator (.ai) CMYK Pack!');
                 }
             } catch (err) {
+                console.error('.AI export error:', err);
                 if (typeof window.showToast === 'function') {
-                    window.showToast('error', 'Failed to export .AI file.');
+                    window.showToast('error', 'Failed to export .AI file: ' + (err.message || 'Unknown error'));
                 }
             }
         },
 
         async saveCustomization() {
-            if (!this.engine) return;
-            this.saving = true;
-            const exportData = this.engine.getExportData();
-            exportData.garment_size = this.garmentSize;
-            exportData.fabric_name = this.selectedFabricName || 'Standard Campus Grade';
-
-            try {
-                const res = await fetch("{{ route('customizer.save') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        product_id: this.productId,
-                        customization_id: this.customizationId,
-                        title: this.designTitle,
-                        config_json: exportData,
-                        preview_front: exportData.preview_front_layer || exportData.snapshot,
-                        preview_back: exportData.preview_back_layer,
-                        preview_left_sleeve: exportData.preview_left_sleeve_layer,
-                        preview_right_sleeve: exportData.preview_right_sleeve_layer,
-                    })
-                });
-                const data = await res.json();
-                this.saving = false;
-                if (data.success) {
-                    this.customizationId = data.customization_id;
-                    if (typeof window.showToast === 'function') window.showToast('success', data.message);
-                } else if (data.redirect) {
-                    window.location.href = data.redirect;
-                } else if (typeof window.showToast === 'function') {
-                    window.showToast('error', data.message || 'Error saving design');
-                }
-            } catch (err) {
-                this.saving = false;
-                if (typeof window.showToast === 'function') window.showToast('error', 'Network error saving 3D design');
-            }
+            await this.saveCurrentDesignToServer(false);
         },
 
         async proceedToOrder() {
-            if (!this.engine) return;
-            this.saving = true;
-            const exportData = this.engine.getExportData();
-            exportData.garment_size = this.garmentSize;
-            exportData.fabric_name = this.selectedFabricName || 'Standard Campus Grade';
-
-            try {
-                const res = await fetch("{{ route('customizer.save') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        product_id: this.productId,
-                        customization_id: this.customizationId,
-                        title: this.designTitle,
-                        config_json: exportData,
-                        preview_front: exportData.preview_front_layer || exportData.snapshot,
-                        preview_back: exportData.preview_back_layer,
-                        preview_left_sleeve: exportData.preview_left_sleeve_layer,
-                        preview_right_sleeve: exportData.preview_right_sleeve_layer,
-                    })
-                });
-                const data = await res.json();
-                this.saving = false;
-                if (data.customization_id) {
-                    window.location.href = "{{ route('checkout') }}?customization_id=" + data.customization_id +
-                        "&product_id=" + this.productId +
-                        "&size=" + encodeURIComponent(this.garmentSize) +
-                        "&color=" + encodeURIComponent(this.currentColor) +
-                        "&fabric=" + encodeURIComponent(this.selectedFabricName || '') +
-                        "&quantity=" + Math.max(this.minOrderQty, parseInt(this.quantity, 10) || this.minOrderQty);
-                } else if (data.redirect) {
-                    window.location.href = data.redirect;
-                } else if (typeof window.showToast === 'function') {
-                    window.showToast('error', data.message || 'Could not prepare order');
-                }
-            } catch (e) {
-                this.saving = false;
-                window.location.href = "{{ route('checkout') }}?product_id=" + this.productId;
+            const data = await this.saveCurrentDesignToServer(true);
+            if (data && data.customization_id) {
+                const qty = Math.max(this.minOrderQty, parseInt(this.quantity, 10) || this.minOrderQty);
+                window.location.href = "{{ route('checkout') }}?customization_id=" + data.customization_id +
+                    "&product_id=" + this.productId +
+                    "&size=" + encodeURIComponent(this.garmentSize) +
+                    "&color=" + encodeURIComponent(this.currentColor) +
+                    "&fabric=" + encodeURIComponent(this.selectedFabricName || '') +
+                    "&quantity=" + qty;
             }
         }
     };

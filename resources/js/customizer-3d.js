@@ -1879,29 +1879,42 @@ export class Customizer3D {
     }
 
     getSideDataUrl(side = 'front') {
-        const c = this.decalCanvases[side];
-        if (!c) return null;
-        const l = this.layers[side];
-        if (!l?.image && (!l?.text || !l.text.trim())) return null;
-        return c.toDataURL('image/png');
+        try {
+            const c = this.decalCanvases[side];
+            if (!c) return null;
+            const l = this.layers[side];
+            if (!l?.image && (!l?.text || !l.text.trim())) return null;
+            return c.toDataURL('image/png');
+        } catch (err) {
+            console.warn(`Could not export ${side} canvas:`, err);
+            return null;
+        }
     }
 
-    getExportData() {
-        const serializeLayer = (side) => ({
-            text: this.layers[side].text,
-            textColor: this.layers[side].textColor,
-            fontFamily: this.layers[side].fontFamily,
-            fontSize: this.layers[side].fontSize,
-            textPosition: this.layers[side].textPosition,
-            scale: this.layers[side].scale,
-            x: this.layers[side].x,
-            y: this.layers[side].y,
-            rotation: this.layers[side].rotation,
-            image_url: this.layers[side].image?.src || null,
-        });
+    getExportData(includeSnapshot = false) {
+        const serializeLayer = (side) => {
+            const rawSrc = this.layers[side].image?.src || null;
+            // Avoid stuffing multi-MB base64 data URLs inside config_json; rendered layer PNGs are saved separately
+            const safeUrl = (rawSrc && !rawSrc.startsWith('data:') && rawSrc.length < 1024) ? rawSrc : null;
+            return {
+                text: this.layers[side].text,
+                textColor: this.layers[side].textColor,
+                fontFamily: this.layers[side].fontFamily,
+                fontSize: this.layers[side].fontSize,
+                textPosition: this.layers[side].textPosition,
+                scale: this.layers[side].scale,
+                x: this.layers[side].x,
+                y: this.layers[side].y,
+                rotation: this.layers[side].rotation,
+                image_url: safeUrl,
+            };
+        };
 
-        return {
+        const normalizedType = this.options.productType === 'tote' ? 'bag' : this.options.productType;
+
+        const payload = {
             productType: this.options.productType,
+            garment_type: normalizedType,
             garmentColor: this.surfaceState.primaryColor,
             color_mode: this.surfaceState.colorMode,
             product_color: this.surfaceState.primaryColor,
@@ -1909,7 +1922,7 @@ export class Customizer3D {
             gradient_angle: this.surfaceState.gradientAngle,
             jersey_pattern: this.surfaceState.pattern,
             jersey_accent_color: this.surfaceState.accentColor,
-            cuff_color: this.surfaceState.cuffColor,
+            cuff_color: this.surfaceState.cuffColor || this.surfaceState.accentColor,
             collar_color: this.surfaceState.collarColor,
             collar_style: this.surfaceState.collarStyle,
             layers: {
@@ -1922,13 +1935,22 @@ export class Customizer3D {
             preview_back_layer: this.getSideDataUrl('back'),
             preview_left_sleeve_layer: this.getSideDataUrl('left_sleeve'),
             preview_right_sleeve_layer: this.getSideDataUrl('right_sleeve'),
-            snapshot: this.getSnapshotDataUrl(),
         };
+
+        if (includeSnapshot) {
+            payload.snapshot = this.getSnapshotDataUrl();
+        }
+        return payload;
     }
 
     getSnapshotDataUrl() {
-        this.renderer.render(this.scene, this.camera);
-        return this.renderer.domElement.toDataURL('image/png');
+        try {
+            this.renderer.render(this.scene, this.camera);
+            return this.renderer.domElement.toDataURL('image/png');
+        } catch (err) {
+            console.warn('Could not export 3D snapshot:', err);
+            return null;
+        }
     }
 
     animate() {

@@ -1307,6 +1307,49 @@ export class CampusDropEditor {
         };
     }
 
+    seedViewImage(view, url, targetW = 300, targetH = 400) {
+        return new Promise((resolve) => {
+            if (!url || !this.viewsData[view] || !window.fabric) {
+                resolve(false);
+                return;
+            }
+            if (view === this.activeView) {
+                this.addImageFromUrl(url).then(() => resolve(true)).catch(() => resolve(false));
+                return;
+            }
+            const isDataOrBlob = typeof url === 'string' && (url.startsWith('data:') || url.startsWith('blob:'));
+            const imgOptions = isDataOrBlob ? {} : { crossOrigin: 'anonymous' };
+            window.fabric.Image.fromURL(url, (img) => {
+                if (!img || !img.width || !img.height) {
+                    resolve(false);
+                    return;
+                }
+                const vw = this.viewsData[view].width || targetW;
+                const vh = this.viewsData[view].height || targetH;
+                const maxW = vw * 0.72;
+                const maxH = vh * 0.72;
+                if (img.width > maxW) img.scaleToWidth(maxW);
+                if (img.getScaledHeight() > maxH) img.scaleToHeight(maxH);
+                img.set({
+                    originX: 'left',
+                    originY: 'top',
+                    left: Math.round((vw - img.getScaledWidth()) / 2),
+                    top: Math.round((vh - img.getScaledHeight()) / 2 - (vw > vh ? 0 : 16)),
+                    name: '3D Imported (' + view.replace('_', ' ') + ')',
+                });
+                const offEl = document.createElement('canvas');
+                offEl.width = vw;
+                offEl.height = vh;
+                const offCanvas = new window.fabric.StaticCanvas(offEl, { width: vw, height: vh, backgroundColor: 'transparent' });
+                offCanvas.add(img);
+                offCanvas.renderAll();
+                this.viewsData[view].json = offCanvas.toJSON(['id', 'name', 'locked', 'lockMovementX', 'lockMovementY', 'lockRotation', 'lockScalingX', 'lockScalingY']);
+                try { offCanvas.dispose(); } catch (e) {}
+                resolve(true);
+            }, imgOptions);
+        });
+    }
+
     loadDesignJSON(fullConfig) {
         if (!fullConfig) return;
 

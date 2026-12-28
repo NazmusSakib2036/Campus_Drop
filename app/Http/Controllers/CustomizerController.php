@@ -97,14 +97,21 @@ class CustomizerController extends Controller
         $leftSleeveUrl = $this->storeBase64Image($validated['preview_left_sleeve'] ?? ($cfg['preview_left_sleeve_layer'] ?? null), '3d_lsleeve');
         $rightSleeveUrl = $this->storeBase64Image($validated['preview_right_sleeve'] ?? ($cfg['preview_right_sleeve_layer'] ?? null), '3d_rsleeve');
 
+        $rawType = $cfg['garment_type'] ?? ($cfg['productType'] ?? 'hoodie');
+        $normalizedType = $rawType === 'tote' ? 'bag' : $rawType;
+
         $normalizedCfg = array_merge($cfg, [
-            'garment_type' => $cfg['productType'] ?? ($cfg['garment_type'] ?? 'hoodie'),
+            'editor_type' => '3d',
+            'garment_type' => $normalizedType,
             'product_color' => $cfg['product_color'] ?? ($cfg['garmentColor'] ?? '#0F172A'),
             'product_color_secondary' => $cfg['product_color_secondary'] ?? '#1D4ED8',
             'color_mode' => $cfg['color_mode'] ?? 'gradient',
             'gradient_angle' => $cfg['gradient_angle'] ?? 'diagonal',
             'jersey_pattern' => $cfg['jersey_pattern'] ?? 'solid',
             'jersey_accent_color' => $cfg['jersey_accent_color'] ?? '#06B6D4',
+            'collar_style' => $cfg['collar_style'] ?? 'vneck',
+            'collar_color' => $cfg['collar_color'] ?? '#0B132B',
+            'cuff_color' => $cfg['cuff_color'] ?? ($cfg['jersey_accent_color'] ?? '#06B6D4'),
             'garment_size' => $cfg['garment_size'] ?? 'L',
             'fabric_name' => $cfg['fabric_name'] ?? 'Standard Campus Grade',
             'preview_left_sleeve' => $leftSleeveUrl,

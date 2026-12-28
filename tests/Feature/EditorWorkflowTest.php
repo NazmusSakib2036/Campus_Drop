@@ -657,4 +657,68 @@ class EditorWorkflowTest extends TestCase
         $this->assertStringNotContainsString('LEFT SLEEVE', $hoodieSvg);
         $this->assertStringNotContainsString('RIGHT SLEEVE', $hoodieSvg);
     }
+
+    public function test_3d_to_2d_full_data_transfer_and_cap_format(): void
+    {
+        $user = User::factory()->create();
+        $jerseyProduct = Product::where('default_model_type', 'jersey')->first() ?? Product::first();
+        $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+        // 1. Customizer page uses raw non-Proxied Three.js engine & crisp Light-Mode action buttons
+        $studioRes = $this->actingAs($user)->get(route('customizer.studio', ['product_id' => $jerseyProduct->id]));
+        $studioRes->assertStatus(200);
+        $studioRes->assertSee('window.CampusDropCustomizer3DInstance', false);
+        $studioRes->assertSee('openIn2DStudio()', false);
+        $studioRes->assertSee('bg-amber-50 hover:bg-amber-500 text-amber-800', false);
+        $studioRes->assertSee('pb-8', false);
+
+        // 2. Save a 3D Cap design under a Jersey product_id and verify normalized persistence
+        $saveRes = $this->actingAs($user)->postJson(route('customizer.save'), [
+            'product_id' => $jerseyProduct->id,
+            'title' => 'CSE Neural Matrix 3D Cap',
+            'config_json' => [
+                'productType' => 'cap',
+                'garment_type' => 'cap',
+                'color_mode' => 'gradient',
+                'product_color' => '#0F172A',
+                'product_color_secondary' => '#0D9488',
+                'gradient_angle' => 'diagonal',
+                'jersey_pattern' => 'hex_mesh',
+                'jersey_accent_color' => '#2DD4BF',
+                'cuff_color' => '#2DD4BF',
+                'collar_color' => '#0B132B',
+                'collar_style' => 'crew',
+                'garment_size' => 'L',
+                'fabric_name' => 'Heavy Twill Cotton',
+            ],
+            'preview_front' => $tinyPng,
+            'preview_back' => $tinyPng,
+            'preview_left_sleeve' => $tinyPng,
+            'preview_right_sleeve' => $tinyPng,
+        ]);
+
+        $saveRes->assertStatus(200)->assertJson(['success' => true]);
+        $customId = $saveRes->json('customization_id');
+        $this->assertNotEmpty($customId);
+
+        $customization = Customization::findOrFail($customId);
+        $this->assertEquals('3d', $customization->config_json['editor_type']);
+        $this->assertEquals('cap', $customization->config_json['garment_type']);
+        $this->assertEquals('hex_mesh', $customization->config_json['jersey_pattern']);
+        $this->assertEquals('#2DD4BF', $customization->config_json['cuff_color']);
+        $this->assertNotEmpty($customization->preview_front);
+        $this->assertNotEmpty($customization->preview_back);
+
+        // 3. Opening the saved 3D Cap in 2D Studio resolves as 'cap', transfers all colors/layers, and renders 3D-matched cap SVG
+        $editorRes = $this->actingAs($user)->get(route('editor.index', ['customization_id' => $customId]));
+        $editorRes->assertStatus(200);
+        $editorRes->assertSee("garmentType: 'cap'", false);
+        $editorRes->assertSee('#0D9488', false);
+        $editorRes->assertSee('#2DD4BF', false);
+        $editorRes->assertSee('hex_mesh', false);
+        $editorRes->assertSee('seedViewImage', false);
+        $editorRes->assertSee('M128,412 C128,200 206,120 310,120 C414,120 492,200 492,412 Z', false);
+        $editorRes->assertSee('M116,414 C162,534 458,534 504,414 C446,442 174,442 116,414 Z', false);
+        $editorRes->assertSee('rect x="118" y="402" width="384" height="18" rx="9"', false);
+    }
 }
