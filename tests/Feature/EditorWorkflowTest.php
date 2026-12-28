@@ -721,4 +721,76 @@ class EditorWorkflowTest extends TestCase
         $editorRes->assertSee('M116,414 C162,534 458,534 504,414 C446,442 174,442 116,414 Z', false);
         $editorRes->assertSee('rect x="118" y="402" width="384" height="18" rx="9"', false);
     }
+
+    public function test_plain_base_prices_and_unified_custom_pricing_across_2d_3d_checkout(): void
+    {
+        $expected = [
+            'apex-pro-cyber-jersey' => 180.00,
+            'campus-canvas-minimalist-tote' => 125.00,
+            'quantum-boxy-fit-tee' => 300.00,
+            'aerodrop-heavyweight-hoodie' => 500.00,
+            'heritage-structured-snapback' => 300.00,
+        ];
+        foreach ($expected as $slug => $price) {
+            $prod = Product::where('slug', $slug)->first();
+            $this->assertNotNull($prod, "Missing product: {$slug}");
+            $this->assertEquals($price, (float) $prod->base_price, "Unexpected base_price for {$slug}");
+        }
+
+        $user = User::factory()->create();
+        $jersey = Product::where('slug', 'apex-pro-cyber-jersey')->firstOrFail();
+
+        // 2D Studio API pricing (20 pcs, DTF Front+Back, plain base 180)
+        $apiRes = $this->actingAs($user)->postJson(route('api.editor.calculate-cost'), [
+            'product_id' => $jersey->id,
+            'quantity' => 20,
+            'print_method' => 'dtf',
+            'print_locations' => 2,
+        ]);
+        $apiRes->assertStatus(200)->assertJson(['success' => true]);
+        $calc = $apiRes->json('calculation');
+        $this->assertEquals(180.0, (float) $calc['garment_base_raw']);
+        $this->assertEquals(5, (int) $calc['volume_discount_percent']);
+        $this->assertEquals(171.0, (float) $calc['garment_unit_discounted']);
+        $this->assertEquals(140.0, (float) $calc['printing_unit_cost']);
+        $this->assertEquals(25.0, (float) $calc['customization_unit_cost']);
+        $this->assertEquals(7056.0, (float) $calc['total_estimated']); // (171+140+25)*20 * 1.05 = 7056
+        $this->assertEquals(352.8, (float) $calc['unit_price']);
+
+        // 3D Studio includes transparent pricing breakdown rules
+        $studioRes = $this->actingAs($user)->get(route('customizer.studio', ['product_id' => $jersey->id]));
+        $studioRes->assertStatus(200);
+        $studioRes->assertSee('Plain Fabric Base', false);
+        $studioRes->assertSee('Handling / Extra Charge', false);
+        $studioRes->assertSee('pricingBreakdown()', false);
+
+        // Plain direct checkout charges ৳180 base price (no print/handling/platform fee)
+        $plainCheckout = $this->actingAs($user)->get(route('checkout', ['product_id' => $jersey->id, 'quantity' => 20]));
+        $plainCheckout->assertStatus(200);
+        $plainCheckout->assertSee('Plain Garment', false);
+        $plainCheckout->assertSee('unitPrice: 180', false);
+
+        // Custom edited checkout charges full custom calculation matching 2D & 3D Studio
+        $cust = Customization::create([
+            'user_id' => $user->id,
+            'product_id' => $jersey->id,
+            'title' => 'Custom Jersey Price Parity',
+            'config_json' => [
+                'editor_type' => '2d',
+                'garment_type' => 'jersey',
+                'print_method' => 'dtf',
+                'print_locations' => 2,
+                'product_color' => '#0F172A',
+                'garment_size' => 'L',
+            ],
+        ]);
+        $customCheckout = $this->actingAs($user)->get(route('checkout', [
+            'customization_id' => $cust->id,
+            'quantity' => 20,
+        ]));
+        $customCheckout->assertStatus(200);
+        $customCheckout->assertSee('Custom Edited', false);
+        $customCheckout->assertSee('unitPrice: 352.8', false);
+        $customCheckout->assertSee('Handling / Extra Charge:', false);
+    }
 }

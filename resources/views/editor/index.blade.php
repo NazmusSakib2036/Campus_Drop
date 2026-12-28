@@ -1936,7 +1936,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Order Quantity <span class="text-violet-600 dark:text-violet-400">(Min {{ $editorMinQty }})</span></label>
-                        <input type="number" min="{{ $editorMinQty }}" max="500" x-model.number="costQty" @change="if(!costQty || costQty < minOrderQty) costQty = minOrderQty; recalculateCost()" @input="recalculateCost()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
+                        <input type="number" min="{{ $editorMinQty }}" max="500" x-model.number="costQty" @change="if(!costQty || costQty < minOrderQty) costQty = minOrderQty; if(costQty > 500) costQty = 500; recalculateCost()" @input="if(costQty > 0 && costQty <= 10000) recalculateCost()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
+                        <p x-show="costQty > 500" x-cloak class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-1">Online checkout max is 500 pcs. For 500+, use Bulk Quote.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Print Technology</label>
@@ -1972,13 +1973,18 @@
                         </div>
 
                         <div class="grid grid-cols-2 gap-2.5 text-xs text-slate-600 dark:text-slate-400 font-medium">
-                            <div class="flex justify-between"><span>Base Garment:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + costCalculation.garment_unit_discounted"></strong></div>
-                            <div class="flex justify-between"><span>Print Fee:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + costCalculation.printing_unit_cost"></strong></div>
-                            <div class="flex justify-between"><span>Handling Fee:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + costCalculation.customization_unit_cost"></strong></div>
+                            <div class="flex justify-between"><span>Plain Fabric Base:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + (costCalculation.garment_base_raw ?? costCalculation.garment_base_unit)"></strong></div>
+                            <div class="flex justify-between"><span>Fabric Add-on:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="Number(costCalculation.fabric_surcharge || 0) > 0 ? '+৳' + costCalculation.fabric_surcharge : '৳0'"></strong></div>
+                            <div class="flex justify-between"><span>After Bulk Discount:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + costCalculation.garment_unit_discounted"></strong></div>
                             <div class="flex justify-between"><span>Volume Discount:</span> <strong class="text-violet-600 dark:text-violet-400 font-bold" x-text="costCalculation.volume_discount_percent + '% OFF'"></strong></div>
+                            <div class="flex justify-between"><span>Print Fee (<span x-text="costCalculation.print_locations === 2 ? 'F+B' : 'F'"></span>):</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + costCalculation.printing_unit_cost"></strong></div>
+                            <div class="flex justify-between"><span>Handling / Extra:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + costCalculation.customization_unit_cost"></strong></div>
+                            <div class="flex justify-between"><span>Platform Fee (<span x-text="costCalculation.platform_fee_percent ?? 5"></span>%):</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + Number(costCalculation.platform_margin).toLocaleString()"></strong></div>
                             <div class="flex justify-between"><span>Delivery:</span> <strong class="text-slate-900 dark:text-slate-200" x-text="costCalculation.delivery_cost > 0 ? '৳' + costCalculation.delivery_cost : 'FREE'"></strong></div>
-                            <div class="flex justify-between"><span>Platform Fee (5%):</span> <strong class="text-slate-900 dark:text-slate-200" x-text="'৳' + costCalculation.platform_margin"></strong></div>
                         </div>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-white/5">
+                            Synced with Admin Settings (Print Fees, Bulk Tiers &amp; Free Delivery Threshold<span x-show="costCalculation.free_shipping_threshold" x-text="' ৳' + Number(costCalculation.free_shipping_threshold).toLocaleString()"></span>). Final delivery adjusts by zone at Checkout.
+                        </p>
                     </div>
                 </template>
 
@@ -3493,6 +3499,8 @@ function editorApp() {
                         current_view: this.activeView === 'all_sections' ? 'front' : this.activeView,
                         fabric_id: this.selectedFabricId,
                         fabric_name: this.selectedFabricName,
+                        print_method: this.costMethod || 'dtf',
+                        print_locations: Number(this.costLocations) === 2 ? 2 : 1,
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.jerseyAccentColor,
                         pattern_scale: this.patternScale,
@@ -4709,7 +4717,27 @@ function editorApp() {
         },
 
         async recalculateCost() {
+            const qty = parseInt(this.costQty, 10);
+            const prodId = parseInt(this.productId, 10);
+            if (!Number.isFinite(prodId) || prodId < 1 || !Number.isFinite(qty) || qty < 1) {
+                return;
+            }
+            const safeQty = Math.min(qty, 10000);
+
             try {
+                const payload = {
+                    product_id: prodId,
+                    quantity: safeQty,
+                    print_method: this.costMethod || 'dtf',
+                    print_locations: Number(this.costLocations) === 2 ? 2 : 1,
+                    product_color: this.productColor || '#0F172A',
+                    is_within_bounds: !!this.isWithinBounds,
+                    estimated_dpi: 300,
+                };
+                if (this.selectedFabricId) {
+                    payload.fabric_id = Number(this.selectedFabricId);
+                }
+
                 const res = await fetch("{{ route('api.editor.calculate-cost') }}", {
                     method: 'POST',
                     headers: {
@@ -4717,23 +4745,14 @@ function editorApp() {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({
-                        product_id: this.productId,
-                        quantity: this.costQty,
-                        print_method: this.costMethod,
-                        print_locations: this.costLocations,
-                        product_color: this.productColor,
-                        fabric_id: this.selectedFabricId,
-                        is_within_bounds: this.isWithinBounds,
-                        estimated_dpi: 300,
-                    })
+                    body: JSON.stringify(payload),
                 });
 
                 const data = await res.json();
-                if (data.success) {
+                if (res.ok && data.success) {
                     this.costCalculation = data.calculation;
-                    this.costWarnings = data.warnings;
-                    this.costRecommendations = data.recommendations;
+                    this.costWarnings = data.warnings || [];
+                    this.costRecommendations = data.recommendations || [];
                 }
             } catch (err) {
                 console.error('Cost calculation error:', err);
@@ -4786,6 +4805,8 @@ function editorApp() {
                         current_view: this.activeView === 'all_sections' ? 'front' : this.activeView,
                         fabric_id: this.selectedFabricId,
                         fabric_name: this.selectedFabricName,
+                        print_method: this.costMethod || 'dtf',
+                        print_locations: Number(this.costLocations) === 2 ? 2 : 1,
                         jersey_pattern: this.jerseyPattern,
                         jersey_accent_color: this.jerseyAccentColor,
                         pattern_scale: this.patternScale,
@@ -4820,6 +4841,8 @@ function editorApp() {
                         "&size=" + encodeURIComponent(this.garmentSize) +
                         "&color=" + encodeURIComponent(this.productColor) +
                         "&fabric=" + encodeURIComponent(this.selectedFabricName || '') +
+                        "&print_method=" + encodeURIComponent(this.costMethod || 'dtf') +
+                        "&print_locations=" + (Number(this.costLocations) === 2 ? 2 : 1) +
                         "&quantity=" + targetQty;
 
                     window.location.href = checkoutUrl;

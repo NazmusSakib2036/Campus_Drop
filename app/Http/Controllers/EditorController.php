@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Services\ActivityLogger;
 use App\Services\AiPrintFileGenerator;
 use App\Services\ColorConverter;
+use App\Services\CustomOrderPricing;
 use App\Services\GraphicPatternLibrary;
 use App\Services\TemplateCatalog;
 use Illuminate\Http\Request;
@@ -182,6 +183,8 @@ class EditorController extends Controller
                 'current_view' => $validated['current_view'],
                 'fabric_id' => $request->input('fabric_id'),
                 'fabric_name' => $request->input('fabric_name'),
+                'print_method' => in_array($request->input('print_method'), ['screen', 'dtg', 'dtf', 'sublimation', 'embroidery'], true) ? $request->input('print_method') : 'dtf',
+                'print_locations' => (int) $request->input('print_locations', (!empty($validated['back_canvas']['objects']) ? 2 : 1)) === 2 ? 2 : 1,
                 'jersey_pattern' => $request->input('jersey_pattern', 'solid'),
                 'jersey_accent_color' => $request->input('jersey_accent_color', '#06B6D4'),
                 'pattern_scale' => max(0.5, min(2.2, (float) $request->input('pattern_scale', 1.0))),
@@ -382,72 +385,13 @@ class EditorController extends Controller
         $isWithinBounds = $validated['is_within_bounds'] ?? true;
         $dpi = $validated['estimated_dpi'] ?? 300;
 
-        // Base Garment Cost + Selected Fabric Surcharge with Volume Discount
-        $fabricSurcharge = 0.0;
+        // Calculate full transparent breakdown via shared CustomOrderPricing service
+        $material = null;
         if (!empty($request->input('fabric_id'))) {
-            $fab = ProductMaterial::find($request->input('fabric_id'));
-            if ($fab) {
-                $fabricSurcharge = (float) $fab->additional_cost;
-            }
+            $material = ProductMaterial::find($request->input('fabric_id'));
         }
 
-        $baseUnitGarment = ((float) $product->base_price) + $fabricSurcharge;
-        $volumeDiscountRate = 0.0;
-        if ($quantity >= 100) {
-            $volumeDiscountRate = 0.30;
-        } elseif ($quantity >= 50) {
-            $volumeDiscountRate = 0.22;
-        } elseif ($quantity >= 30) {
-            $volumeDiscountRate = 0.15;
-        } elseif ($quantity >= 10) {
-            $volumeDiscountRate = 0.08;
-        }
-        $discountedGarmentUnit = $baseUnitGarment * (1 - $volumeDiscountRate);
-
-        // Method-specific Printing Cost per Unit
-        $printCostPerUnit = 0;
-        $setupFee = 0;
-
-        switch ($method) {
-            case 'screen':
-                // Screen printing: setup fee split across qty + low per-unit rate
-                $setupFee = $quantity >= 50 ? 300 : 600;
-                $printCostPerUnit = (50 * $locations) + ($setupFee / $quantity);
-                break;
-            case 'dtg':
-                // Direct-to-Garment: ৳160/location
-                $printCostPerUnit = 160 * $locations;
-                break;
-            case 'dtf':
-                // Direct-to-Film: ৳130/location
-                $printCostPerUnit = 130 * $locations;
-                break;
-            case 'sublimation':
-                // Sublimation: ৳110/location
-                $printCostPerUnit = 110 * $locations;
-                break;
-            case 'embroidery':
-                // Embroidery: setup digitizing ৳800 + ৳190/location
-                $setupFee = 800;
-                $printCostPerUnit = (190 * $locations) + ($setupFee / $quantity);
-                break;
-        }
-
-        // Customization handling fee (film, quality check, trimming)
-        $customizationUnitCost = 25.00;
-
-        // Delivery Cost
-        $deliveryCost = $quantity >= 50 ? 0.00 : 120.00;
-
-        // Subtotal before platform margin
-        $subtotal = ($discountedGarmentUnit + $printCostPerUnit + $customizationUnitCost) * $quantity;
-
-        // Platform Fee (5%)
-        $platformMargin = $subtotal * 0.05;
-
-        // Grand Total & Unit Price
-        $totalEstimated = $subtotal + $deliveryCost + $platformMargin;
-        $unitPrice = $totalEstimated / $quantity;
+        $calc = CustomOrderPricing::calculate($product, $quantity, $method, $locations, $material, true);
 
         // Rule-Based Compatibility & Quality Checks
         $warnings = [];
@@ -501,21 +445,7 @@ class EditorController extends Controller
 
         return response()->json([
             'success' => true,
-            'calculation' => [
-                'product_name' => $product->name,
-                'quantity' => $quantity,
-                'print_method' => strtoupper($method),
-                'print_locations' => $locations,
-                'garment_base_unit' => round($baseUnitGarment, 2),
-                'volume_discount_percent' => round($volumeDiscountRate * 100),
-                'garment_unit_discounted' => round($discountedGarmentUnit, 2),
-                'printing_unit_cost' => round($printCostPerUnit, 2),
-                'customization_unit_cost' => round($customizationUnitCost, 2),
-                'delivery_cost' => round($deliveryCost, 2),
-                'platform_margin' => round($platformMargin, 2),
-                'total_estimated' => round($totalEstimated, 2),
-                'unit_price' => round($unitPrice, 2),
-            ],
+            'calculation' => $calc,
             'warnings' => $warnings,
             'recommendations' => $recommendations,
         ]);

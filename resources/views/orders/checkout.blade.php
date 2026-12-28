@@ -5,6 +5,12 @@
 @section('content')
 <div class="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 py-8 sm:py-12 transition-colors duration-200" x-data="checkoutApp({
     unitPrice: {{ $unitPrice }},
+    basePlainUnit: {{ $pricingBreakdown['garment_base_raw'] ?? $product->base_price }},
+    fabricAddonUnit: {{ $pricingBreakdown['fabric_surcharge'] ?? 0 }},
+    isCustomOrder: {{ $isCustomOrder ? 'true' : 'false' }},
+    printMethod: '{{ $printMethod }}',
+    printLocations: {{ $printLocations }},
+    pricingRules: @json($pricingRules ?? []),
     quantity: {{ $quantity }},
     minOrderQty: {{ $minOrderQty }},
     shippingCampus: {{ $shippingCampus }},
@@ -46,6 +52,8 @@
             <input type="hidden" name="quantity" :value="quantity">
             <input type="hidden" name="delivery_zone" :value="deliveryZone">
             <input type="hidden" name="payment_method" value="cod">
+            <input type="hidden" name="print_method" value="{{ $printMethod }}">
+            <input type="hidden" name="print_locations" value="{{ $printLocations }}">
 
             @if($customization)
                 <input type="hidden" name="customization_id" value="{{ $customization->id }}">
@@ -340,7 +348,10 @@
                                 </div>
                             @endif
                             <div class="text-xs text-violet-700 dark:text-cyan-400 font-bold mt-1.5 font-mono">
-                                <span x-text="quantity">{{ $quantity }}</span> &times; BDT {{ number_format($unitPrice, 2) }}
+                                <span x-text="quantity">{{ $quantity }}</span> &times; BDT <span x-text="computedPricing.unitPrice.toFixed(2)">{{ number_format($unitPrice, 2) }}</span>
+                                <span class="text-[10px] font-semibold ml-1 px-1.5 py-0.5 rounded {{ $isCustomOrder ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }}">
+                                    {{ $isCustomOrder ? 'Custom Edited' : 'Plain Garment' }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -411,7 +422,38 @@
                     </div>
 
                     <!-- Price Calculations Breakdown -->
-                    <div class="space-y-2.5 text-xs pt-3 border-t border-slate-200 dark:border-slate-800/80">
+                    <div class="space-y-2 text-xs pt-3 border-t border-slate-200 dark:border-slate-800/80">
+                        <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                            <span>Plain Fabric Base:</span>
+                            <span class="font-bold text-slate-900 dark:text-white font-mono">BDT <span x-text="computedPricing.basePlain.toFixed(2)"></span> / pc</span>
+                        </div>
+
+                        <div x-show="computedPricing.fabricAddon > 0" class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                            <span>Fabric Add-on:</span>
+                            <span class="font-bold text-slate-900 dark:text-white font-mono">+BDT <span x-text="computedPricing.fabricAddon.toFixed(2)"></span> / pc</span>
+                        </div>
+
+                        <template x-if="isCustomOrder">
+                            <div class="space-y-1.5 py-2 my-1 border-y border-dashed border-slate-200 dark:border-slate-800/80">
+                                <div x-show="computedPricing.discountPct > 0" class="flex items-center justify-between text-violet-700 dark:text-violet-400 font-semibold">
+                                    <span>Bulk Discount (<span x-text="computedPricing.discountPct"></span>% off base):</span>
+                                    <span class="font-mono font-bold">BDT <span x-text="computedPricing.discountedGarment.toFixed(2)"></span> / pc</span>
+                                </div>
+                                <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                                    <span>Print Fee (<span x-text="printMethod.toUpperCase()"></span> &bull; <span x-text="printLocations === 2 ? 'Front + Back' : 'Front'"></span>):</span>
+                                    <span class="font-bold text-slate-900 dark:text-white font-mono">+BDT <span x-text="computedPricing.printUnit.toFixed(2)"></span> / pc</span>
+                                </div>
+                                <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                                    <span>Handling / Extra Charge:</span>
+                                    <span class="font-bold text-slate-900 dark:text-white font-mono">+BDT <span x-text="computedPricing.handlingUnit.toFixed(2)"></span> / pc</span>
+                                </div>
+                                <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                                    <span>Platform Fee (<span x-text="computedPricing.platformPct"></span>%):</span>
+                                    <span class="font-bold text-slate-900 dark:text-white font-mono">+BDT <span x-text="computedPricing.platformFee.toFixed(2)"></span></span>
+                                </div>
+                            </div>
+                        </template>
+
                         <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
                             <span>Subtotal (<span x-text="quantity">{{ $quantity }}</span> <span x-text="quantity > 1 ? 'items' : 'item'">{{ $quantity > 1 ? 'items' : 'item' }}</span>):</span>
                             <span class="font-bold text-slate-900 dark:text-white font-mono">BDT <span x-text="subtotal.toFixed(2)"></span></span>
@@ -467,6 +509,12 @@
 function checkoutApp(config) {
     return {
         unitPrice: config.unitPrice || 0,
+        basePlainUnit: config.basePlainUnit || 0,
+        fabricAddonUnit: config.fabricAddonUnit || 0,
+        isCustomOrder: !!config.isCustomOrder,
+        printMethod: config.printMethod || 'dtf',
+        printLocations: parseInt(config.printLocations, 10) === 2 ? 2 : 1,
+        pricingRules: config.pricingRules || {},
         minOrderQty: config.minOrderQty || 20,
         quantity: Math.max(config.minOrderQty || 20, config.quantity || 20),
         shippingCampus: config.shippingCampus || 50,
@@ -485,12 +533,51 @@ function checkoutApp(config) {
         discount: 0,
         loadingCoupon: false,
 
+        get computedPricing() {
+            const qty = Math.max(1, parseInt(this.quantity, 10) || this.minOrderQty);
+            const basePlain = parseFloat(this.basePlainUnit || 0);
+            const fabricAddon = parseFloat(this.fabricAddonUnit || 0);
+            const baseUnit = basePlain + fabricAddon;
+            if (!this.isCustomOrder) {
+                const subtotal = baseUnit * qty;
+                return { basePlain, fabricAddon, discountPct: 0, discountedGarment: baseUnit, printUnit: 0, handlingUnit: 0, platformPct: 0, platformFee: 0, subtotalBeforePlatform: subtotal, subtotal, unitPrice: baseUnit };
+            }
+            const r = this.pricingRules || {};
+            const tiers = Array.isArray(r.bulk_tiers) ? [...r.bulk_tiers].sort((a, b) => b.min - a.min) : [];
+            let discountPct = 0;
+            for (const t of tiers) {
+                if (t.min > 0 && qty >= t.min) { discountPct = Math.max(0, Math.min(80, parseFloat(t.discount || 0))); break; }
+            }
+            const discountedGarment = baseUnit * (1 - discountPct / 100);
+            const frontFee = parseFloat(r.front_print_fee ?? 80);
+            const backFee = parseFloat(r.back_print_fee ?? 60);
+            const locFee = this.printLocations === 2 ? (frontFee + backFee) : frontFee;
+            let printUnit = locFee;
+            if (this.printMethod === 'screen') {
+                printUnit = Math.round(locFee * 0.65 * 100) / 100 + ((qty >= 50 ? 300 : 600) / qty);
+            } else if (this.printMethod === 'dtg') {
+                printUnit = Math.round(locFee * 1.25 * 100) / 100;
+            } else if (this.printMethod === 'sublimation') {
+                printUnit = Math.round(locFee * 0.90 * 100) / 100;
+            } else if (this.printMethod === 'embroidery') {
+                printUnit = Math.round(locFee * 1.50 * 100) / 100 + (800 / qty);
+            }
+            const handlingUnit = parseFloat(r.handling_fee ?? 25);
+            const platformPct = parseFloat(r.platform_fee_percent ?? 5);
+            const subtotalBeforePlatform = (discountedGarment + printUnit + handlingUnit) * qty;
+            const platformFee = subtotalBeforePlatform * (platformPct / 100);
+            const subtotal = subtotalBeforePlatform + platformFee;
+            const unitPrice = subtotal / qty;
+            return { basePlain, fabricAddon, discountPct, discountedGarment, printUnit, handlingUnit, platformPct, platformFee, subtotalBeforePlatform, subtotal, unitPrice };
+        },
+
         get subtotal() {
-            return this.unitPrice * this.quantity;
+            return this.computedPricing.subtotal;
         },
 
         get isFreeShipping() {
-            return this.freeShippingEnabled || (this.subtotal >= this.freeShippingThreshold);
+            const checkBase = this.isCustomOrder ? this.computedPricing.subtotalBeforePlatform : this.subtotal;
+            return this.freeShippingEnabled || (checkBase >= this.freeShippingThreshold);
         },
 
         get effectiveDeliveryFee() {

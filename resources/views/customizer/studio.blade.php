@@ -443,10 +443,46 @@
                     </div>
                 </div>
 
-                <!-- Summary Card -->
+                <!-- Print Technology & Location (Synced to Admin Pricing) -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Print Method</label>
+                        <select x-model="printMethod" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold">
+                            <option value="dtf">DTF (Direct to Film)</option>
+                            <option value="sublimation">Sublimation</option>
+                            <option value="screen">Screen Printing</option>
+                            <option value="dtg">DTG Print</option>
+                            <option value="embroidery">Embroidery Crest</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Print Locations</label>
+                        <select x-model.number="printLocations" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold">
+                            <option value="1">Front Only (1)</option>
+                            <option value="2">Front &amp; Back (2)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Transparent Itemized Pricing Breakdown Card -->
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
-                    <div class="flex justify-between"><span class="text-slate-500">Unit Price</span><span class="font-bold font-mono">৳<span x-text="estimatedUnitPrice().toFixed(2)"></span></span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Total Estimate (<span x-text="quantity"></span> pcs)</span><span class="font-black text-emerald-500 font-mono text-sm">৳<span x-text="(estimatedUnitPrice() * (quantity || 1)).toFixed(0)"></span></span></div>
+                    <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Custom Total (<span x-text="quantity"></span> pcs)</div>
+                            <div class="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">৳<span x-text="pricingBreakdown().totalEstimated.toLocaleString()"></span></div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Unit Price</div>
+                            <div class="text-sm font-black text-slate-900 dark:text-white font-mono">৳<span x-text="pricingBreakdown().unitPrice.toFixed(2)"></span></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between"><span class="text-slate-500">Plain Fabric Base</span><span class="font-bold font-mono">৳<span x-text="pricingBreakdown().basePlain.toFixed(2)"></span></span></div>
+                    <div class="flex justify-between" x-show="pricingBreakdown().fabricAddon > 0"><span class="text-slate-500">Fabric Add-on</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().fabricAddon.toFixed(2)"></span></span></div>
+                    <div class="flex justify-between" x-show="pricingBreakdown().discountPct > 0"><span class="text-slate-500">Bulk Discount</span><span class="font-bold font-mono text-violet-600 dark:text-violet-400" x-text="pricingBreakdown().discountPct + '% OFF'"></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Print Fee (<span x-text="printMethod.toUpperCase()"></span> • <span x-text="printLocations === 2 ? 'F+B' : 'F'"></span>)</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().printUnit.toFixed(2)"></span></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Handling / Extra Charge</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().handlingUnit.toFixed(2)"></span></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Platform Fee (<span x-text="pricingBreakdown().platformPct"></span>%)</span><span class="font-bold font-mono">+৳<span x-text="pricingBreakdown().platformFee.toLocaleString()"></span></span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Est. Delivery</span><span class="font-bold font-mono" :class="pricingBreakdown().delivery === 0 ? 'text-emerald-600 dark:text-emerald-400' : ''" x-text="pricingBreakdown().delivery === 0 ? 'FREE' : '৳' + pricingBreakdown().delivery.toFixed(0)"></span></div>
                 </div>
 
                 <!-- Pro Print Exports & 2D Studio Handoff -->
@@ -515,6 +551,9 @@ function customizerApp() {
         garmentSize: @json($preloadedCustomization->config_json['garment_size'] ?? 'L'),
         minOrderQty: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
         quantity: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
+        printMethod: @json($preloadedCustomization->config_json['print_method'] ?? 'dtf'),
+        printLocations: {{ (int) ($preloadedCustomization->config_json['print_locations'] ?? 1) === 2 ? 2 : 1 }},
+        pricingRules: @json($pricingRules ?? []),
 
         customText: '',
         fontFamily: "'Space Grotesk', sans-serif",
@@ -554,11 +593,50 @@ function customizerApp() {
             return p && p.materials ? p.materials : [];
         },
 
-        estimatedUnitPrice() {
+        pricingBreakdown() {
             const p = this.currentProductRecord();
-            const base = p ? parseFloat(p.base_price || 650) : 650;
+            const basePlain = p ? parseFloat(p.base_price || 300) : 300;
             const mat = this.currentProductMaterials().find(m => m.name === this.selectedFabricName);
-            return base + (mat ? parseFloat(mat.price_modifier || 0) : 0);
+            const fabricAddon = mat ? parseFloat(mat.additional_cost ?? mat.price_modifier ?? 0) : 0;
+            const qty = Math.max(1, parseInt(this.quantity, 10) || this.minOrderQty || 20);
+            const rules = this.pricingRules || {};
+            const frontFee = parseFloat(rules.front_print_fee ?? 80);
+            const backFee = parseFloat(rules.back_print_fee ?? 60);
+            const handlingUnit = parseFloat(rules.handling_fee ?? 25);
+            const platformPct = parseFloat(rules.platform_fee_percent ?? 5);
+            const freeEnabled = !!rules.free_shipping_enabled;
+            const freeThreshold = parseFloat(rules.free_shipping_threshold ?? 3000);
+            const shipInside = parseFloat(rules.shipping_inside_dhaka ?? 75);
+
+            const tiers = Array.isArray(rules.bulk_tiers) ? [...rules.bulk_tiers].sort((a, b) => b.min - a.min) : [];
+            let discountPct = 0;
+            for (const t of tiers) {
+                if (t.min > 0 && qty >= t.min) { discountPct = Math.max(0, Math.min(80, parseFloat(t.discount || 0))); break; }
+            }
+            const baseUnit = basePlain + fabricAddon;
+            const discountedGarment = baseUnit * (1 - discountPct / 100);
+            const locFee = parseInt(this.printLocations, 10) === 2 ? (frontFee + backFee) : frontFee;
+            let printUnit = locFee;
+            if (this.printMethod === 'screen') {
+                printUnit = Math.round(locFee * 0.65 * 100) / 100 + ((qty >= 50 ? 300 : 600) / qty);
+            } else if (this.printMethod === 'dtg') {
+                printUnit = Math.round(locFee * 1.25 * 100) / 100;
+            } else if (this.printMethod === 'sublimation') {
+                printUnit = Math.round(locFee * 0.90 * 100) / 100;
+            } else if (this.printMethod === 'embroidery') {
+                printUnit = Math.round(locFee * 1.50 * 100) / 100 + (800 / qty);
+            }
+            const subtotalBeforePlatform = (discountedGarment + printUnit + handlingUnit) * qty;
+            const platformFee = Math.round(subtotalBeforePlatform * (platformPct / 100) * 100) / 100;
+            const subtotalWithPlatform = subtotalBeforePlatform + platformFee;
+            const delivery = (freeEnabled || subtotalBeforePlatform >= freeThreshold) ? 0 : shipInside;
+            const totalEstimated = Math.round((subtotalWithPlatform + delivery) * 100) / 100;
+            const unitPrice = subtotalWithPlatform / qty;
+            return { basePlain, fabricAddon, discountPct, printUnit, handlingUnit, platformPct, platformFee, delivery, unitPrice, totalEstimated };
+        },
+
+        estimatedUnitPrice() {
+            return this.pricingBreakdown().unitPrice;
         },
 
         init() {
@@ -839,6 +917,8 @@ function customizerApp() {
                 const exportData = this.engine.getExportData(false);
                 exportData.garment_size = this.garmentSize;
                 exportData.fabric_name = this.selectedFabricName || 'Standard Campus Grade';
+                exportData.print_method = this.printMethod || 'dtf';
+                exportData.print_locations = parseInt(this.printLocations, 10) === 2 ? 2 : 1;
                 exportData.collar_style = this.collarStyle;
                 exportData.collar_color = exportData.collar_color || '#0B132B';
                 exportData.cuff_color = this.accentColor || exportData.cuff_color || '#06B6D4';
@@ -992,6 +1072,8 @@ function customizerApp() {
                     "&size=" + encodeURIComponent(this.garmentSize) +
                     "&color=" + encodeURIComponent(this.currentColor) +
                     "&fabric=" + encodeURIComponent(this.selectedFabricName || '') +
+                    "&print_method=" + encodeURIComponent(this.printMethod || 'dtf') +
+                    "&print_locations=" + (parseInt(this.printLocations, 10) === 2 ? 2 : 1) +
                     "&quantity=" + qty;
             }
         }

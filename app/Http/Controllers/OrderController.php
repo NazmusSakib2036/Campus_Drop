@@ -15,6 +15,7 @@ use App\Models\Setting;
 use App\Services\ActivityLogger;
 use App\Services\AiPrintFileGenerator;
 use App\Services\ColorConverter;
+use App\Services\CustomOrderPricing;
 use App\Services\PaymentService;
 use App\Services\QrCodeService;
 use Illuminate\Http\Request;
@@ -71,19 +72,41 @@ class OrderController extends Controller
             $selectedFabric = $customization->config_json['fabric_name'];
         }
 
-        $unitPrice = (float) $product->base_price;
+        $selectedMaterial = null;
         if ($customization && !empty($customization->config_json['fabric_id'])) {
-            $mat = \App\Models\ProductMaterial::find($customization->config_json['fabric_id']);
-            if ($mat && $mat->additional_cost > 0) {
-                $unitPrice += (float) $mat->additional_cost;
-            }
+            $selectedMaterial = \App\Models\ProductMaterial::find($customization->config_json['fabric_id']);
+        } elseif ($customization && !empty($customization->config_json['fabric_name'])) {
+            $selectedMaterial = \App\Models\ProductMaterial::where('product_id', $product->id)
+                ->where('name', $customization->config_json['fabric_name'])
+                ->first();
         }
 
-        $shippingInside = (float) Setting::get('shipping_inside_dhaka', 75.00);
-        $shippingCampus = (float) Setting::get('shipping_campus_dhaka', Setting::get('shipping_campus_pickup', 50.00));
-        $shippingOutside = (float) Setting::get('shipping_outside_dhaka', 150.00);
-        $freeShippingEnabled = (bool) Setting::get('free_shipping_enabled', false);
-        $freeShippingThreshold = (float) Setting::get('free_shipping_threshold', 3000.00);
+        $isCustomOrder = $customization !== null;
+        $printMethod = $request->query('print_method', $customization?->config_json['print_method'] ?? 'dtf');
+        if (!in_array($printMethod, ['screen', 'dtg', 'dtf', 'sublimation', 'embroidery'], true)) {
+            $printMethod = 'dtf';
+        }
+        $defaultLocations = !empty($customization?->config_json['print_locations'])
+            ? (int) $customization->config_json['print_locations']
+            : (($customization && !empty($customization->preview_back)) ? 2 : 1);
+        $printLocations = (int) $request->query('print_locations', $defaultLocations) === 2 ? 2 : 1;
+
+        $pricingBreakdown = CustomOrderPricing::calculate(
+            $product,
+            $quantity,
+            $printMethod,
+            $printLocations,
+            $selectedMaterial,
+            $isCustomOrder
+        );
+        $pricingRules = CustomOrderPricing::liveRules();
+        $unitPrice = (float) $pricingBreakdown['unit_price'];
+
+        $shippingInside = $pricingRules['shipping_inside_dhaka'];
+        $shippingCampus = $pricingRules['shipping_campus_dhaka'];
+        $shippingOutside = $pricingRules['shipping_outside_dhaka'];
+        $freeShippingEnabled = $pricingRules['free_shipping_enabled'];
+        $freeShippingThreshold = $pricingRules['free_shipping_threshold'];
 
         return view('orders.checkout', compact(
             'user',
@@ -94,6 +117,11 @@ class OrderController extends Controller
             'selectedColor',
             'selectedFabric',
             'unitPrice',
+            'isCustomOrder',
+            'printMethod',
+            'printLocations',
+            'pricingBreakdown',
+            'pricingRules',
             'shippingInside',
             'shippingCampus',
             'shippingOutside',
@@ -133,19 +161,37 @@ class OrderController extends Controller
         ]);
 
         $product = Product::findOrFail($validated['product_id']);
-        $unitPrice = $product->base_price;
-
-        if (!empty($validated['customization_id'])) {
-            $cust = Customization::find($validated['customization_id']);
-            if ($cust && !empty($cust->config_json['fabric_id'])) {
-                $mat = \App\Models\ProductMaterial::find($cust->config_json['fabric_id']);
-                if ($mat && $mat->additional_cost > 0) {
-                    $unitPrice += (float) $mat->additional_cost;
-                }
-            }
+        $cust = !empty($validated['customization_id']) ? Customization::find($validated['customization_id']) : null;
+        $selectedMaterial = null;
+        if ($cust && !empty($cust->config_json['fabric_id'])) {
+            $selectedMaterial = \App\Models\ProductMaterial::find($cust->config_json['fabric_id']);
+        } elseif ($cust && !empty($cust->config_json['fabric_name'])) {
+            $selectedMaterial = \App\Models\ProductMaterial::where('product_id', $product->id)
+                ->where('name', $cust->config_json['fabric_name'])
+                ->first();
         }
 
-        $subtotal = $unitPrice * $validated['quantity'];
+        $isCustomOrder = $cust !== null;
+        $printMethod = $request->input('print_method', $cust?->config_json['print_method'] ?? 'dtf');
+        if (!in_array($printMethod, ['screen', 'dtg', 'dtf', 'sublimation', 'embroidery'], true)) {
+            $printMethod = 'dtf';
+        }
+        $defaultLocations = !empty($cust?->config_json['print_locations'])
+            ? (int) $cust->config_json['print_locations']
+            : (($cust && !empty($cust->preview_back)) ? 2 : 1);
+        $printLocations = (int) $request->input('print_locations', $defaultLocations) === 2 ? 2 : 1;
+
+        $pricing = CustomOrderPricing::calculate(
+            $product,
+            (int) $validated['quantity'],
+            $printMethod,
+            $printLocations,
+            $selectedMaterial,
+            $isCustomOrder
+        );
+
+        $unitPrice = (float) $pricing['unit_price'];
+        $subtotal = (float) $pricing['subtotal_before_delivery'];
 
         // Discount calculation if coupon provided
         $discount = 0.00;

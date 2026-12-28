@@ -248,6 +248,14 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
     });
 });
 
+// Friendly 405 JSON response if someone opens POST-only API endpoints directly in browser
+Route::get('/api/editor/calculate-cost', fn () => response()->json([
+    'success' => false,
+    'status' => 405,
+    'message' => 'This endpoint only accepts POST requests from the 2D Design Studio.',
+    'usage' => 'Open /editor and click the Print Cost button to calculate live pricing.',
+], 405));
+
 // Fallback 404 Handler for unmatched web & API paths
 Route::fallback(function (\Illuminate\Http\Request $request) {
     if ($request->is('api/*') || $request->expectsJson()) {

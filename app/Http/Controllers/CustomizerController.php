@@ -6,6 +6,7 @@ use App\Models\Customization;
 use App\Models\Design;
 use App\Models\Product;
 use App\Services\AiPrintFileGenerator;
+use App\Services\CustomOrderPricing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -50,10 +51,13 @@ class CustomizerController extends Controller
                 'materials' => $p->materials->map(fn ($m) => [
                     'id' => $m->id,
                     'name' => $m->name,
-                    'price_modifier' => (float) ($m->price_modifier ?? 0),
+                    'price_modifier' => (float) ($m->additional_cost ?? 0),
+                    'additional_cost' => (float) ($m->additional_cost ?? 0),
                 ])->values(),
             ];
         })->values();
+
+        $pricingRules = CustomOrderPricing::liveRules();
 
         return view('customizer.studio', compact(
             'products',
@@ -62,7 +66,8 @@ class CustomizerController extends Controller
             'preloadedDesign',
             'preloadedCustomization',
             'importedArtwork',
-            'importedTitle'
+            'importedTitle',
+            'pricingRules'
         ));
     }
 
@@ -114,6 +119,8 @@ class CustomizerController extends Controller
             'cuff_color' => $cfg['cuff_color'] ?? ($cfg['jersey_accent_color'] ?? '#06B6D4'),
             'garment_size' => $cfg['garment_size'] ?? 'L',
             'fabric_name' => $cfg['fabric_name'] ?? 'Standard Campus Grade',
+            'print_method' => in_array($cfg['print_method'] ?? 'dtf', ['screen', 'dtg', 'dtf', 'sublimation', 'embroidery'], true) ? ($cfg['print_method'] ?? 'dtf') : 'dtf',
+            'print_locations' => ((int) ($cfg['print_locations'] ?? ($backUrl ? 2 : 1))) === 2 ? 2 : 1,
             'preview_left_sleeve' => $leftSleeveUrl,
             'preview_right_sleeve' => $rightSleeveUrl,
         ]);
