@@ -52,6 +52,12 @@ class Customization extends Model
         return $this->formatImageUrl($this->preview_back);
     }
 
+    public function getFrontMockupUrlAttribute(): string
+    {
+        $spec = \App\Services\AiPrintFileGenerator::specFromCustomization($this);
+        return \App\Services\AiPrintFileGenerator::frontMockupDataUri($spec);
+    }
+
     /**
      * Determine if this design was created in the 2D Studio.
      */

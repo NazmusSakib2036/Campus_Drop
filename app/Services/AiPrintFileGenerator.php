@@ -2033,6 +2033,174 @@ SVG;
         return "<g transform=\"translate({$ox} {$oy}) scale({$sx} {$sy})\">{$raw}</g>";
     }
 
+    /**
+     * Build a compact, crisp front-side garment mockup SVG (used on Checkout & Order Tracking cards)
+     * combining body silhouette, gradient/solid color, pattern, collar, cuffs, and custom front artwork.
+     */
+    public static function buildFrontMockupSvg(array $spec): string
+    {
+        $c1 = htmlspecialchars(ColorConverter::resolveHex($spec['product_color'] ?? '#0F172A'), ENT_QUOTES, 'UTF-8');
+        $c2 = htmlspecialchars(
+            ($spec['color_mode'] ?? 'gradient') === 'gradient'
+                ? ColorConverter::resolveHex($spec['product_color_secondary'] ?? $c1)
+                : $c1,
+            ENT_QUOTES,
+            'UTF-8'
+        );
+        $acc = htmlspecialchars(ColorConverter::resolveHex($spec['jersey_accent_color'] ?? '#06B6D4'), ENT_QUOTES, 'UTF-8');
+        $col = htmlspecialchars(ColorConverter::resolveHex($spec['collar_color'] ?? '#0B132B'), ENT_QUOTES, 'UTF-8');
+        $cuff = htmlspecialchars(ColorConverter::resolveHex($spec['cuff_color'] ?? $acc), ENT_QUOTES, 'UTF-8');
+
+        $garmentRaw = strtolower((string) ($spec['garment_type'] ?? 'jersey'));
+        $pattern = (string) ($spec['jersey_pattern'] ?? 'solid');
+        $gradientAngle = (string) ($spec['gradient_angle'] ?? 'diagonal');
+        $collarStyle = (string) ($spec['collar_style'] ?? 'vneck');
+        $hasSleeves = in_array($garmentRaw, ['jersey', 'tshirt'], true);
+        $sleeveStripe = (bool) ($spec['sleeve_stripe'] ?? true);
+
+        $gradDef = match ($gradientAngle) {
+            'horizontal' => ['0%', '50%', '100%', '50%'],
+            'vertical' => ['50%', '0%', '50%', '100%'],
+            default => ['0%', '0%', '100%', '100%'],
+        };
+        $gradFillAttr = $gradientAngle === 'radial' ? 'url(#fmRadial)' : 'url(#fmGrad)';
+
+        $patScale = max(0.5, min(2.2, (float) ($spec['pattern_scale'] ?? 1.0)));
+        $patOpacity = max(0.1, min(1.0, (float) ($spec['pattern_opacity'] ?? 0.85)));
+        $graphicPatDefs = GraphicPatternLibrary::svgDefs($acc, 'fmGp', $patScale);
+        $patMarkup = str_replace(
+            ['url(#aiPat', 'url(#aiGp_'],
+            ['url(#fmPat', 'url(#fmGp_'],
+            self::buildMockupPatternSvgMarkup($pattern, $acc, $garmentRaw, $patOpacity)
+        );
+        if (GraphicPatternLibrary::find($pattern)) {
+            $patMarkup = GraphicPatternLibrary::svgPatternMarkup($pattern, 'fmGp', $patOpacity, 220, 260);
+        }
+
+        $mockupBodyClip = match ($garmentRaw) {
+            'hoodie' => 'M55,48 C75,66 145,66 165,48 L206,76 L190,154 L166,146 L166,242 L54,242 L54,146 L30,154 L14,76 Z',
+            'bag' => 'M42,74 L178,74 L168,240 C168,246 160,250 152,250 L68,250 C60,250 52,246 52,240 Z',
+            'cap' => 'M48,180 C48,92 76,58 110,58 C144,58 172,92 172,180 Z',
+            default => 'M55,44 L76,62 C95,68 125,68 144,62 L165,44 L205,72 L185,112 L165,98 L165,242 L55,242 L55,98 L35,112 L15,72 Z',
+        };
+
+        $frontPreviewValid = self::isValidImageSource($spec['preview_front'] ?? null) ? $spec['preview_front'] : null;
+        $leftSleeveValid = $hasSleeves && self::isValidImageSource($spec['preview_left_sleeve'] ?? null) ? $spec['preview_left_sleeve'] : null;
+        $rightSleeveValid = $hasSleeves && self::isValidImageSource($spec['preview_right_sleeve'] ?? null) ? $spec['preview_right_sleeve'] : null;
+
+        [$artX, $artY, $artW, $artH] = match ($garmentRaw) {
+            'cap' => [66, 92, 88, 72],
+            'bag' => [54, 96, 112, 130],
+            'hoodie' => [58, 76, 104, 128],
+            default => [56, 70, 108, 146],
+        };
+        $frontArt = self::toDataUri($frontPreviewValid, $artX, $artY, $artW, $artH);
+        $lSlArt = $leftSleeveValid ? self::toDataUri($leftSleeveValid, 18, 66, 36, 22, -24, 36, 77) : '';
+        $rSlArt = $rightSleeveValid ? self::toDataUri($rightSleeveValid, 166, 66, 36, 22, 24, 184, 77) : '';
+
+        $fallbackText = '';
+        if ($frontArt === '') {
+            $rawTitle = (string) ($spec['title'] ?? '');
+            $rawSize = strtoupper((string) ($spec['garment_size'] ?? 'L'));
+            if (!empty($spec['front_canvas']['objects'])) {
+                $fallbackText = self::buildSvgPanelTextFallback($spec['front_canvas'], $rawTitle, $rawSize, '', $c1, 110, $garmentRaw === 'cap' ? 128 : 144, 96, true);
+            }
+        }
+
+        // Extra garment details (handles, hood, brim, collar, cuffs, subtle shading)
+        $extraUnder = '';
+        $extraOver = '';
+        if ($garmentRaw === 'bag') {
+            $extraUnder = "<path d='M82,76 C82,18 90,12 110,12 C130,12 138,18 138,76' fill='none' stroke='{$col}' stroke-width='9' stroke-linecap='round' />";
+            $extraOver = "<line x1='42' y1='86' x2='178' y2='86' stroke='#000000' stroke-opacity='0.22' stroke-width='1.5' stroke-dasharray='4 3' />";
+        } elseif ($garmentRaw === 'cap') {
+            $extraOver = "<line x1='110' y1='58' x2='110' y2='180' stroke='#64748B' stroke-width='1.2' stroke-opacity='0.6' />"
+                . "<ellipse cx='110' cy='58' rx='7' ry='4.5' fill='{$acc}' stroke='#64748B' stroke-width='1' />"
+                . "<path d='M40,179 C62,218 158,218 180,179 C152,192 68,192 40,179 Z' fill='{$gradFillAttr}' stroke='#475569' stroke-width='1.8' />";
+        } elseif ($garmentRaw === 'hoodie') {
+            $extraUnder = "<path d='M55,48 C62,10 158,10 165,48 C144,32 76,32 55,48 Z' fill='{$col}' stroke='#475569' stroke-width='1.5' />";
+            $extraOver = "<line x1='98' y1='64' x2='96' y2='108' stroke='#CBD5E1' stroke-width='2.2' stroke-linecap='round' />"
+                . "<line x1='122' y1='64' x2='124' y2='108' stroke='#CBD5E1' stroke-width='2.2' stroke-linecap='round' />"
+                . "<path d='M74,174 L146,174 L158,224 L62,224 Z' fill='#000000' fill-opacity='0.18' stroke='#64748B' stroke-opacity='0.55' stroke-width='1.2' />"
+                . "<rect x='54' y='228' width='112' height='14' fill='#000000' fill-opacity='0.22' />";
+        } elseif ($garmentRaw === 'jersey') {
+            $neckPath = $collarStyle === 'crew'
+                ? "<path d='M76,62 C95,88 125,88 144,62' fill='none' stroke='{$col}' stroke-width='5' stroke-linecap='round' />"
+                    . "<path d='M78,63 C96,84 124,84 142,63' fill='none' stroke='{$acc}' stroke-width='1.8' stroke-linecap='round' />"
+                : ($collarStyle === 'mandarin'
+                    ? "<path d='M80,58 L140,58 L134,74 L86,74 Z' fill='{$col}' stroke='#64748B' stroke-width='1.2' />"
+                        . "<line x1='84' y1='66' x2='136' y2='66' stroke='{$acc}' stroke-width='1.6' />"
+                    : "<path d='M78,62 L110,96 L142,62' fill='{$col}' fill-opacity='0.88' stroke='#64748B' stroke-width='1.2' />"
+                        . "<path d='M80,62 L110,92 L140,62' fill='none' stroke='{$acc}' stroke-width='2.2' stroke-linecap='round' />");
+            $stripes = $sleeveStripe
+                ? "<line x1='55' y1='46' x2='24' y2='68' stroke='{$acc}' stroke-width='2.2' stroke-linecap='round' stroke-opacity='0.8' />"
+                    . "<line x1='165' y1='46' x2='196' y2='68' stroke='{$acc}' stroke-width='2.2' stroke-linecap='round' stroke-opacity='0.8' />"
+                : '';
+            $extraOver = "<path d='M55,98 C62,115 64,140 64,242 L55,242 Z' fill='#000000' fill-opacity='0.22' />"
+                . "<path d='M165,98 C158,115 156,140 156,242 L165,242 Z' fill='#000000' fill-opacity='0.22' />"
+                . $stripes
+                . "<line x1='15' y1='72' x2='35' y2='112' stroke='{$cuff}' stroke-width='4.5' stroke-linecap='round' />"
+                . "<line x1='205' y1='72' x2='185' y2='112' stroke='{$cuff}' stroke-width='4.5' stroke-linecap='round' />"
+                . $neckPath;
+        } else {
+            // tshirt
+            $neckPath = $collarStyle === 'vneck'
+                ? "<path d='M76,62 L110,92 L144,62' fill='none' stroke='{$col}' stroke-width='4.5' stroke-linecap='round' />"
+                : "<path d='M76,62 C95,84 125,84 144,62' fill='none' stroke='{$col}' stroke-width='4.5' stroke-linecap='round' />";
+            $extraOver = $neckPath . "<line x1='55' y1='234' x2='165' y2='234' stroke='#000000' stroke-opacity='0.2' stroke-width='1.2' />";
+        }
+
+        return <<<SVG
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260" width="220" height="260">
+  <defs>
+    <linearGradient id="fmGrad" x1="{$gradDef[0]}" y1="{$gradDef[1]}" x2="{$gradDef[2]}" y2="{$gradDef[3]}">
+      <stop offset="0%" stop-color="{$c1}" />
+      <stop offset="100%" stop-color="{$c2}" />
+    </linearGradient>
+    <radialGradient id="fmRadial" cx="50%" cy="44%" r="60%">
+      <stop offset="0%" stop-color="{$c1}" />
+      <stop offset="100%" stop-color="{$c2}" />
+    </radialGradient>
+    <pattern id="fmPatHex" width="20" height="34" patternUnits="userSpaceOnUse">
+      <path d="M10,0 L20,6 L20,18 L10,24 L0,18 L0,6 Z" fill="none" stroke="{$acc}" stroke-width="1.3" opacity="0.45"/>
+    </pattern>
+    <pattern id="fmPatShards" width="60" height="60" patternUnits="userSpaceOnUse">
+      <polygon points="0,0 30,15 15,45" fill="{$acc}" opacity="0.20"/>
+      <polygon points="30,15 60,0 60,34" fill="#000000" opacity="0.16"/>
+    </pattern>
+    <pattern id="fmPatWeb" width="70" height="70" patternUnits="userSpaceOnUse">
+      <path d="M0,15 L28,4 L55,22 L70,12 M12,0 L30,36 L8,66" fill="none" stroke="{$acc}" stroke-width="1.4" opacity="0.45"/>
+    </pattern>
+    <pattern id="fmPatCamo" width="85" height="85" patternUnits="userSpaceOnUse">
+      <path d="M8,16 C24,4 40,20 34,38 C24,48 4,40 8,16 Z" fill="{$acc}" opacity="0.30"/>
+      <path d="M50,8 C70,12 78,36 62,48 C48,52 44,28 50,8 Z" fill="#000000" opacity="0.28"/>
+    </pattern>
+    <pattern id="fmPatCircuit" width="75" height="75" patternUnits="userSpaceOnUse">
+      <path d="M0,18 H24 L36,30 H62 M15,60 H42 L56,46 H75" fill="none" stroke="{$acc}" stroke-width="1.6" opacity="0.48"/>
+    </pattern>
+    {$graphicPatDefs}
+    <clipPath id="fmClip"><path d="{$mockupBodyClip}" /></clipPath>
+  </defs>
+  {$extraUnder}
+  <g clip-path="url(#fmClip)">
+    <rect x="0" y="0" width="220" height="260" fill="{$gradFillAttr}" />
+    {$patMarkup}
+    {$frontArt}
+    {$fallbackText}
+    {$lSlArt}
+    {$rSlArt}
+  </g>
+  <path d="{$mockupBodyClip}" fill="none" stroke="#64748B" stroke-width="1.6" />
+  {$extraOver}
+</svg>
+SVG;
+    }
+
+    public static function frontMockupDataUri(array $spec): string
+    {
+        return 'data:image/svg+xml;base64,' . base64_encode(self::buildFrontMockupSvg($spec));
+    }
+
     private static function pdfEscape(string $str): string
     {
         $ascii = preg_replace('/[^\x20-\x7E]/', ' ', $str) ?? '';

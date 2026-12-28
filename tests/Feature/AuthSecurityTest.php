@@ -46,7 +46,60 @@ class AuthSecurityTest extends TestCase
         $regRes = $this->get(route('register'));
         $regRes->assertStatus(200)
             ->assertSee('Continue with Google', false)
-            ->assertSee('auth/captcha-image', false);
+            ->assertSee('auth/captcha-image', false)
+            ->assertSee('Customer / Student', false)
+            ->assertSee('Supplier / Manufacturer', false)
+            ->assertDontSee('value="club_rep"', false)
+            ->assertDontSee('value="designer"', false)
+            ->assertDontSee('value="super_admin"', false)
+            ->assertDontSee('name="student_id"', false)
+            ->assertSee('NUB — Northern University Bangladesh', false);
+
+        // NUB must appear before BUET/DU/NSU/BRACU in the University dropdown
+        $regHtml = $regRes->getContent();
+        $nubPos = strpos($regHtml, 'NUB — Northern University Bangladesh');
+        $buetPos = strpos($regHtml, 'BUET —');
+        $this->assertNotFalse($nubPos);
+        $this->assertTrue($buetPos === false || $nubPos < $buetPos, 'NUB should be listed first in the university dropdown.');
+    }
+
+    public function test_register_rejects_disallowed_roles_and_auto_creates_supplier_profile(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->seedCaptcha('AB12C');
+        $this->post(route('register.post'), [
+            'name' => 'Hacker',
+            'email' => 'hack-' . uniqid() . '@example.com',
+            'role' => 'super_admin',
+            'password' => 'StrongPass123',
+            'password_confirmation' => 'StrongPass123',
+            'captcha' => 'ab12c',
+        ])->assertSessionHasErrors('role');
+
+        $this->seedCaptcha('DE34F');
+        $this->post(route('register.post'), [
+            'name' => 'Disallowed Club',
+            'email' => 'club-' . uniqid() . '@example.com',
+            'role' => 'club_rep',
+            'password' => 'StrongPass123',
+            'password_confirmation' => 'StrongPass123',
+            'captcha' => 'de34f',
+        ])->assertSessionHasErrors('role');
+
+        $this->seedCaptcha('GH56J');
+        $supplierEmail = 'sup-' . uniqid() . '@example.com';
+        $this->post(route('register.post'), [
+            'name' => 'Metro Knit',
+            'email' => $supplierEmail,
+            'role' => 'supplier',
+            'password' => 'StrongPass123',
+            'password_confirmation' => 'StrongPass123',
+            'captcha' => 'gh56j',
+        ])->assertRedirect(route('verification.code.notice'));
+
+        $supUser = User::where('email', $supplierEmail)->firstOrFail();
+        $this->assertSame('supplier', $supUser->role);
+        $this->assertNotNull($supUser->supplier, 'Pending supplier profile should be auto-created.');
     }
 
     public function test_captcha_endpoint_returns_valid_png_with_no_cache_headers(): void
@@ -249,12 +302,28 @@ class AuthSecurityTest extends TestCase
 
         Socialite::shouldReceive('driver')->with('google')->times(3)->andReturn($driver1, $driver2, $driver3);
 
-        // 1. New Google user
-        $this->get(route('auth.google.callback'))->assertRedirect(route('dashboard'));
+        // 1. New Google user -> redirected to role selection page FIRST
+        $this->get(route('auth.google.callback'))->assertRedirect(route('auth.google.role'));
+        $this->assertGuest();
+
+        $rolePage = $this->get(route('auth.google.role'));
+        $rolePage->assertStatus(200)
+            ->assertSee('Choose Your Account Role', false)
+            ->assertSee('Customer / Student', false)
+            ->assertSee('Supplier / Manufacturer', false)
+            ->assertDontSee('value="super_admin"', false)
+            ->assertSee('NUB — Northern University Bangladesh', false);
+
+        // Selecting supplier creates verified null-password user + supplier profile
+        $this->post(route('auth.google.role.store'), [
+            'role' => 'supplier',
+        ])->assertRedirect(route('dashboard'));
         $created = User::latest('id')->first();
         $this->assertNull($created->password);
         $this->assertNotNull($created->email_verified_at);
         $this->assertNotNull($created->google_id);
+        $this->assertSame('supplier', $created->role);
+        $this->assertNotNull($created->supplier);
 
         // 2. Unverified existing email -> password MUST be reset to null & verified
         Auth::logout();

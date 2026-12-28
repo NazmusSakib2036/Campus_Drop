@@ -33,6 +33,8 @@ Route::get('/auth/captcha-image', [AuthController::class, 'captchaImage'])->name
 
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+Route::get('/auth/google/role', [AuthController::class, 'showGoogleRoleSelect'])->name('auth.google.role');
+Route::post('/auth/google/role', [AuthController::class, 'storeGoogleRole'])->name('auth.google.role.store');
 
 Route::middleware('auth')->group(function () {
     Route::get('/verify-email', [AuthController::class, 'showVerifyEmail'])->name('verification.code.notice');

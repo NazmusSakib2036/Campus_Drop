@@ -102,6 +102,15 @@ class OrderItem extends Model
         return $this->product?->name ?? 'Merchandise Item';
     }
 
+    public function getFrontMockupUrlAttribute(): string
+    {
+        if (!empty($this->customization_data)) {
+            $spec = \App\Services\AiPrintFileGenerator::specFromOrderItem($this);
+            return \App\Services\AiPrintFileGenerator::frontMockupDataUri($spec);
+        }
+        return $this->preview_image_url;
+    }
+
     public function getFabricNameAttribute(): ?string
     {
         return $this->customization_data['fabric_name'] ?? null;

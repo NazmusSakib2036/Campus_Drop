@@ -49,7 +49,7 @@ class SupplierController extends Controller
         $supplier = $user->supplier;
 
         if (!$supplier) {
-            return redirect()->route('dashboard')->with('error', 'No supplier profile associated with this account.');
+            return redirect()->route('customer.dashboard')->with('error', 'No supplier profile associated with this account.');
         }
 
         $assignedOrders = Order::where('supplier_id', $supplier->id)

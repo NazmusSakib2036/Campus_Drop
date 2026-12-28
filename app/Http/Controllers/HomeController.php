@@ -39,10 +39,17 @@ class HomeController extends Controller
             ->take(3)
             ->get();
 
+        $universities = University::where('is_active', true)
+            ->orderByRaw("CASE WHEN UPPER(code) = 'NUB' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->get();
+
         $featuredClubs = Club::where('is_verified', true)
             ->with('university')
+            ->get()
+            ->sortBy(fn ($club) => strtoupper((string) ($club->university?->code ?? '')) === 'NUB' ? 0 : 1)
             ->take(4)
-            ->get();
+            ->values();
 
         $verifiedSuppliers = Supplier::where('is_verified', true)
             ->with('portfolios')
@@ -50,10 +57,12 @@ class HomeController extends Controller
             ->get();
 
         $reviews = Review::where('is_approved', true)
-            ->with(['user', 'product'])
+            ->with(['user.university', 'product'])
             ->latest()
+            ->get()
+            ->sortBy(fn ($rev) => strtoupper((string) ($rev->user?->university?->code ?? '')) === 'NUB' ? 0 : 1)
             ->take(4)
-            ->get();
+            ->values();
 
         $stats = [
             'universities_count' => University::count(),
@@ -75,6 +84,7 @@ class HomeController extends Controller
             'featuredClubs',
             'verifiedSuppliers',
             'reviews',
+            'universities',
             'stats',
             'templateCatalog',
             'templateCategories',

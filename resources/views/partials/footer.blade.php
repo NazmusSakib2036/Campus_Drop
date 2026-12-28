@@ -9,8 +9,9 @@
                 <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed max-w-sm">
                     The next-generation AI-powered 3D campus merchandise marketplace. Empowering university students, departments, and clubs to design in 3D, order together, and manufacture premium streetwear.
                 </p>
-                <div class="flex items-center gap-3 pt-2">
+                <div class="flex flex-wrap items-center gap-2.5 pt-2">
                     <span class="text-xs uppercase tracking-widest text-slate-500 font-bold">Trusted by</span>
+                    <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-violet-600/15 dark:bg-violet-500/25 border border-violet-500/50 text-violet-700 dark:text-violet-200 shadow-xs" title="Northern University Bangladesh">NUB</span>
                     <span class="px-2 py-0.5 rounded text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">BUET</span>
                     <span class="px-2 py-0.5 rounded text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">DU</span>
                     <span class="px-2 py-0.5 rounded text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">NSU</span>

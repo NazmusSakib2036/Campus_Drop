@@ -34,7 +34,18 @@ class CampusDropSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Universities
+        // 1. Universities (NUB first)
+        $nub = University::create([
+            'name' => 'Northern University Bangladesh',
+            'code' => 'NUB',
+            'slug' => 'nub',
+            'city' => 'Dhaka',
+            'address' => '111/2 Kawlar Jame Mosjid Road, Ashkona, Dhaka 1230',
+            'website' => 'https://nub.ac.bd',
+            'logo' => null,
+            'is_active' => true,
+        ]);
+
         $buet = University::create([
             'name' => 'Bangladesh University of Engineering and Technology',
             'code' => 'BUET',

@@ -142,17 +142,28 @@
 
                 <!-- 2. Delivery Address -->
                 <div class="bg-white dark:bg-[#0D1320] p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-                    <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
-                        <span class="w-7 h-7 rounded-lg bg-cyan-100 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 flex items-center justify-center text-xs font-black">2</span>
-                        Recipient &amp; Dispatch Address
-                    </h3>
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+                        <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-cyan-100 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 flex items-center justify-center text-xs font-black">2</span>
+                            Recipient &amp; Dispatch Address
+                        </h3>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                            <span class="text-rose-500 font-bold">*</span> Required fields
+                        </span>
+                    </div>
+
+                    @if($errors->any())
+                        <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs">
+                            {{ $errors->first() }}
+                        </div>
+                    @endif
 
                     <div>
                         @php
                             $cleanName = trim(preg_replace('/\s*\([^)]*\)/', '', $user->name));
                             $userRole = str_replace('_', ' ', $user->role ?? 'Customer');
                         @endphp
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Recipient Full Name</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Recipient Full Name <span class="text-rose-500 font-bold">*</span></label>
                         <input type="text" name="full_name" required value="{{ old('full_name', $cleanName) }}" placeholder="e.g. Farhan Kabir"
                                class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition">
 
@@ -168,12 +179,12 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Phone Number</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Phone Number <span class="text-rose-500 font-bold">*</span></label>
                             <input type="text" name="phone" required value="{{ old('phone', $user->phone ?? '+8801700000000') }}" placeholder="+88017XXXXXXXX"
                                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">University Campus</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">University Campus <span class="text-slate-400 font-normal">(Optional)</span></label>
                             <input type="text" name="university" value="{{ old('university', $user->university?->name ?? 'Northern University Bangladesh (NUB)') }}" placeholder="e.g. NUB, DU, BUET, NSU"
                                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition">
                         </div>
@@ -181,12 +192,12 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Hall / Hostel / Street Address</label>
-                            <input type="text" name="hall_or_hostel" required placeholder="e.g. Shahidullah Hall Room 312 or House 45, Road 7"
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Hall / Hostel / Street Address <span class="text-rose-500 font-bold">*</span></label>
+                            <input type="text" name="hall_or_hostel" required value="{{ old('hall_or_hostel') }}" placeholder="e.g. Shahidullah Hall Room 312 or House 45, Road 7"
                                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">City / District</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">City / District <span class="text-rose-500 font-bold">*</span></label>
                             <input type="text" name="city" required x-model="city" placeholder="e.g. Dhaka"
                                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition">
                         </div>
@@ -290,19 +301,18 @@
                     </h3>
 
                     @php
-                        $previewUrl = $customization?->preview_front_url
-                            ?? ($customization?->preview_front ? (request()->getBaseUrl() . '/' . ltrim($customization->preview_front, '/')) : null)
-                            ?? $product->featured_image_url
-                            ?? $product->featured_image;
+                        $previewUrl = $customization
+                            ? $customization->front_mockup_url
+                            : ($product->featured_image_url ?? $product->featured_image);
                     @endphp
                     <div class="flex items-center gap-4 pb-4 border-b border-slate-200 dark:border-slate-800/80">
-                        <div class="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 shrink-0 border-2 border-violet-500/40 shadow-sm relative group">
+                        <div class="w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-950/90 shrink-0 border-2 border-violet-500/40 shadow-sm relative group flex items-center justify-center">
                             <img src="{{ $previewUrl }}"
                                  alt="Custom Front Design"
-                                 class="w-full h-full object-contain p-1 group-hover:scale-105 transition duration-300"
+                                 class="w-full h-full object-contain p-1.5 group-hover:scale-105 transition duration-300"
                                  onerror="this.onerror=null; this.src='{{ $product->featured_image_url ?? $product->featured_image ?? 'https://placehold.co/400x400/f1f5f9/6366f1?text=Merch+Preview' }}';">
-                            <div class="cd-on-dark absolute bottom-0 inset-x-0 bg-slate-900/80 py-0.5 text-center text-[9px] text-white font-bold uppercase tracking-wider">
-                                Front Art
+                            <div class="cd-on-dark absolute bottom-0 inset-x-0 bg-slate-900/75 py-0.5 text-center text-[9px] text-white font-bold uppercase tracking-wider">
+                                Front View
                             </div>
                         </div>
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AiCredit;
+use App\Models\Supplier;
 use App\Models\University;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -124,6 +125,41 @@ class AuthController extends Controller
         ])->onlyInput('email');
     }
 
+    private function getOrderedUniversities()
+    {
+        return University::where('is_active', true)
+            ->orderByRaw("CASE WHEN UPPER(code) = 'NUB' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function ensureSupplierProfile(User $user): void
+    {
+        if ($user->role !== 'supplier' || $user->supplier) {
+            return;
+        }
+
+        $baseSlug = Str::slug($user->name . '-apparel') ?: 'supplier';
+        $slug = $baseSlug . '-' . $user->id;
+        if (Supplier::where('slug', $slug)->exists()) {
+            $slug .= '-' . Str::lower(Str::random(4));
+        }
+
+        Supplier::create([
+            'user_id' => $user->id,
+            'company_name' => $user->name . ' Apparel',
+            'slug' => $slug,
+            'phone' => $user->phone,
+            'email' => $user->email,
+            'city' => 'Dhaka',
+            'min_order_qty' => 20,
+            'avg_lead_days' => 7,
+            'capacity_per_week' => 500,
+            'rating' => 5.00,
+            'is_verified' => false,
+        ]);
+    }
+
     public function showRegister()
     {
         if (Auth::check()) {
@@ -131,7 +167,7 @@ class AuthController extends Controller
                 ? redirect()->route('dashboard')
                 : redirect()->route('verification.code.notice');
         }
-        $universities = University::where('is_active', true)->get();
+        $universities = $this->getOrderedUniversities();
         return view('auth.register', compact('universities'));
     }
 
@@ -141,10 +177,9 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
-            'role' => 'required|in:customer,club_rep,designer,supplier',
+            'role' => 'required|in:customer,supplier',
             'phone' => 'nullable|string|max:20',
             'university_id' => 'nullable|exists:universities,id',
-            'student_id' => 'nullable|string|max:50',
             'captcha' => 'required|string|max:12',
         ]);
 
@@ -162,7 +197,7 @@ class AuthController extends Controller
             'role' => $validated['role'],
             'phone' => $validated['phone'] ?? null,
             'university_id' => $validated['university_id'] ?? null,
-            'student_id' => $validated['student_id'] ?? null,
+            'student_id' => null,
             'status' => 'active',
         ]);
 
@@ -170,8 +205,10 @@ class AuthController extends Controller
             'user_id' => $user->id,
             'balance' => 25,
             'total_used' => 0,
-            'tier' => $user->role === 'club_rep' ? 'club' : ($user->role === 'designer' ? 'pro' : 'standard'),
+            'tier' => 'standard',
         ]);
+
+        $this->ensureSupplierProfile($user);
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -305,25 +342,15 @@ class AuthController extends Controller
 
                 $user->forceFill($updates)->save();
             } else {
-                // 3. Brand-new Google user: verified immediately, password nullable
-                $user = User::create([
-                    'name' => $googleUser->getName() ?: ($googleUser->getNickname() ?: 'CampusDrop User'),
-                    'email' => $email,
+                // 3. Brand-new Google user: let them pick their role (Customer or Supplier) first
+                $request->session()->put('google_pending_user', [
                     'google_id' => $googleId,
-                    'email_verified_at' => now(),
-                    'password' => null,
+                    'email' => $email,
+                    'name' => $googleUser->getName() ?: ($googleUser->getNickname() ?: 'CampusDrop User'),
                     'avatar' => $googleUser->getAvatar() ?: null,
-                    'role' => 'customer',
-                    'status' => 'active',
                 ]);
 
-                AiCredit::create([
-                    'user_id' => $user->id,
-                    'balance' => 25,
-                    'total_used' => 0,
-                    'tier' => 'standard',
-                ]);
-                $oauthEvent = 'auth.google_registered';
+                return redirect()->route('auth.google.role');
             }
         }
 
@@ -341,6 +368,87 @@ class AuthController extends Controller
 
         return redirect()->intended(route('dashboard'))
             ->with('success', 'Signed in with Google as ' . $user->name . '!');
+    }
+
+    public function showGoogleRoleSelect(Request $request)
+    {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
+        $pending = $request->session()->get('google_pending_user');
+        if (!is_array($pending) || empty($pending['email']) || empty($pending['google_id'])) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Your Google sign-in session expired. Please click "Continue with Google" again.',
+            ]);
+        }
+
+        $universities = $this->getOrderedUniversities();
+
+        return view('auth.google-role', compact('pending', 'universities'));
+    }
+
+    public function storeGoogleRole(Request $request)
+    {
+        $pending = $request->session()->get('google_pending_user');
+        if (!is_array($pending) || empty($pending['email']) || empty($pending['google_id'])) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Your Google sign-in session expired. Please click "Continue with Google" again.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'role' => 'required|in:customer,supplier',
+            'university_id' => 'nullable|exists:universities,id',
+        ]);
+
+        $user = User::where('google_id', $pending['google_id'])
+            ->orWhere('email', $pending['email'])
+            ->first();
+
+        if (!$user) {
+            $user = User::create([
+                'name' => $pending['name'] ?: 'CampusDrop User',
+                'email' => $pending['email'],
+                'google_id' => $pending['google_id'],
+                'email_verified_at' => now(),
+                'password' => null,
+                'avatar' => $pending['avatar'] ?: null,
+                'role' => $validated['role'],
+                'university_id' => $validated['university_id'] ?? null,
+                'student_id' => null,
+                'status' => 'active',
+            ]);
+
+            AiCredit::create([
+                'user_id' => $user->id,
+                'balance' => 25,
+                'total_used' => 0,
+                'tier' => 'standard',
+            ]);
+
+            $this->ensureSupplierProfile($user);
+            $oauthEvent = 'auth.google_registered';
+        } else {
+            if (in_array($user->status, ['suspended', 'inactive'], true)) {
+                $request->session()->forget('google_pending_user');
+                return redirect()->route('login')->withErrors([
+                    'email' => 'Your account is not active. Please contact an administrator.',
+                ]);
+            }
+            $oauthEvent = 'auth.google_login';
+        }
+
+        $request->session()->forget('google_pending_user');
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+        ActivityLogger::log('auth', $oauthEvent, "Google OAuth registration completed for {$user->email} as {$user->role}.", 'success', $user->id, ['role' => $user->role]);
+
+        $welcomeMsg = $user->role === 'supplier'
+            ? 'Welcome to CampusDrop Supplier Portal, ' . $user->name . '!'
+            : 'Welcome to CampusDrop, ' . $user->name . '! 25 free AI credits are ready.';
+
+        return redirect()->intended(route('dashboard'))->with('success', $welcomeMsg);
     }
 
     public function logout(Request $request)

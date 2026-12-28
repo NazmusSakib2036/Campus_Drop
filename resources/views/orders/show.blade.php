@@ -127,14 +127,14 @@
                         @foreach($order->items as $item)
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
                             <div class="flex items-center gap-4 min-w-0">
-                                <div class="w-20 h-20 rounded-2xl overflow-hidden bg-white dark:bg-slate-950 border-2 border-violet-500/35 shadow-xs shrink-0 relative group">
-                                    <img src="{{ $item->preview_image_url }}"
+                                <div class="w-24 h-24 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-950/90 border-2 border-violet-500/35 shadow-xs shrink-0 relative group flex items-center justify-center">
+                                    <img src="{{ $item->front_mockup_url }}"
                                          alt="{{ $item->display_title }}"
-                                         class="w-full h-full object-contain p-1 group-hover:scale-105 transition duration-300"
+                                         class="w-full h-full object-contain p-1.5 group-hover:scale-105 transition duration-300"
                                          onerror="this.onerror=null; this.src='{{ $item->product->featured_image_url ?? $item->product->featured_image }}';">
                                     @if(!empty($item->customization_data))
-                                    <div class="cd-on-dark absolute bottom-0 inset-x-0 bg-slate-900/80 py-0.5 text-center text-[9px] text-white font-bold uppercase tracking-wider">
-                                        Custom Art
+                                    <div class="cd-on-dark absolute bottom-0 inset-x-0 bg-slate-900/75 py-0.5 text-center text-[9px] text-white font-bold uppercase tracking-wider">
+                                        Front View
                                     </div>
                                     @endif
                                 </div>

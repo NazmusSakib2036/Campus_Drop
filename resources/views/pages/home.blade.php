@@ -610,11 +610,11 @@
                             <!-- Preset Chips -->
                             <div class="flex flex-wrap items-center gap-1.5 pt-1">
                                 <span class="text-[10px] text-slate-400 font-bold">Try ideas:</span>
+                                <button type="button" @click="samplePrompt = 'Tech laurel badge with code brackets for NUB CSE Day'" class="px-2.5 py-1 rounded-lg bg-violet-600/15 dark:bg-violet-500/20 border border-violet-500/40 hover:bg-violet-600/25 text-[10px] font-bold text-violet-700 dark:text-violet-200 transition">
+                                    ⚡ NUB CSE Day
+                                </button>
                                 <button type="button" @click="samplePrompt = 'Futuristic cyber falcon mascot for BUET Robotics with neon circuit lines'" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[10px] font-bold text-slate-600 dark:text-slate-300 transition">
                                     🤖 BUET Robotics
-                                </button>
-                                <button type="button" @click="samplePrompt = 'Tech laurel badge with code brackets for NUB CSE Day'" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[10px] font-bold text-slate-600 dark:text-slate-300 transition">
-                                    ⚡ NUB CSE Day
                                 </button>
                                 <button type="button" @click="samplePrompt = 'Heritage gold laurel crest with open book for DU Debating'" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[10px] font-bold text-slate-600 dark:text-slate-300 transition">
                                     🏆 DU Debating
@@ -921,18 +921,46 @@
     <!-- ======================================================== -->
     <section class="py-24 bg-slate-100/60 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-16">
+            <div class="text-center max-w-3xl mx-auto mb-12 space-y-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">Student Voices</span>
                 <h2 class="text-3xl sm:text-4xl font-black font-display text-slate-900 dark:text-white mt-1">
                     Loved by Campus Innovators
                 </h2>
+                <!-- Partner Campuses Strip (NUB Priority #1) -->
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-3">
+                    <span class="text-[10px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mr-1">Priority Campus</span>
+                    @foreach($universities as $uni)
+                        @php $isNub = strtoupper($uni->code) === 'NUB'; @endphp
+                        <span class="inline-flex items-center gap-1.5 rounded-full text-xs font-bold transition {{ $isNub ? 'px-3.5 py-1 bg-violet-600 text-white shadow-md shadow-violet-600/25 ring-2 ring-violet-400/40' : 'px-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300' }}"
+                              title="{{ $uni->name }}">
+                            @if($isNub)<span>★</span>@endif
+                            <span>{{ $uni->code }}</span>
+                            @if($isNub)<span class="hidden sm:inline font-medium text-violet-100">— {{ $uni->name }}</span>@endif
+                        </span>
+                    @endforeach
+                </div>
             </div>
 
-            <div data-reveal-grid class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            @php
+                $revCount = $reviews->count();
+                $revGridClass = match (true) {
+                    $revCount <= 1 => 'max-w-md mx-auto grid-cols-1',
+                    $revCount === 2 => 'max-w-3xl mx-auto grid-cols-1 md:grid-cols-2',
+                    $revCount === 3 => 'max-w-5xl mx-auto grid-cols-1 md:grid-cols-3',
+                    default => 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
+                };
+            @endphp
+            <div data-reveal-grid class="grid {{ $revGridClass }} gap-6">
                 @foreach($reviews as $rev)
-                <div class="tilt-3d glass-card p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm space-y-3 flex flex-col justify-between">
+                @php $isNubRev = strtoupper($rev->user->university?->code ?? '') === 'NUB'; @endphp
+                <div class="tilt-3d glass-card p-6 rounded-2xl border {{ $isNubRev ? 'border-violet-500/50 ring-1 ring-violet-500/20' : 'border-slate-200 dark:border-slate-800' }} bg-white dark:bg-slate-900/60 shadow-sm space-y-3 flex flex-col justify-between">
                     <div class="space-y-2">
-                        <div class="text-amber-400 text-xs">★★★★★</div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-amber-400 text-xs">★★★★★</span>
+                            @if($isNubRev)
+                                <span class="px-2 py-0.5 rounded-full bg-violet-600/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 text-[9px] font-black uppercase tracking-wider">★ NUB Priority</span>
+                            @endif
+                        </div>
                         <p class="text-xs text-slate-600 dark:text-slate-300 italic leading-relaxed">
                             "{{ $rev->comment }}"
                         </p>
@@ -941,7 +969,9 @@
                         <img src="{{ $rev->user->avatar_url }}" alt="{{ $rev->user->name }}" class="w-8 h-8 rounded-full border border-violet-500/30 object-cover">
                         <div>
                             <div class="text-xs font-bold text-slate-900 dark:text-white">{{ $rev->user->name }}</div>
-                            <div class="text-[10px] text-slate-500 dark:text-slate-400">{{ $rev->user->university?->code ?? 'Campus Member' }}</div>
+                            <div class="text-[10px] {{ $isNubRev ? 'text-violet-600 dark:text-violet-400 font-bold' : 'text-slate-500 dark:text-slate-400' }}">
+                                {{ $rev->user->university?->code ?? 'Campus Member' }}{{ $isNubRev ? ' — Northern University Bangladesh' : '' }}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1116,6 +1146,34 @@ function homeTemplateShowcase() {
         }
     };
 }
+
+// Floating Back-to-Top button controller
+(function () {
+    const btn = document.getElementById('cd-back-to-top');
+    if (!btn) return;
+    const toggle = () => {
+        const show = window.scrollY > 320;
+        btn.classList.toggle('opacity-0', !show);
+        btn.classList.toggle('translate-y-4', !show);
+        btn.classList.toggle('pointer-events-none', !show);
+        btn.classList.toggle('opacity-100', show);
+        btn.classList.toggle('translate-y-0', show);
+    };
+    window.addEventListener('scroll', toggle, { passive: true });
+    btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    toggle();
+})();
 </script>
 @endpush
+
+<!-- Floating Back-to-Top Button -->
+<button id="cd-back-to-top"
+        type="button"
+        aria-label="Back to top"
+        title="Back to top"
+        class="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-xl shadow-violet-600/35 border border-white/20 flex items-center justify-center transition-all duration-300 opacity-0 translate-y-4 pointer-events-none hover:-translate-y-1 active:scale-95 cursor-pointer">
+    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+    </svg>
+</button>
 @endsection
