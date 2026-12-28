@@ -373,9 +373,10 @@
                             @endforeach
                         </select>
                     </div>
+                    @php $studioMinQty = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Quantity (pcs)</label>
-                        <input type="number" min="1" max="5000" x-model.number="quantity" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Quantity <span class="text-violet-600 dark:text-violet-400">(Min {{ $studioMinQty }})</span></label>
+                        <input type="number" min="{{ $studioMinQty }}" max="500" x-model.number="quantity" @change="if(!quantity || quantity < minOrderQty) quantity = minOrderQty" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold">
                     </div>
                 </div>
 
@@ -445,7 +446,8 @@ function customizerApp() {
         fabricFinish: 'standard',
         selectedFabricName: @json($preloadedCustomization->config_json['fabric_name'] ?? ''),
         garmentSize: @json($preloadedCustomization->config_json['garment_size'] ?? 'L'),
-        quantity: 10,
+        minOrderQty: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
+        quantity: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
 
         customText: '',
         fontFamily: "'Space Grotesk', sans-serif",
@@ -835,7 +837,7 @@ function customizerApp() {
                         "&size=" + encodeURIComponent(this.garmentSize) +
                         "&color=" + encodeURIComponent(this.currentColor) +
                         "&fabric=" + encodeURIComponent(this.selectedFabricName || '') +
-                        "&quantity=" + (this.quantity || 1);
+                        "&quantity=" + Math.max(this.minOrderQty, parseInt(this.quantity, 10) || this.minOrderQty);
                 } else if (data.redirect) {
                     window.location.href = data.redirect;
                 } else if (typeof window.showToast === 'function') {

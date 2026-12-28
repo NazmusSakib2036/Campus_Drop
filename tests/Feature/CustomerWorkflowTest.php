@@ -86,7 +86,7 @@ class CustomerWorkflowTest extends TestCase
             'product_id' => $product->id,
             'size' => 'L',
             'color' => 'Obsidian Black',
-            'quantity' => 2,
+            'quantity' => 20,
             'payment_method' => 'cod',
             'full_name' => 'Test Student',
             'phone' => '+8801700000000',

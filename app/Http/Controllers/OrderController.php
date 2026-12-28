@@ -61,7 +61,10 @@ class OrderController extends Controller
             $selectedSize = $request->query('size', 'L');
             $selectedColor = $request->query('color', 'Obsidian Black');
         }
-        $quantity = max(1, (int) $request->query('quantity', 1));
+        $minOrderQty = max(1, (int) Setting::get('min_order_quantity', 20));
+        $requestedQty = (int) $request->query('quantity', $minOrderQty);
+        $quantity = max($minOrderQty, $requestedQty);
+        $qtyClampedFrom = ($request->filled('quantity') && $requestedQty < $minOrderQty) ? $requestedQty : null;
 
         $selectedFabric = $request->query('fabric');
         if (!$selectedFabric && $customization && !empty($customization->config_json['fabric_name'])) {
@@ -96,7 +99,9 @@ class OrderController extends Controller
             'shippingOutside',
             'freeShippingEnabled',
             'freeShippingThreshold',
-            'quantity'
+            'quantity',
+            'minOrderQty',
+            'qtyClampedFrom'
         ));
     }
 
@@ -105,6 +110,7 @@ class OrderController extends Controller
      */
     public function store(Request $request, PaymentService $paymentService, QrCodeService $qrService)
     {
+        $minOrderQty = max(1, (int) Setting::get('min_order_quantity', 20));
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
             'product_variant_id' => 'nullable|exists:product_variants,id',
@@ -112,7 +118,7 @@ class OrderController extends Controller
             'customization_id' => 'nullable|exists:customizations,id',
             'size' => 'required|string',
             'color' => 'required|string',
-            'quantity' => 'required|integer|min:1|max:500',
+            'quantity' => "required|integer|min:{$minOrderQty}|max:500",
             'payment_method' => 'required|in:bkash,nagad,sslcommerz,cod',
             'delivery_zone' => 'nullable|string|in:campus,inside_dhaka,outside_dhaka',
             'full_name' => 'required|string|max:255',
@@ -122,6 +128,8 @@ class OrderController extends Controller
             'city' => 'required|string|max:100',
             'notes' => 'nullable|string',
             'coupon_code' => 'nullable|string',
+        ], [
+            'quantity.min' => "Minimum order quantity is {$minOrderQty} pcs.",
         ]);
 
         $product = Product::findOrFail($validated['product_id']);

@@ -234,11 +234,12 @@
                 </div>
 
                 <!-- Quantity & Order Actions -->
+                @php $minOrderQty = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
                 <div class="space-y-4 pt-2">
                     <div class="flex items-center gap-3">
-                        <div class="w-32">
-                            <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Quantity</label>
-                            <input type="number" min="1" max="500" x-model.number="quantity" @input="updateEstimatedPrice()" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm text-center font-bold focus:border-violet-500 focus:outline-none">
+                        <div class="w-36">
+                            <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Quantity <span class="text-violet-600 dark:text-violet-400 font-bold">(Min {{ $minOrderQty }})</span></label>
+                            <input type="number" min="{{ $minOrderQty }}" max="500" x-model.number="quantity" @change="clampQuantity()" @blur="clampQuantity()" @input="updateEstimatedPrice()" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm text-center font-bold focus:border-violet-500 focus:outline-none">
                         </div>
                         <div class="flex-1">
                             <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Estimated Unit Price</label>
@@ -357,7 +358,8 @@ function productDetailApp() {
         lightboxOpen: false,
         selectedColor: 'Obsidian Black',
         selectedSize: 'L',
-        quantity: 1,
+        minOrderQty: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
+        quantity: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
         estimatedUnitPrice: {{ $product->base_price }},
         showSizeModal: false,
         sizeForm: { height: 175, weight: 68, fit: 'regular' },
@@ -369,8 +371,20 @@ function productDetailApp() {
             this.selectedTitle = title;
         },
 
+        clampQuantity() {
+            const val = parseInt(this.quantity, 10);
+            if (isNaN(val) || val < this.minOrderQty) {
+                this.quantity = this.minOrderQty;
+                if (typeof window.showToast === 'function') {
+                    window.showToast('warning', `Minimum order quantity is ${this.minOrderQty} pcs.`);
+                }
+            } else if (val > 500) {
+                this.quantity = 500;
+            }
+        },
+
         async updateEstimatedPrice() {
-            if (this.quantity < 1) this.quantity = 1;
+            const calcQty = Math.max(this.minOrderQty, parseInt(this.quantity, 10) || this.minOrderQty);
             try {
                 const res = await fetch("{{ route('api.products.estimate-price') }}", {
                     method: 'POST',
@@ -381,7 +395,7 @@ function productDetailApp() {
                     },
                     body: JSON.stringify({
                         base_price: {{ $product->base_price }},
-                        quantity: this.quantity,
+                        quantity: calcQty,
                     })
                 });
                 const data = await res.json();

@@ -1347,6 +1347,17 @@ class DashboardController extends Controller
      */
     public function adminSettings()
     {
+        Setting::firstOrCreate(
+            ['key' => 'min_order_quantity'],
+            [
+                'value' => '20',
+                'type' => 'integer',
+                'group' => 'pricing',
+                'label' => 'Minimum Order Quantity (MOQ)',
+                'description' => 'Minimum pieces required to place any order. Also sets the initial default quantity across products, studios, and checkout.',
+            ]
+        );
+
         $shippingSettings = Setting::where('group', 'shipping')->get();
         $pricingSettings = Setting::where('group', 'pricing')->get();
         $monetizationSettings = Setting::where('group', 'monetization')->get();
@@ -1361,6 +1372,13 @@ class DashboardController extends Controller
     {
         $data = $request->input('settings', $request->except(['_token']));
 
+        if (array_key_exists('min_order_quantity', $data)) {
+            $request->validate([
+                'min_order_quantity' => 'required|integer|min:1|max:500',
+            ]);
+            $data['min_order_quantity'] = (string) max(1, min(500, (int) $data['min_order_quantity']));
+        }
+
         foreach ($data as $key => $val) {
             $setting = Setting::where('key', $key)->first();
             if ($setting) {
@@ -1371,8 +1389,9 @@ class DashboardController extends Controller
             }
         }
 
-        ActivityLogger::log('admin', 'admin.settings_updated', 'Marketplace shipping rates, commission fees, and pricing tiers updated.', 'info', Auth::id());
-        return back()->with('success', 'Marketplace shipping rates, commission fees, and bulk pricing tiers updated live!');
+        $moq = Setting::get('min_order_quantity', 20);
+        ActivityLogger::log('admin', 'admin.settings_updated', "Marketplace settings updated (MOQ: {$moq} pcs).", 'info', Auth::id(), ['min_order_quantity' => (int) $moq]);
+        return back()->with('success', "Marketplace shipping rates, pricing rules, and Minimum Order Qty ({$moq} pcs) updated live!");
     }
 
     /**

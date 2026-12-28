@@ -272,10 +272,11 @@
                 <span>Garment:</span>
                 <strong class="text-slate-800 dark:text-slate-200 capitalize font-bold" x-text="garmentType + ' (' + garmentSize + ')'"></strong>
             </div>
+            @php $propMinQty = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
             <div class="flex items-center justify-between gap-2">
-                <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Order Quantity:</label>
+                <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Order Qty <span class="text-[10px] text-violet-600 dark:text-violet-400 font-bold">(Min {{ $propMinQty }})</span>:</label>
                 <div class="flex items-center gap-1">
-                    <input type="number" min="1" max="500" x-model.number="costQty" class="w-16 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center font-bold">
+                    <input type="number" min="{{ $propMinQty }}" max="500" x-model.number="costQty" @change="if(!costQty || costQty < minOrderQty) costQty = minOrderQty" class="w-16 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center font-bold">
                     <span class="text-[10px] text-slate-500 font-semibold">pcs</span>
                 </div>
             </div>

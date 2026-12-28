@@ -6,6 +6,7 @@
 <div class="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 py-8 sm:py-12 transition-colors duration-200" x-data="checkoutApp({
     unitPrice: {{ $unitPrice }},
     quantity: {{ $quantity }},
+    minOrderQty: {{ $minOrderQty }},
     shippingCampus: {{ $shippingCampus }},
     shippingInside: {{ $shippingInside }},
     shippingOutside: {{ $shippingOutside }},
@@ -42,7 +43,7 @@
             <input type="hidden" name="product_id" value="{{ $product->id }}">
             <input type="hidden" name="size" value="{{ $selectedSize }}">
             <input type="hidden" name="color" value="{{ $selectedColor }}">
-            <input type="hidden" name="quantity" value="{{ $quantity }}">
+            <input type="hidden" name="quantity" :value="quantity">
             <input type="hidden" name="delivery_zone" :value="deliveryZone">
             <input type="hidden" name="payment_method" value="cod">
 
@@ -296,9 +297,15 @@
                     <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center justify-between">
                         <span>Order Summary</span>
                         <span class="text-xs px-2.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-600/20 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-500/30 font-bold font-mono">
-                            {{ $quantity }} {{ $quantity > 1 ? 'Items' : 'Item' }}
+                            <span x-text="quantity">{{ $quantity }}</span> <span x-text="quantity > 1 ? 'Items' : 'Item'">{{ $quantity > 1 ? 'Items' : 'Item' }}</span>
                         </span>
                     </h3>
+
+                    @if(!empty($qtyClampedFrom))
+                        <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] font-medium">
+                            Minimum order quantity is <strong>{{ $minOrderQty }} pcs</strong>. Your quantity was automatically adjusted from {{ $qtyClampedFrom }} to {{ $minOrderQty }}.
+                        </div>
+                    @endif
 
                     @php
                         $previewUrl = $customization
@@ -333,8 +340,33 @@
                                 </div>
                             @endif
                             <div class="text-xs text-violet-700 dark:text-cyan-400 font-bold mt-1.5 font-mono">
-                                {{ $quantity }} &times; BDT {{ number_format($unitPrice, 2) }}
+                                <span x-text="quantity">{{ $quantity }}</span> &times; BDT {{ number_format($unitPrice, 2) }}
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Order Quantity Stepper (Admin-Controlled MOQ) -->
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800 dark:text-slate-200">Order Quantity <span class="text-rose-500 font-bold">*</span></div>
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Minimum order: <strong class="text-violet-600 dark:text-violet-300">{{ $minOrderQty }} pcs</strong></div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button"
+                                    @click="decrementQty()"
+                                    :disabled="quantity <= minOrderQty"
+                                    class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-black text-sm hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">&minus;</button>
+                            <input type="number"
+                                   :min="minOrderQty"
+                                   max="500"
+                                   x-model.number="quantity"
+                                   @change="clampQty()"
+                                   @blur="clampQty()"
+                                   class="w-16 h-8 px-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs text-center font-mono font-bold focus:border-violet-500 focus:outline-none">
+                            <button type="button"
+                                    @click="incrementQty()"
+                                    :disabled="quantity >= 500"
+                                    class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-black text-sm hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">+</button>
                         </div>
                     </div>
 
@@ -381,7 +413,7 @@
                     <!-- Price Calculations Breakdown -->
                     <div class="space-y-2.5 text-xs pt-3 border-t border-slate-200 dark:border-slate-800/80">
                         <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                            <span>Subtotal ({{ $quantity }} {{ $quantity > 1 ? 'items' : 'item' }}):</span>
+                            <span>Subtotal (<span x-text="quantity">{{ $quantity }}</span> <span x-text="quantity > 1 ? 'items' : 'item'">{{ $quantity > 1 ? 'items' : 'item' }}</span>):</span>
                             <span class="font-bold text-slate-900 dark:text-white font-mono">BDT <span x-text="subtotal.toFixed(2)"></span></span>
                         </div>
 
@@ -435,7 +467,8 @@
 function checkoutApp(config) {
     return {
         unitPrice: config.unitPrice || 0,
-        quantity: config.quantity || 1,
+        minOrderQty: config.minOrderQty || 20,
+        quantity: Math.max(config.minOrderQty || 20, config.quantity || 20),
         shippingCampus: config.shippingCampus || 50,
         shippingInside: config.shippingInside || 75,
         shippingOutside: config.shippingOutside || 150,
@@ -480,6 +513,36 @@ function checkoutApp(config) {
 
         setDeliveryZone(zone) {
             this.deliveryZone = zone;
+        },
+
+        clampQty() {
+            const parsed = parseInt(this.quantity, 10);
+            if (isNaN(parsed) || parsed < this.minOrderQty) {
+                this.quantity = this.minOrderQty;
+                if (window.showToast) {
+                    window.showToast('warning', `Minimum order quantity is ${this.minOrderQty} pcs.`);
+                }
+            } else if (parsed > 500) {
+                this.quantity = 500;
+            } else {
+                this.quantity = parsed;
+            }
+        },
+
+        incrementQty() {
+            this.quantity = Math.min(500, (parseInt(this.quantity, 10) || this.minOrderQty) + 1);
+        },
+
+        decrementQty() {
+            const next = (parseInt(this.quantity, 10) || this.minOrderQty) - 1;
+            if (next < this.minOrderQty) {
+                this.quantity = this.minOrderQty;
+                if (window.showToast) {
+                    window.showToast('warning', `Minimum order quantity is ${this.minOrderQty} pcs.`);
+                }
+                return;
+            }
+            this.quantity = next;
         },
 
         showComingSoon(provider) {

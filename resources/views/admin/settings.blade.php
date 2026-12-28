@@ -77,8 +77,10 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 @foreach($pricingSettings as $p)
-                <div class="space-y-1.5 p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                    <label class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $p->label ?? ucwords(str_replace('_', ' ', $p->key)) }}</label>
+                <div class="space-y-1.5 p-4 rounded-xl {{ $p->key === 'min_order_quantity' ? 'bg-violet-50/80 dark:bg-violet-500/10 border-2 border-violet-400/60 dark:border-violet-500/40' : 'bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800' }}">
+                    <label class="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                        {{ $p->key === 'min_order_quantity' ? '📦 ' : '' }}{{ $p->label ?? ucwords(str_replace('_', ' ', $p->key)) }}
+                    </label>
                     <div class="relative">
                         @if(str_contains($p->key, 'discount'))
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">%</span>
@@ -90,7 +92,7 @@
                                    class="w-full pl-7 pr-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-mono font-bold focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15">
                         @else
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">pcs</span>
-                            <input type="number" step="1" name="{{ $p->key }}" value="{{ old($p->key, $p->value) }}" required
+                            <input type="number" step="1" min="1" max="{{ $p->key === 'min_order_quantity' ? '500' : '10000' }}" name="{{ $p->key }}" value="{{ old($p->key, $p->value) }}" required
                                    class="w-full pl-3 pr-9 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-mono font-bold focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15">
                         @endif
                     </div>

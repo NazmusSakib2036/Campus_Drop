@@ -1916,10 +1916,11 @@
 
             <div class="p-6 overflow-y-auto studio-scroll space-y-5">
                 <!-- Calculator Inputs -->
+                @php $editorMinQty = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Order Quantity</label>
-                        <input type="number" min="1" max="10000" x-model="costQty" @input="recalculateCost()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Order Quantity <span class="text-violet-600 dark:text-violet-400">(Min {{ $editorMinQty }})</span></label>
+                        <input type="number" min="{{ $editorMinQty }}" max="500" x-model.number="costQty" @change="if(!costQty || costQty < minOrderQty) costQty = minOrderQty; recalculateCost()" @input="recalculateCost()" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Print Technology</label>
@@ -2237,7 +2238,8 @@ function editorApp() {
         showCostModal: false,
         showSavedDesignsModal: false,
         savedDesignsList: @json($formattedSavedDesigns ?? []),
-        costQty: 50,
+        minOrderQty: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
+        costQty: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
         costMethod: 'dtf',
         costLocations: 1,
         costCalculation: null,
@@ -4748,7 +4750,9 @@ function editorApp() {
 
                 if (data.success && data.customization_id) {
                     this.customizationId = data.customization_id;
-                    const targetQty = customQty || this.costQty || 1;
+                    const rawQty = parseInt(customQty ?? this.costQty, 10) || this.minOrderQty;
+                    const targetQty = Math.max(this.minOrderQty, rawQty);
+                    this.costQty = targetQty;
                     const checkoutUrl = "{{ route('checkout') }}?customization_id=" + data.customization_id +
                         "&product_id=" + this.productId +
                         "&size=" + encodeURIComponent(this.garmentSize) +

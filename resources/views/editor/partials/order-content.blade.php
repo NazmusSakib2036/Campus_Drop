@@ -35,19 +35,20 @@
         </div>
 
         <!-- Quantity Input with Quick Preset Chips -->
+        @php $ordMinQty = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
         <div class="space-y-1.5 pt-1">
             <div class="flex items-center justify-between text-xs">
-                <label class="font-bold text-slate-700 dark:text-slate-300">Order Quantity:</label>
+                <label class="font-bold text-slate-700 dark:text-slate-300">Order Qty <span class="text-[10px] text-violet-600 dark:text-violet-400">(Min {{ $ordMinQty }})</span>:</label>
                 <div class="flex items-center gap-1">
-                    <input type="number" min="1" max="1000" x-model.number="costQty" @input="recalculateCost()" class="w-20 px-2 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center font-bold">
+                    <input type="number" min="{{ $ordMinQty }}" max="500" x-model.number="costQty" @change="if(!costQty || costQty < minOrderQty) costQty = minOrderQty; recalculateCost()" @input="recalculateCost()" class="w-20 px-2 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center font-bold">
                     <span class="text-[11px] text-slate-500 font-semibold">pcs</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 pt-1">
-                <button type="button" @click="costQty = 20; recalculateCost()" :class="costQty === 20 ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">20 pcs</button>
-                <button type="button" @click="costQty = 50; recalculateCost()" :class="costQty === 50 ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">50 pcs</button>
-                <button type="button" @click="costQty = 100; recalculateCost()" :class="costQty === 100 ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">100 pcs</button>
-                <button type="button" @click="costQty = 250; recalculateCost()" :class="costQty === 250 ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">250 pcs</button>
+                <button type="button" @click="costQty = minOrderQty; recalculateCost()" :class="costQty === minOrderQty ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">{{ $ordMinQty }} pcs</button>
+                <button type="button" @click="costQty = Math.max(minOrderQty, 50); recalculateCost()" :class="costQty === Math.max(minOrderQty, 50) ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">50 pcs</button>
+                <button type="button" @click="costQty = Math.max(minOrderQty, 100); recalculateCost()" :class="costQty === Math.max(minOrderQty, 100) ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">100 pcs</button>
+                <button type="button" @click="costQty = Math.max(minOrderQty, 250); recalculateCost()" :class="costQty === Math.max(minOrderQty, 250) ? 'bg-violet-600 text-white font-bold' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="flex-1 py-1 rounded-lg text-[10px] transition font-semibold">250 pcs</button>
             </div>
         </div>
 
