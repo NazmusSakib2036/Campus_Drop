@@ -1,0 +1,98 @@
+\begin{thebibliography}{12}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Anand and Aron(2003)]{anand2003group}
+Krishnan~S. Anand and Ravi Aron.
+\newblock Group buying on the web: A comparison of price-discovery mechanisms.
+\newblock \emph{Management Science}, 49\penalty0 (11):\penalty0 1546--1562,
+  2003.
+\newblock \doi{10.1287/mnsc.49.11.1546.20582}.
+
+\bibitem[Cao et~al.(2023)Cao, Chai, Hao, Zhang, Chen, and
+  Wang]{cao2023difffashion}
+Shidong Cao, Wenhao Chai, Shengyu Hao, Yanting Zhang, Hangyue Chen, and Gaoang
+  Wang.
+\newblock {DiffFashion}: Reference-based fashion design with structure-aware
+  transfer by diffusion models.
+\newblock \emph{IEEE Transactions on Multimedia}, 2023.
+
+\bibitem[Evdushenko and Shmatko(2026)]{evdushenko2026digital}
+Elena~Vladimirovna Evdushenko and Marianna~Vladimirovna Shmatko.
+\newblock Development of a digital platform with an integrated {3D}
+  configurator for clothing customization.
+\newblock \emph{Russian Digital Libraries Journal}, 29\penalty0 (1):\penalty0
+  207--239, 2026.
+\newblock \doi{10.26907/1562-5419-2026-29-1-207-239}.
+
+\bibitem[Huynh et~al.(2022)Huynh, Tran, Vu, and Nguyen]{huynh2022laravel}
+Thanh~Son Huynh, Duc~Tung Tran, Quoc~Hung Vu, and Luong Anh~Tuan Nguyen.
+\newblock Design and implementation of web application based on {MVC} {Laravel}
+  architecture.
+\newblock \emph{European Journal of Electrical Engineering and Computer
+  Science}, 6\penalty0 (4):\penalty0 23--29, 2022.
+\newblock \doi{10.24018/ejece.2022.6.4.448}.
+
+\bibitem[Jain et~al.(2023)Jain, Xie, and Abbeel]{jain2023vectorfusion}
+Ajay Jain, Amber Xie, and Pieter Abbeel.
+\newblock {VectorFusion}: {Text-to-SVG} by abstracting pixel-based diffusion
+  models.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, 2023.
+
+\bibitem[Javor{\v{s}}ek and Javor{\v{s}}ek(2011)]{javorsek2011colour}
+Dejana Javor{\v{s}}ek and Andrej Javor{\v{s}}ek.
+\newblock Colour management in digital textile printing.
+\newblock \emph{Coloration Technology}, 127:\penalty0 235--239, 2011.
+\newblock \doi{10.1111/j.1478-4408.2011.00304.x}.
+
+\bibitem[Nestler et~al.(2021)Nestler, Karessli, Hajjar, Weffer, and
+  Shirvany]{nestler2021sizeflags}
+Andrea Nestler, Nour Karessli, Karl Hajjar, Rodrigo Weffer, and Reza Shirvany.
+\newblock {SizeFlags}: Reducing size and fit related returns in fashion
+  e-commerce.
+\newblock In \emph{Proceedings of the 27th ACM SIGKDD Conference on Knowledge
+  Discovery and Data Mining (KDD '21)}, 2021.
+\newblock \doi{10.1145/3447548.3467160}.
+
+\bibitem[Piller(2005)]{piller2005mass}
+Frank~T. Piller.
+\newblock Mass customization: Reflections on the state of the concept.
+\newblock \emph{International Journal of Flexible Manufacturing Systems},
+  16:\penalty0 313--334, 2005.
+\newblock \doi{10.1007/s10696-005-5170-x}.
+
+\bibitem[Pine(1993)]{pine1993mass}
+B.~Joseph Pine.
+\newblock \emph{Mass Customization: The New Frontier in Business Competition}.
+\newblock Harvard Business School Press, Boston, MA, 1993.
+\newblock ISBN 978-0875843728.
+
+\bibitem[Sheikh et~al.(2019)Sheikh, Guigoures, Koriagin, Ho, Shirvany,
+  Vollgraf, and Bergmann]{sheikh2019deep}
+Abdul-Saboor Sheikh, Romain Guigoures, Evgenii Koriagin, Yuen~King Ho, Reza
+  Shirvany, Roland Vollgraf, and Urs Bergmann.
+\newblock A deep learning system for predicting size and fit in fashion
+  e-commerce.
+\newblock In \emph{Proceedings of the 13th ACM Conference on Recommender
+  Systems (RecSys '19)}, 2019.
+\newblock \doi{10.1145/3298689.3347006}.
+
+\bibitem[von Hippel(2001)]{vonhippel2001user}
+Eric von Hippel.
+\newblock Perspective: User toolkits for innovation.
+\newblock \emph{Journal of Product Innovation Management}, 18\penalty0
+  (4):\penalty0 247--257, 2001.
+\newblock \doi{10.1111/1540-5885.1840247}.
+
+\bibitem[Wu et~al.(2025)Wu, Su, and Liao]{wu2025chat2svg}
+Ronghuan Wu, Wanchao Su, and Jing Liao.
+\newblock {Chat2SVG}: Vector graphics generation with large language models and
+  image diffusion models.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, 2025.
+
+\end{thebibliography}

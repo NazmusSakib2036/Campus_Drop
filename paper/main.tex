@@ -10,6 +10,7 @@
 \usepackage{natbib}
 \usepackage{xcolor}
 \usepackage{hyperref}
+\emergencystretch=2em
 
 \hypersetup{
     colorlinks=true,
@@ -41,199 +42,241 @@
 \maketitle
 
 \begin{abstract}
-Student clubs, university departments, and small event teams regularly procure custom apparel such as jerseys, T-shirts, hoodies, caps, and tote bags. In practice, this workflow is fragmented across separate graphic editors, messaging threads for design voting, manual spreadsheets for sizing and batch discounts, and email handoffs to garment printers. We present \textbf{CampusDrop}, a web-based platform implemented in Laravel~12, MySQL, Fabric.js, and Three.js that connects these stages inside a single browser application. The system provides a multi-panel 2D design editor with 100 preset garment templates and 20 tileable SVG patterns, a procedural 3D viewer synchronized with the 2D canvas, a credit-metered AI design studio backed by Google Gemini with local procedural vector fallback, a PDF-compatible \texttt{.ai} export pipeline with algebraic RGB-to-CMYK conversion, group-buying campaigns with tiered pricing, and role-based portals for students, club representatives, suppliers, and administrators. Rather than proposing a new generative model or rendering algorithm, this paper documents the integrated software architecture, mathematical pricing and color-conversion formulations, and an honest audit of the current implementation. Executing the repository's 49 PHPUnit tests yields 45 passing and 4 failing regression tests (468 assertions). We also disclose concrete engineering issues found during inspection---including unaligned discount schedules across two modules, a hard-coded confidence label in the rule-based size recommender, and the lack of ICC-profiled textile color calibration, human usability studies, or physical print measurements---and outline what additional evidence is needed for future empirical validation.
+Student clubs, university departments, and small event teams regularly procure custom apparel such as jerseys, T-shirts, hoodies, caps, and tote bags. In practice, this workflow is fragmented across separate graphic editors, messaging threads for design voting, manual spreadsheets for sizing and batch discounts, and email handoffs to garment printers. We present \textbf{CampusDrop}, a web-based platform implemented in Laravel~12, MySQL (with SQLite support for isolated testing), Fabric.js, and Three.js that connects these stages inside a single browser application. The system integrates a multi-panel 2D design studio with 100 preset templates and 20 tileable SVG patterns, a procedural 3D customizer synchronized with bidirectional 3D-to-2D state transfer, a credit-metered AI design studio backed by Google Gemini with deterministic vector fallback, a PDF-compatible \texttt{.ai} and ZIP print-pack export pipeline annotated with algebraic CMYK values, a unified custom-order pricing engine enforcing admin-configurable minimum order quantities (MOQ), group-buying campaigns, role-based portals for customers, club representatives, suppliers, and administrators, an activity audit trail, hardened authentication (6-digit email verification OTP, custom image CAPTCHA, Google OAuth with post-login role selection, and encrypted-job password reset OTP), and a bilingual (English/Bangla) queued email notification system with pure-PHP white-theme PDF invoices and unguessable tracking tokens. Rather than proposing a new generative model or rendering algorithm, this paper documents the integrated software architecture, mathematical pricing and color-conversion formulations, and a transparent audit of the repository at commit \texttt{c24d616} (with two local seeder/test alignment fixes). Executing the repository's full automated PHPUnit suite against an isolated freshly migrated SQLite database passes all 77 tests (875 assertions, 9.82~s). We also disclose concrete remaining limitations---including coexistence of a legacy pricing service used on one catalog endpoint, simulated payment and courier gateways, lack of ICC-profiled textile color calibration, a hard-coded confidence string in the rule-based size recommender, mocked external integrations in automated tests, and the absence of human usability, WebGL, or concurrency benchmarks.
 \end{abstract}
 
-\noindent\textbf{Keywords:} mass customization, web-based 3D configurator, vector graphics, AI-assisted design, group buying, Laravel MVC, software architecture.
+\noindent\textbf{Keywords:} mass customization, web-based 3D configurator, vector graphics, AI-assisted design, group buying, Laravel MVC, transactional messaging, software architecture.
 
 \section{Introduction}
-Ordering custom merchandise for university events typically requires coordinating several unrelated tools. Organizers collect logo concepts in chat groups, ask a student designer to mock up garments in desktop software, gather individual sizes and quantities in spreadsheets, negotiate batch pricing informally with local printing shops, and convert RGB artwork to CMYK before production. When designs change mid-cycle, preview images, spreadsheets, and print files fall out of sync.
+Ordering custom merchandise for university events typically requires coordinating several unrelated tools. Organizers collect logo concepts in chat groups, ask a student designer to mock up garments in desktop software, gather individual sizes and quantities in spreadsheets, negotiate batch pricing informally with local printing shops, and convert RGB artwork to CMYK before production. When designs change mid-cycle, preview images, spreadsheets, and print files fall out of sync, and status updates are relayed manually between organizers and suppliers.
 
-Mass customization frameworks \citep{pine1993mass,piller2004mass} and user innovation toolkits \citep{vonhippel2001user} argue that shifting configuration tasks to end users reduces coordination overhead when the interface provides immediate visual feedback and respects manufacturing constraints. On the modern web, browser graphics libraries allow both 2D vector editing and real-time 3D preview without desktop installation. At the same time, recent work on generative fashion and text-to-SVG models \citep{jain2023vectorfusion,cao2023difffashion,wu2025chat2svg} suggests that non-designers can explore initial artwork concepts from text prompts.
+Mass customization frameworks \citep{pine1993mass,piller2005mass} and user innovation toolkits \citep{vonhippel2001user} argue that shifting configuration tasks to end users reduces coordination overhead when the interface provides immediate visual feedback and respects manufacturing constraints. On the modern web, browser graphics libraries allow both 2D vector editing and real-time 3D preview without desktop installation. At the same time, recent work on generative fashion and text-to-SVG models \citep{jain2023vectorfusion,cao2023difffashion,wu2025chat2svg} suggests that non-designers can explore initial artwork concepts from text prompts.
 
-However, existing tools usually address only one piece of the campus merchandise pipeline. Design tools rarely connect to group-buying price tiers or factory production states; e-commerce 3D configurators typically emphasize single-piece retail rather than multi-role club approval and batch dispatch; and generative image tools output raster pictures rather than editable garment panels annotated for local print shops.
+However, existing tools usually address only one piece of the campus merchandise pipeline. Design tools rarely connect to minimum order quantities, group-buying price tiers, or factory dispatch states; e-commerce 3D configurators typically emphasize single-piece retail rather than multi-role club approval and batch print-pack export; and operational concerns such as bilingual transactional email, supplier data isolation, and account security are often omitted from academic prototypes.
 
 This paper describes \textbf{CampusDrop}, an implemented full-stack web platform built to consolidate these workflows for university communities. Our contributions are strictly engineering- and systems-focused:
 \begin{enumerate}
-  \item A unified MVC architecture (14 controllers, 39 Eloquent models, 11 domain services, 47 MySQL tables, and 136 routes) linking 2D/3D garment editing, AI-assisted ideation, collective ordering, and multi-role fulfillment.
-  \item A synchronized 2D-to-3D browser studio connecting Fabric.js front, back, and sleeve canvases to procedural Three.js garments, paired with a server-side generator that exports PDF-compatible \texttt{.ai} print packs annotated with CMYK values.
-  \item A transparent implementation audit documenting automated test results (45 passed, 4 failed), discrepancies between modules (e.g., pricing tier schedules and sizing heuristics), and limitations relative to ICC-profiled textile printing and empirical HCI evaluation.
+  \item A layered MVC architecture audited at commit \texttt{c24d616} comprising 16 controllers, 47 Eloquent models, 21 domain services, 24 migrations, 55 relational tables, 173 defined routes, 3 mailables, 2 queued jobs, and 3 form requests linking 2D/3D garment editing, AI-assisted ideation, collective ordering, authentication security, transactional messaging, and multi-role fulfillment.
+  \item A synchronized 2D/3D browser studio connecting Fabric.js front, back, and sleeve canvases to procedural Three.js garments with full 3D-to-2D transfer, paired with a unified custom-order pricing service (\texttt{CustomOrderPricing}), admin-configurable MOQ enforcement, and a server-side exporter producing PDF-compatible \texttt{.ai} print packs, PNG mockups, and ZIP bundles.
+  \item A hardened account and notification subsystem combining hashed 6-digit registration verification and password-reset OTPs, single-use GD-based image CAPTCHAs, Google OAuth 2.0 via Laravel Socialite with post-login role selection, queued EN/BN HTML/text emails with pure-PHP PDF invoices, token-based customer order tracking without supplier exposure, and comprehensive activity logging.
+  \item A transparent implementation audit reporting exact fresh-install verification (77/77 PHPUnit tests passing, 875 assertions), quantified divergence between \texttt{CustomOrderPricing} and the legacy \texttt{PricingService} endpoint, and concrete engineering limitations relative to ICC-profiled textile printing and empirical HCI evaluation.
 \end{enumerate}
 
 \section{Related Work}
 \paragraph{Mass Customization and 3D Web Configurators.}
-\citet{pine1993mass} formalized mass customization as producing individualized goods near mass-production efficiency, while \citet{vonhippel2001user} defined five properties of effective user toolkits, including trial-and-error learning and solution-space constraints. \citet{piller2004mass} later emphasized the operational burden of integrating co-design interfaces with downstream fulfillment. Most closely related to our frontend viewer, \citet{evdushenko2026digital} developed a multi-brand web platform with an integrated Three.js WebGL 3D clothing configurator fed by pre-simulated CLO3D/Marvelous Designer glTF assets. Unlike their focus on photorealistic glTF simulation pipelines for retail pre-orders, CampusDrop generates procedural Three.js silhouettes directly in JavaScript so that live 2D Fabric.js canvases, gradients, and tileable patterns map onto front, back, and sleeve surfaces inside a club-to-factory ordering workflow.
+\citet{pine1993mass} formalized mass customization as producing individualized goods near mass-production efficiency, while \citet{vonhippel2001user} defined five properties of effective user toolkits, including trial-and-error learning and solution-space constraints. \citet{piller2005mass} emphasized the operational burden of integrating co-design interfaces with downstream fulfillment. Most closely related to our frontend viewer, \citet{evdushenko2026digital} developed a multi-brand web platform with an integrated Three.js WebGL 3D clothing configurator fed by pre-simulated CLO3D/Marvelous Designer glTF assets. Unlike their focus on photorealistic glTF simulation pipelines for retail pre-orders, CampusDrop generates procedural Three.js silhouettes directly in JavaScript so that live 2D Fabric.js canvases, gradients, and tileable patterns map onto front, back, and sleeve surfaces inside a club-to-factory ordering workflow.
 
 \paragraph{AI-Assisted Vector and Fashion Design.}
-Early text-to-SVG pipelines such as VectorFusion \citep{jain2023vectorfusion} relied on score distillation sampling over pixel diffusion models, which is computationally expensive for interactive web tools. Subsequent work such as Chat2SVG \citep{wu2025chat2svg} combined large language models (LLMs) to produce structured SVG templates with diffusion refinement. In apparel-specific synthesis, DiffFashion \citep{cao2023difffashion} applied structure-aware diffusion transfer using semantic masks to preserve garment geometry. CampusDrop does not train a custom diffusion or SVG model; instead, it wraps external multimodal APIs (Google Gemini image and SVG synthesis, with OpenAI support) behind a credit-metered service with deterministic procedural SVG fallback when keys or quotas are unavailable.
+Early text-to-SVG pipelines such as VectorFusion \citep{jain2023vectorfusion} relied on score distillation sampling over pixel diffusion models, which is computationally expensive for interactive web tools. Subsequent work such as Chat2SVG \citep{wu2025chat2svg} combined large language models (LLMs) to produce structured SVG templates with diffusion refinement. In apparel-specific synthesis, DiffFashion \citep{cao2023difffashion} applied structure-aware diffusion transfer using semantic masks to preserve garment geometry. CampusDrop does not train a custom diffusion or SVG model; instead, it wraps external multimodal APIs (Google Gemini image and SVG synthesis) behind a credit-metered service with deterministic procedural SVG fallback when keys or quotas are unavailable.
 
 \paragraph{Color Management in Digital Textile Printing.}
 \citet{javorsek2011colour} demonstrated that reliable screen-to-fabric color reproduction requires device characterization, ICC profiles, and substrate-specific printer calibration rather than naive mathematical conversion. CampusDrop currently implements only algebraic sRGB-to-CMYK conversion for pre-press specification labels and PDF vector streams; it does not perform spectral characterization or ICC profiling. We treat this distinction explicitly as a limitation rather than a solved problem.
 
 \paragraph{Group Buying, Size Recommendation, and MVC Engineering.}
-\citet{anand2003group} analyzed web-based group-buying mechanisms under demand uncertainty, showing how dynamic price schedules coordinate buyers through volume thresholds. CampusDrop applies static step-function discounts rather than auction-based price discovery. In garment sizing, industrial systems such as \citet{sheikh2019deep} and SizeFlags \citep{nestler2021sizeflags} apply deep learning and Bayesian inference over historical purchase and return logs to predict personalized fit. Without historical return datasets, CampusDrop uses a transparent, deterministic height/weight rule table. Finally, our backend structure follows the layered Laravel MVC architecture studied by \citet{nguyen2022laravel}, separating HTTP routing, Blade presentation, Eloquent persistence, and domain service logic.
+\citet{anand2003group} analyzed web-based group-buying mechanisms under demand uncertainty, showing how dynamic price schedules coordinate buyers through volume thresholds. CampusDrop applies static step-function discounts rather than auction-based price discovery. In garment sizing, industrial systems such as \citet{sheikh2019deep} and SizeFlags \citep{nestler2021sizeflags} apply deep learning and Bayesian inference over historical purchase and return logs to predict personalized fit. Without historical return datasets, CampusDrop uses a transparent, deterministic height/weight rule table. Finally, our backend structure follows the layered Laravel MVC architecture studied by \citet{huynh2022laravel}, separating HTTP routing, Blade presentation, Eloquent persistence, and domain service logic.
 
 \section{Methodology and System Architecture}
-CampusDrop is organized as a four-layer web application (Figure~\ref{fig:arch}) following Laravel's MVC convention \citep{nguyen2022laravel} coupled with client-side canvas and WebGL engines.
+CampusDrop is organized as a four-layer web application (Figure~\ref{fig:arch}) following Laravel's MVC convention \citep{huynh2022laravel} coupled with client-side canvas and WebGL engines, asynchronous job queues, and configurable security middleware.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.96\textwidth]{figures/fig1_architecture.png}
-  \caption{Layered architecture of CampusDrop audited directly from the repository. Client-side 2D/3D studios communicate with Laravel~12.70.2 controllers via CSRF-protected JSON \texttt{fetch()} requests and server-rendered Blade views. Pre-press export and AI synthesis services persist artifacts to MySQL and local filesystem storage.}
+  \includegraphics[width=0.98\textwidth]{figures/fig1_architecture.png}
+  \caption{Four-layer architecture of CampusDrop audited directly from commit \texttt{c24d616}. Client-side 2D/3D studios communicate with Laravel~12.70.2 controllers via CSRF-protected JSON \texttt{fetch()} requests and server-rendered Blade views. Security middleware, pricing, AI synthesis, pre-press export, and queued bilingual email notifications share a 55-table relational schema.}
   \label{fig:arch}
 \end{figure*}
 
 \subsection{Layer Responsibilities}
 \begin{itemize}
-  \item \textbf{Presentation Layer:} Server-rendered Blade templates styled with Tailwind CSS~v4 and lightweight Alpine.js reactivity host four role-specific portals (Customer, Club Representative, Supplier, and Admin). Interactive design tasks run inside two specialized browser modules: \texttt{editor-2d.js} (Fabric.js~v5.5.2) for multi-panel vector composition and \texttt{customizer-3d.js} (Three.js~v0.173.0) for 360$^\circ$ procedural garment inspection.
-  \item \textbf{Application and Routing Layer:} \texttt{routes/web.php} defines 136 routes protected by session authentication and custom \texttt{RoleMiddleware}. Fourteen controllers delegate business rules to eleven domain services, including pricing, sizing, QR generation, and payment handling.
-  \item \textbf{Synthesis and Pre-Press Layer:} \texttt{AiDesignService} orchestrates prompt enhancement and fallback generation; \texttt{ColorConverter} formats hex/named colors as CMYK values; and \texttt{AiPrintFileGenerator} builds downloadable PDF-compatible \texttt{.ai} print packs containing assembled panel artwork and production metadata.
-  \item \textbf{Persistence Layer:} A relational MySQL schema (\texttt{Cammpus\_drop}) defined across 17 migrations spans 47 tables mapped to 39 Eloquent models. Saved garment configurations store Fabric.js JSON scene graphs alongside PNG preview paths and generated \texttt{.ai} file references in the \texttt{customizations} table.
+  \item \textbf{Presentation and Studio Layer:} Server-rendered Blade templates styled with Tailwind CSS~v4.0.0 and Alpine.js~v3.17.6 reactivity host four role-specific portals (Customer, Club Representative, Supplier, and Admin) plus a public token-gated order tracker (\texttt{/track/\{token\}}). Interactive customization runs inside two browser modules: \texttt{editor-2d.js} (Fabric.js~v5.5.2, 1{,}388 lines) for multi-panel vector editing and \texttt{customizer-3d.js} (Three.js~v0.173.0, 1{,}983 lines) for 360$^\circ$ procedural garment inspection with bidirectional 3D-to-2D transfer.
+  \item \textbf{Routing, Authentication, and MVC Layer:} \texttt{routes/web.php} defines 173 routes guarded by CSRF protection, rate limiters, \texttt{RoleMiddleware}, \texttt{EnsureEmailCodeVerified}, and \texttt{EnsureAccountActive} (enforcing immediate suspension blocking). Sixteen controllers handle catalog browsing, customization, checkout, group campaigns, supplier dispatch, administration, email settings, and password recovery.
+  \item \textbf{Domain Services and Async Queue Layer:} Twenty-one domain services encapsulate pricing (\texttt{CustomOrderPricing} and legacy \texttt{PricingService}), sizing (\texttt{SizeRecommendationService}), AI synthesis (\texttt{AiDesignService}), pre-press export (\texttt{ColorConverter}, \texttt{AiPrintFileGenerator}, \texttt{ProductMockupGenerator}), authentication security (\texttt{EmailVerificationService}, \texttt{PasswordResetOtpService}, \texttt{ImageCaptchaService}), audit logging (\texttt{ActivityLogger}), and five messaging services under \texttt{app/Services/Email/} (\texttt{EmailNotification\-Service}, \texttt{TemplateRenderer}, \texttt{DeviceAndLocation\-Service}, \texttt{OrderInvoicePdfService}, and \texttt{DynamicMail\-Configurator}). Asynchronous delivery uses two queued jobs (\texttt{SendNotification\-EmailJob} and encrypted-payload \texttt{SendPasswordReset\-OtpJob}) and three mailables.
+  \item \textbf{Persistence and Storage Layer:} Twenty-four migrations define 55 relational tables mapped to 47 Eloquent models (running on MySQL in deployment and isolated SQLite~3 during automated testing). Pre-press PDF-compatible \texttt{.ai} packs, PNG mockups, and ZIP archives are persisted on local filesystem storage under \texttt{public/uploads/ai\_files/}.
 \end{itemize}
 
 \subsection{Key Mathematical Formulations}
 \paragraph{Algebraic sRGB-to-CMYK Conversion.}
-In \texttt{ColorConverter::hexToCmyk()}, an 8-bit hex color is normalized to channels $(r,g,b) \in [0,1]^3$. The key (black) channel and chromatic components are computed via standard under-color removal equations:
+In \texttt{ColorConverter::hexToCmyk()}, an 8-bit hex color is normalized to channels $(r,g,b) \in [0,1]^3$. Under-color removal yields:
 \begin{equation}
   k = 1 - \max(r, g, b),
 \end{equation}
+{\small
 \begin{equation}
   (c, m, y) = \begin{cases}
-    (0, 0, 0), & \text{if } k \ge 0.9999, \\
-    \left(\dfrac{1-r-k}{1-k},\, \dfrac{1-g-k}{1-k},\, \dfrac{1-b-k}{1-k}\right), & \text{otherwise.}
+    (0, 0, 0), & k \ge 0.9999, \\[3pt]
+    \bigl(\frac{1-r-k}{1-k},\,\frac{1-g-k}{1-k},\,\frac{1-b-k}{1-k}\bigr), & \text{otherwise.}
   \end{cases}
 \end{equation}
-Percentages are rounded to integers for UI badges (\texttt{CMYK(c, m, y, k)}) and formatted to three-decimal floating-point values for PDF vector stream commands.
+}
+Percentages are rounded to integers for UI badges (\texttt{CMYK(c, m, y, k)}) and formatted to floating-point values for PDF vector stream commands.
 
-\paragraph{Volume-Discount Pricing Models.}
-An important audit finding is that CampusDrop currently contains \emph{two} distinct pricing implementations. In \texttt{PricingService::calculateBreakdown()} (used by order summaries and catalog quotes), given base garment price $P_b$, material add-on $P_m$, print location cost $P_p$, and quantity $Q$, the unit price before platform and shipping fees is:
-\begin{equation}
-  U_{\text{svc}}(Q) = (P_b + P_m + P_p)\,\bigl(1 - d_1(Q)\bigr),
-\end{equation}
-where $d_1(Q) \in \{0,\, 0.10,\, 0.18,\, 0.28\}$ for $Q < 10$, $10 \le Q \le 29$, $30 \le Q \le 49$, and $Q \ge 50$, respectively (configurable via the \texttt{settings} table). A 2\% platform operations fee is applied to subtotal $Q \cdot U_{\text{svc}}(Q)$, and shipping is waived once the subtotal reaches the configured threshold (default BDT~2{,}500).
+\paragraph{Unified Custom-Order Pricing (\texttt{CustomOrderPricing}).}
+Unlike earlier revisions where the 2D studio computed prices independently of checkout, the current codebase introduces \texttt{app/Services/CustomOrderPricing.php} (169 lines) as the single calculation engine shared by the 2D Studio, 3D Studio, product catalog starting-price accessor (\texttt{Product::getMainPrintPriceAttribute()}), and Checkout. Let $P_b$ denote the plain garment base price, $P_m$ the optional fabric surcharge, $Q \ge 1$ the order quantity, and $L \in \{1, 2\}$ the auto-detected number of printed sides (front only, or front and back).
 
-Conversely, \texttt{EditorController::calculateCost()} (used live inside the 2D editor cost drawer) applies tiered discounts $d_2(Q) \in \{0,\, 0.08,\, 0.15,\, 0.22,\, 0.30\}$ (breakpoints at $Q = 10, 30, 50, 100$) \emph{only} to the garment plus fabric base, adding method-specific print cost (e.g., BDT~130 per location for DTF or amortized screen-printing setup fee $S(Q)/Q$) afterward:
+For \emph{plain direct catalog orders} (no customization), the unit price is simply $U_{\text{plain}} = P_b + P_m$, with delivery waived when \texttt{free\_shipping\_enabled} is true or $Q \cdot U_{\text{plain}} \ge T_{\text{free}}$ (default BDT~3{,}000).
+
+For \emph{customized orders}, let $d_c(Q)$ be the admin-configurable garment bulk discount read from \texttt{settings} (\texttt{bulk\_tier\_1..4}):
 \begin{equation}
-  U_{\text{ed}}(Q) = (P_b + P_m)\,\bigl(1 - d_2(Q)\bigr) + P_{\text{method}}(Q).
+  d_c(Q) = \begin{cases}
+    0.00, & Q < 10, \\
+    0.05, & 10 \le Q \le 24, \\
+    0.10, & 25 \le Q \le 49, \\
+    0.15, & 50 \le Q \le 99, \\
+    0.20, & Q \ge 100.
+  \end{cases}
 \end{equation}
-Section~\ref{sec:results} compares both curves deterministically.
+Let $P_{\text{loc}}(L)$ be the print-location fee anchored to \texttt{base\_print\_fee\_front} ($f_F = \text{BDT } 80$) and \texttt{base\_print\_fee\_back} ($f_B = \text{BDT } 60$), so $P_{\text{loc}}(1) = 80$ and $P_{\text{loc}}(2) = 140$ under the default DTF method. Adding a fixed handling fee $H = \text{BDT } 25$ per piece and a platform fee rate $\rho = 0.05$ (5\%), the pre-platform subtotal and delivery-exclusive unit price are:
+\begin{equation}
+\begin{aligned}
+  S_{\text{pre}}(Q) &= Q\bigl[(P_b + P_m)(1 - d_c(Q)) \\
+                    &\qquad + P_{\text{loc}}(L) + H\bigr],
+\end{aligned}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+  U_{\text{cust}}(Q) &= (1 + \rho)\bigl[(P_b + P_m)(1 - d_c(Q)) \\
+                     &\qquad + P_{\text{loc}}(L) + H\bigr].
+\end{aligned}
+\end{equation}
+Alternative print multipliers exist inside \texttt{CustomOrderPricing} (screen printing with setup amortization, DTG, sublimation, embroidery), though the UI currently defaults to DTF and locks $L$ to read-only auto-detection based on populated front/back artwork. Delivery defaults to BDT~75 (inside Dhaka) or BDT~150 (outside Dhaka), waived when $S_{\text{pre}}(Q) \ge T_{\text{free}}$ (BDT~3{,}000).
+
+\paragraph{Legacy Catalog Endpoint (\texttt{PricingService}).}
+An important audit finding is that \texttt{app/Services/PricingService.php} (92 lines) remains active on the legacy estimate API endpoint. It applies a separate tier discount $d_{\text{leg}}(Q)$ to the \emph{combined} sum of garment, fabric, and print fee ($f_F^{\text{leg}} = \text{BDT } 120$ code default, zero handling fee), plus a 2\% platform fee:
+\begin{equation}
+  U_{\text{leg}}(Q) = (P_b + P_m + P_p)\bigl(1 - d_{\text{leg}}(Q)\bigr),
+\end{equation}
+where code defaults are $d_{\text{leg}} \in \{0, 0.10, 0.18, 0.28\}$ at breakpoints $Q = 10, 30, 50$. Notably, \texttt{SettingsAndFabricsSeeder} seeds \texttt{discount\_tier\_10\_29 = 12}, so the freshly seeded database applies 12\% (rather than 10\%) for $10 \le Q \le 29$. Section~\ref{sec:results} quantifies this residual divergence.
 
 \paragraph{Rule-Based Size Recommendation.}
-\texttt{SizeRecommendationService} maps user height $h$ (cm), weight $w$ (kg), and fit preference (\emph{slim}, \emph{regular}, \emph{oversized}) to sizes $\{\text{S},\text{M},\text{L},\text{XL},\text{XXL}\}$ using piecewise thresholds on $(h, w)$ followed by a single-step shift up for oversized or down for slim fits. Although the method computes $\text{BMI} = w / (h/100)^2$, the variable is unused in downstream branches. Crucially, its JSON response returns a hard-coded string \texttt{'confidence' => '94\%'}, which does \emph{not} reflect an empirically validated prediction accuracy.
+\texttt{SizeRecommendationService} (73 lines) maps user height $h$ (cm), weight $w$ (kg), and fit preference (\emph{slim}, \emph{regular}, \emph{oversized}) to $\{\text{S},\text{M},\text{L},\text{XL},\text{XXL}\}$ using piecewise thresholds on $(h, w)$ followed by a one-step fit shift. Although it computes $\text{BMI} = w / (h/100)^2$, the variable is unused in downstream branches. Crucially, its response still returns a hard-coded string \texttt{'confidence' => '94\%'}, which does \emph{not} represent an empirically validated prediction accuracy.
 
 \section{Implementation}
-\subsection{Synchronized 2D Editor and 3D Preview}
-The 2D Design Studio (\texttt{resources/views/editor/index.blade.php}, 4{,}784 lines; \texttt{resources/js/editor-2d.js}, 1{,}337 lines) supports five garment archetypes: esports jersey, T-shirt, hoodie, snapback cap, and canvas tote bag. Product-specific print panels suppress irrelevant regions (for example, caps and totes omit sleeve and collar panels). Figure~\ref{fig:editor} shows the live Light Mode interface loaded with a saved gradient jersey customization.
+\subsection{Synchronized 2D Editor and 3D Customizer Studio}
+The 2D Design Studio (\path{resources/views/editor/index.blade.php}, 4{,}884 lines; \path{resources/js/editor-2d.js}, 1{,}388 lines) supports five garment archetypes: esports jersey, T-shirt, hoodie, snapback cap, and canvas tote bag. Product-specific panel schemas hide irrelevant zones (for example, caps, totes, and hoodies omit sleeve-artwork editing where not applicable). Figure~\ref{fig:editor} illustrates the Light Mode 2D workspace layout.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig2_editor_studio.png}
-  \caption{Live CampusDrop 2D Design Studio Pro (\texttt{/editor?customization\_id=78}) in Light Mode showing the adaptive dual-row Flexbox header, editable design title, fabric grade selector, CMYK status readout, and canvas workspace.}
+  \caption{CampusDrop 2D Design Studio Pro interface in Light Mode showing the adaptive dual-row Flexbox header, editable design title, fabric grade selector, CMYK status readout, and canvas workspace. \emph{Note:} Screenshot was captured during the pre-unification UI audit prior to migrating catalog base prices to plain-cloth values; live prices now follow \texttt{CustomOrderPricing} (Table~\ref{tab:moq}).}
   \label{fig:editor}
 \end{figure}
 
-Three PHP catalog classes supply structured design assets without external stock-image dependencies: \texttt{TemplateCatalog} provides 100 editable templates (20 per garment archetype), \texttt{GraphicPatternLibrary} provides 20 dual-tone tileable SVG patterns, and \texttt{HomeAnimationCatalog} configures 11 optional WebGL background animations controllable from the admin panel (with an \texttt{OFF} toggle). When a user invokes the 3D Preview modal, gradient angles, tileable pattern scale/opacity, accent colors, and rasterized artwork layers are synced directly onto the procedural Three.js garment meshes in \texttt{resources/js/customizer-3d.js} (1{,}896 lines).
+Three PHP catalog classes supply built-in visual assets without external stock-image dependencies: \texttt{TemplateCatalog} (100 editable templates, 20 per archetype), \texttt{GraphicPatternLibrary} (20 dual-tone tileable SVG patterns), and \texttt{HomeAnimationCatalog} (11 optional WebGL homepage background effects toggled from the admin panel, including an \texttt{OFF} state). The 3D Customizer Studio (\texttt{resources/js/customizer-3d.js}, 1{,}983 lines) renders procedural Three.js garments matching 2D gradients, patterns, and logos, and supports full state transfer back into the 2D Studio (\texttt{getExportData(false)} and per-view image seeding across front, back, and side views) as well as matching cap silhouettes.
 
-\subsection{AI-Assisted Ideation Pipeline}
-\texttt{AiDesignService} (791 lines) manages credit accounting (\texttt{ai\_credits} table, default starting balance 25 credits) and supports configurable API routing via the admin panel's API Settings page. For each user prompt, the service follows a three-tier degradation chain:
-\begin{enumerate}
-  \item \textbf{Gemini Image Generation:} Calls the configured Gemini image model (default \texttt{gemini-2.5-flash-image}) when enabled and keyed.
-  \item \textbf{Gemini SVG Synthesis:} Falls back to synthesizing clean SVG markup via the configured text model (default \texttt{gemini-2.5-flash}) if image generation returns empty or fails.
-  \item \textbf{Procedural Vector Fallback:} Generates deterministic, styled SVG badges using the requested prompt text, palette, and layout theme when no live API key is configured or remote quotas are exhausted.
-\end{enumerate}
-Separating live API outputs from fallback vector templates ensures the platform remains functional for classroom demonstrations without billing requirements, though fallback outputs are template-driven rather than neural synthesis.
-
-\subsection{Print-Ready Export and Multi-Role Workflow}
-\texttt{AiPrintFileGenerator} (1{,}674 lines) compiles saved customizations or order items into PDF-compatible \texttt{.ai} files saved under \texttt{public/uploads/ai\_files/}. At audit time, 164 generated \texttt{.ai} files resided in local storage. Orders support eight status milestones from placement through courier dispatch and generate a QR verification endpoint (\texttt{/verify-order/\{number\}}). Payment gateways (bKash, Nagad, SSLCommerz) and courier tracking fields are implemented as sandbox/simulated workflows suitable for prototyping rather than certified production payment integrations.
-
-\section{Repository Audit and Evaluation}\label{sec:results}
-Because no human-subjects study or physical print-shop trial has been conducted, our evaluation is restricted to verifiable evidence extracted directly from the repository, local MySQL instance, and automated test suite.
-
-\subsection{Codebase and Database Inventory}
-Table~\ref{tab:inventory} summarizes the audited artifact scale measured via PHP/Artisan inspection on the running environment (PHP~8.4.27, Laravel~12.70.2, MySQL database \texttt{Cammpus\_drop}).
+\subsection{Unified Pricing, MOQ Enforcement, and Checkout}
+Table~\ref{tab:moq} lists the exact plain base prices and resulting \texttt{CustomOrderPricing} MOQ~=~20 unit prices (computed via PHP execution against the isolated test database, including the 5\% platform fee and excluding delivery). Checkout enforces the admin-configurable minimum order quantity (\texttt{min\_order\_quantity}, default 20) server-side, displays required field indicators and front mockup thumbnails, and issues unique unguessable tracking tokens for public status lookup (\texttt{/track/\{token\}}) that hide supplier identities from customers.
 
 \begin{table}[t]
   \centering
-  \caption{Audited CampusDrop Repository and Database Inventory}
-  \label{tab:inventory}
-  \small
-  \begin{tabular}{@{}lr@{\hspace{1.4em}}lr@{}}
+  \caption{Plain Base Prices and Computed \texttt{CustomOrderPricing} Quotes at MOQ = 20 (DTF, Zero Fabric Surcharge, Incl.\ 5\% Platform Fee, Excl.\ Delivery)}
+  \label{tab:moq}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\columnwidth}{@{}Xrrr@{}}
     \toprule
-    \textbf{Artifact} & \textbf{Count} & \textbf{DB Table (Rows)} & \textbf{Count} \\
+    \textbf{Garment Archetype} & \textbf{Plain} & \textbf{1-Side} & \textbf{2-Side} \\
     \midrule
-    Controllers & 14 & \texttt{customizations} & 137 \\
-    Eloquent Models & 39 & \texttt{ai\_generations} & 78 \\
-    Domain Services & 11 & \texttt{orders} & 61 \\
-    Migrations & 17 & \texttt{order\_items} & 58 \\
-    MySQL Tables & 47 & \texttt{product\_materials} & 38 \\
-    Defined Routes & 136 & \texttt{users} & 23 \\
-    Garment Templates & 100 & \texttt{categories} & 15 \\
-    SVG Patterns & 20 & \texttt{group\_campaigns} & 8 \\
-    Generated \texttt{.ai} Files & 164 & \texttt{products} & 9 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsection{Deterministic Pricing Schedule Comparison}
-Figure~\ref{fig:pricing} plots Equations~(3) and~(4) across $Q \in [1, 120]$ for an illustrative BDT~500 base garment with single-sided front DTF printing (zero fabric surcharge). Because \texttt{PricingService} discounts both garment and print fees while \texttt{EditorController} discounts only the garment base, the two endpoints diverge by BDT~10--74 per unit depending on order size: at $Q=50$, \texttt{PricingService} quotes BDT~446.40/unit (28\% off BDT~620) whereas \texttt{EditorController} quotes BDT~520.00/unit (22\% off BDT~500 plus BDT~130 print fee). Identifying this mismatch is directly actionable: both paths should delegate to a single unified pricing service.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/fig3_pricing_curves.png}
-  \caption{Deterministic comparison of the two volume-discount formulas currently implemented in \texttt{PricingService.php} and \texttt{EditorController::calculateCost()} for a BDT~500 base garment with front DTF print.}
-  \label{fig:pricing}
-\end{figure}
-
-\subsection{Automated PHPUnit Verification}
-Executing \texttt{php artisan test} ran 49 unit and feature tests (468 assertions) in 21.00~seconds. As shown in Figure~\ref{fig:tests} and Table~\ref{tab:failures}, \textbf{45 tests passed}---including all 13 tests in \texttt{EditorWorkflowTest}, all 5 in \texttt{AiAndCustomizerTest}, all 5 in \texttt{CustomerWorkflowTest}, and all 3 in \texttt{SmokeTest}---while \textbf{4 tests failed}.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/fig4_test_results.png}
-  \caption{Exact per-suite results from executing \texttt{php artisan test} (45 passed, 4 failed, 468 assertions, 21.00~s).}
-  \label{fig:tests}
-\end{figure}
-
-\begin{table}[t]
-  \centering
-  \caption{Summary of the Four Failing PHPUnit Regression Tests}
-  \label{tab:failures}
-  \small
-  \begin{tabularx}{\columnwidth}{@{}lX@{}}
-    \toprule
-    \textbf{Test Method} & \textbf{Observed Failure} \\
-    \midrule
-    \texttt{admin\_can\_manage\_fabrics} & \texttt{UniqueConstraintViolationException} on repeated seeded fabric slug/name. \\
-    \texttt{admin\_layout\_renders\_...} & Stale assertion checking removed HTML comment string (\texttt{PROFESSIONAL LEFT SIDEBAR}). \\
-    \texttt{user\_can\_join\_group\_campaign} & Redirected to \texttt{/} instead of expected campaign slug URL. \\
-    \texttt{user\_can\_cast\_ranked\_votes\_...} & Missing expected \texttt{success} session flash key after ranked vote submission. \\
+    Apex Esports Jersey & 180.00 & 289.80 & 352.80 \\
+    Campus Tote Bag & 125.00 & 234.94 & 297.94 \\
+    Quantum Cotton Tee & 300.00 & 409.50 & 472.50 \\
+    AeroDrop Hoodie & 500.00 & 609.00 & 672.00 \\
+    Heritage Snapback Cap & 300.00 & 409.50 & 472.50 \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
+\subsection{AI-Assisted Ideation Pipeline}
+\texttt{AiDesignService} (791 lines) manages credit accounting (\texttt{ai\_credits}) and admin-configured API settings. Each generation prompt executes a three-tier fallback chain: (1) configured Gemini image model (default \texttt{gemini-2.5-flash-image}), (2) Gemini SVG synthesis (\texttt{gemini-2.5-flash}), and (3) deterministic procedural SVG badges constructed locally from the prompt text, palette, and theme when keys or quotas are absent.
+
+\subsection{Authentication Security, OAuth, and Activity Logging}
+Account lifecycle controls span three complementary mechanisms:
+\begin{itemize}
+  \item \textbf{Registration, CAPTCHA, and Google OAuth:} Users register as either \emph{customer} or \emph{supplier} (administrators are excluded from self-registration). Both login and registration validate a single-use, case-insensitive, GD-rendered image CAPTCHA (\texttt{ImageCaptchaService}). New standard accounts receive a hashed 6-digit email verification OTP (\texttt{EmailVerificationService}; 10-min expiry, 5 attempts, 60-s resend cooldown) before accessing protected routes. Google OAuth 2.0 via Laravel Socialite links verified matching emails, resets passwords if linking a previously unverified account, and routes new Google users through a role-selection step (\emph{customer} or \emph{supplier}).
+  \item \textbf{Password Reset via OTP:} \texttt{PasswordResetOtpController} and \texttt{PasswordResetOtpService} issue hashed 6-digit codes generated with \texttt{random\_int()} (5-min expiry, single use, 5-attempt cap, 60-s resend cooldown, 3 requests/email/hour), dispatched through the encrypted-payload job \texttt{SendPasswordResetOtpJob} (\texttt{ShouldBeEncrypted}). Successful resets invalidate other active sessions, trigger a confirmation email, and enforce CAPTCHA verification after repeated requests.
+  \item \textbf{Suspension and Audit Trail:} \texttt{EnsureAccountActive} blocks suspended or inactive accounts on authenticated requests, while \texttt{ActivityLogger} records user, authentication, OTP, order, and administrative events into \texttt{activity\_logs} without storing plaintext passwords or OTP values.
+\end{itemize}
+
+\subsection{Bilingual Email Notification System and Print-Pack Export}
+The notification module under \texttt{app/Services/Email/} provides an admin control panel (\texttt{/admin-panel/email-settings}) managing global and per-event toggles, encrypted SMTP credentials, branding, template version history, test sends, failure retry, and searchable delivery logs with OTP redaction. Fifteen event rules and 30 English/Bangla templates (\texttt{email\_event\_rules} and \texttt{email\_templates}) cover registration, login alerts (every login, new device/IP, or daily summary command), order confirmations, status updates, password resets, and supplier assignment, reassignment, and cancellation alerts. All templates render in a clean monochrome white layout (HTML plus \texttt{text/plain} fallback) with bold boxed OTPs, and order emails optionally attach a pure-PHP, print-ready white-theme PDF invoice (\texttt{OrderInvoicePdfService}). Customer emails and public tracking views omit supplier details.
+
+For fulfillment, \texttt{AiPrintFileGenerator} (2{,}209 lines) compiles customized order items into PDF-compatible \texttt{.ai} sheets, front/back PNG mockups, and downloadable ZIP print packs exposed inside the admin order management portal. Payment gateways (bKash, Nagad, SSLCommerz) and courier tracking remain simulated sandbox workflows for prototyping.
+
+\section{Repository Audit and Evaluation}\label{sec:results}
+Because no human-subjects study, WebGL frame-rate benchmark, or physical print-shop trial has been conducted, evaluation is restricted strictly to verifiable evidence from the codebase at commit \texttt{c24d616} (with two uncommitted seeder/test alignment edits documented in the change report), an isolated disposable SQLite database, and automated PHPUnit execution.
+
+\subsection{Fresh-Install Stabilization and Inventory}
+During stabilization, two fresh-install blockers were resolved: (i) ensuring seeded users carry \texttt{email\_verified\_at} timestamps and idempotent \texttt{NUB} university insertion (\texttt{University::firstOrCreate}), and (ii) registering \texttt{SettingsAndFabricsSeeder} and \texttt{EmailSystemSeeder} inside \texttt{DatabaseSeeder}. Running \texttt{migrate:fresh --seed} executes all 24 migrations and 3 seeders cleanly. Table~\ref{tab:inventory} reports the exact artifact inventory and row counts inside the isolated \emph{seeded development/test database} (PHP~8.4.27, Laravel~12.70.2, SQLite~3).
+
+\begin{table}[t]
+  \centering
+  \caption{Audited Codebase Inventory (Commit \texttt{c24d616}) and Row Counts in the Isolated Seeded Development/Test Database}
+  \label{tab:inventory}
+  \scriptsize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabularx}{\columnwidth}{@{}Xr@{\hspace{0.9em}}Xr@{}}
+    \toprule
+    \textbf{Artifact} & \textbf{No.} & \textbf{Test DB Table} & \textbf{Rows} \\
+    \midrule
+    Controllers & 16 & \texttt{universities} & 5 \\
+    Eloquent Models & 47 & \texttt{users} & 12 \\
+    Domain Services & 21 & \texttt{categories} & 8 \\
+    Migrations & 24 & \texttt{products} & 7 \\
+    Relational Tables & 55 & \texttt{product\_materials} & 28 \\
+    Defined Routes & 173 & \texttt{suppliers} & 1 \\
+    Mail / Jobs / Req. & 3/2/3 & \texttt{orders} / \texttt{items} & 5/5 \\
+    Templates / Pat. & 100/20 & \texttt{group\_campaigns} & 3 \\
+    WebGL FX & 11 & \texttt{settings} & 23 \\
+    Suites (Pass/All) & 18/18 & \texttt{email\_event\_rules} & 15 \\
+    Tests (Pass/All) & 77/77 & \texttt{email\_templates} & 30 \\
+    Dev \texttt{.ai} Files$^\dagger$ & 288 & \texttt{activity\_logs} & 19 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  {\scriptsize $^\dagger$Files in workspace \texttt{public/uploads/ai\_files/} from local development; not part of clean seed state.}
+\end{table}
+
+\subsection{Deterministic Pricing Schedule Comparison}
+Figure~\ref{fig:pricing} compares the unified \texttt{CustomOrderPricing} equations (1-side and 2-side DTF, including the 5\% platform fee) against the residual legacy \texttt{PricingService} endpoint across $Q \in [1, 120]$ for a BDT~500 base hoodie (zero fabric surcharge, excluding delivery). Because \texttt{PricingService} discounts both garment and print fees (using seeded \texttt{discount\_tier\_10\_29 = 12\%} and defaults 18\%/28\%) with no BDT~25 handling fee, the two paths diverge substantially: at MOQ $Q = 20$, \texttt{CustomOrderPricing} quotes BDT~609.00/unit versus BDT~545.60/unit (excl.\ fee) or BDT~556.51/unit (+2\% fee) from \texttt{PricingService}. At $Q = 50$, the gap reaches \textbf{BDT~110.10/unit} (BDT~556.50 vs.\ BDT~446.40 excl.\ fee; BDT~101.17/unit vs.\ +2\% fee). At $Q = 100$, the gap is BDT~83.85/unit (BDT~530.25 vs.\ BDT~446.40). Routing the remaining legacy estimate endpoint through \texttt{CustomOrderPricing} is therefore a concrete next refactoring step.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig3_pricing_curves.png}
+  \caption{Deterministic comparison of \texttt{CustomOrderPricing} (1-side and 2-side DTF, incl.\ 5\% platform fee) versus the residual legacy \texttt{PricingService} (1-side DTF, with and without 2\% fee, using seeded 12\% tier for $10 \le Q \le 29$) for a BDT~500 base garment.}
+  \label{fig:pricing}
+\end{figure}
+
+\subsection{Automated PHPUnit Verification}
+Running \texttt{php artisan test} against the isolated, freshly migrated SQLite database executes 18 test suites (3 Unit, 15 Feature) comprising \textbf{77 tests and 875 assertions} in \textbf{9.82~seconds}, with \textbf{77 passed and 0 failed} (Figure~\ref{fig:tests}). Major feature coverage spans \texttt{EditorWorkflowTest} (15 tests), \texttt{AuthSecurityTest} (8), \texttt{AdminControlCenterTest} (7), \texttt{PasswordResetOtpTest} (7), \texttt{AiAndCustomizerTest} (5), \texttt{CustomerWorkflowTest} (5), \texttt{EmailNotificationTest} (5), \texttt{GroupCampaignWorkflowTest} (4), \texttt{ActivityLogTest} (3), \texttt{AiStudioWorkflowTest} (3), \texttt{SmokeTest} (3), \texttt{MinOrderQuantityTest} (2), \texttt{SupplierWorkflowTest} (2), \texttt{AdminOrderPrintPackTest} (1), and \texttt{ExampleTest} (1), alongside unit tests in \texttt{PricingServiceTest} (3), \texttt{SizeRecommendationServiceTest} (2), and \texttt{ExampleTest} (1)---summing to all 77 passing tests. Automated tests exercise mail, queue, and OAuth boundaries using Laravel fakes/mocks (\texttt{Mail::fake()}, \texttt{Queue::fake()}, mocked Socialite) rather than live external providers.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig4_test_results.png}
+  \caption{Exact per-suite results from executing \texttt{php artisan test} on the isolated SQLite test database (77 passed, 0 failed, 875 assertions, 9.82~s, commit \texttt{c24d616}).}
+  \label{fig:tests}
+\end{figure}
+
 \section{Limitations}
 To maintain academic rigor, the following limitations must be stated plainly:
 \begin{enumerate}
-  \item \textbf{No Empirical User or Performance Studies:} We have not conducted System Usability Scale (SUS) surveys, designer task-completion comparisons against desktop tools, WebGL frame-rate profiling across low-end mobile GPUs, or server load/concurrency benchmarks.
+  \item \textbf{No Empirical User, Rendering, or Load Studies:} We have not conducted System Usability Scale (SUS) surveys, designer task-completion comparisons against desktop tools, WebGL frame-rate profiling on low-end mobile devices, or HTTP load/concurrency benchmarks.
   \item \textbf{No Physical Print Calibration:} Algebraic RGB-to-CMYK conversion omits ICC color profiles, ink-limit clamping, dot-gain compensation, and fabric-absorption behavior \citep{javorsek2011colour}. No colorimetric $\Delta E$ error between screen preview and printed cloth has been measured.
-  \item \textbf{Heuristic Sizing Without Return Data:} The sizing endpoint relies on static height/weight rules, leaves its computed BMI variable unused, and emits a hard-coded \texttt{'94\%'} confidence string rather than a calibrated probability.
-  \item \textbf{Unresolved Code Divergences and Test Failures:} Four regression tests currently fail (Table~\ref{tab:failures}), README documentation lags behind actual Gemini/2D-editor capabilities, and two pricing calculators disagree on discount bases and thresholds.
-  \item \textbf{Simulated Commerce Integrations:} Payment gateways (bKash, Nagad, SSLCommerz) and courier tracking operate in sandbox/simulated mode and have not undergone security auditing or PCI/compliance certification.
-  \item \textbf{Single-Context Scope:} Seeding and pricing defaults reflect Bangladeshi university merchandising conventions (BDT currency, Dhaka shipping zones); multi-currency internationalization is not implemented.
+  \item \textbf{Residual Dual Pricing Endpoint:} While 2D Studio, 3D Studio, product display pricing, and Checkout share \texttt{CustomOrderPricing}, the legacy \texttt{PricingService} remains wired to an API quote endpoint and diverges by up to BDT~110.10/unit at $Q = 50$ (Figure~\ref{fig:pricing}).
+  \item \textbf{Heuristic Sizing Without Return Data:} \texttt{SizeRecommendationService} relies on static height/weight rules, leaves its computed BMI variable unused, and emits a hard-coded \texttt{'94\%'} confidence string rather than a calibrated probability.
+  \item \textbf{Simulated Commerce and Mocked Test Boundaries:} Payment gateways (bKash, Nagad, SSLCommerz) and courier tracking operate as simulated sandbox workflows without PCI/merchant compliance auditing. Automated tests mock SMTP, queue workers, Google OAuth, and Gemini API responses; live deliverability (SPF/DKIM/DMARC alignment) and production OAuth callbacks require manual deployment verification.
+  \item \textbf{Single-Context Scope:} Seeding and pricing defaults reflect Bangladeshi university merchandising conventions (BDT currency, Dhaka shipping zones); multi-currency localization is not implemented.
 \end{enumerate}
 
 \section{Future Work}
-Addressing the limitations above suggests five concrete steps:
+Addressing these limitations suggests five concrete next steps:
 \begin{enumerate}
-  \item \textbf{Fix Regressions and Unify Pricing:} Resolve the 4 failing PHPUnit tests and refactor \texttt{EditorController::calculateCost()} to invoke \texttt{PricingService::calculateBreakdown()} as a single source of truth, eliminating the divergence shown in Figure~\ref{fig:pricing}.
-  \item \textbf{Empirical Usability and Rendering Evaluation:} Run a controlled user study (e.g., SUS and task time) comparing CampusDrop against fragmented ad-hoc workflows with real student club organizers, and benchmark Three.js frame times and memory usage on mobile devices.
-  \item \textbf{ICC-Profiled Pre-Press Testing:} Integrate LittleCMS/ICC substrate profiles into the export pipeline and measure CIE $\Delta E_{2000}$ between soft-proofed previews and physical DTF/sublimation test prints on cotton, mesh, and jacquard fabrics.
-  \item \textbf{Data-Driven Sizing:} Replace the static rule table and hard-coded confidence label with a calibrated probabilistic or collaborative model once anonymized order-and-return records become available \citep{sheikh2019deep,nestler2021sizeflags}.
-  \item \textbf{Production Hardening:} Complete formal security testing (OWASP verification, file-upload sanitization, rate limiting), replace simulated payment callbacks with certified merchant webhooks, and evaluate \texttt{.ai} compatibility across Adobe Illustrator, CorelDRAW, and Inkscape.
+  \item \textbf{Retire Legacy Pricing Endpoint:} Route the remaining estimate API exclusively through \texttt{CustomOrderPricing} so all catalog, studio, and checkout quotes share one formula.
+  \item \textbf{Empirical Usability and Rendering Evaluation:} Run a controlled user study (e.g., SUS and task time) comparing CampusDrop against fragmented ad-hoc workflows with student club organizers, and benchmark Three.js frame times and memory usage across mobile browsers.
+  \item \textbf{ICC-Profiled Pre-Press Validation:} Integrate LittleCMS/ICC substrate profiles into the export pipeline and measure CIE $\Delta E_{2000}$ between soft-proofed previews and physical DTF/sublimation prints on cotton, mesh, and jacquard fabrics.
+  \item \textbf{Data-Driven Sizing:} Replace the static rule table and hard-coded confidence label with a calibrated probabilistic model once anonymized order-and-return records become available \citep{sheikh2019deep,nestler2021sizeflags}.
+  \item \textbf{Production Hardening:} Conduct formal OWASP security review, configure live merchant webhooks and DNS authentication (SPF/DKIM/DMARC), verify \texttt{.ai} exports across Adobe Illustrator, CorelDRAW, and Inkscape, and test live queue workers under sustained traffic.
 \end{enumerate}
 
 \section{Conclusion}
-CampusDrop demonstrates how a cohesive Laravel MVC backend and browser-based 2D/3D graphics stack can unify fragmented university merchandise workflows---from AI-assisted concept exploration and multi-panel Fabric.js editing through Three.js preview, PDF-compatible \texttt{.ai} export, tiered group ordering, and multi-role fulfillment. By auditing the actual repository instead of idealizing its capabilities, we have reported concrete implemented metrics alongside exact test outcomes (45 passed, 4 failed), divergent pricing equations, heuristic sizing caveats, and pre-press color-management gaps. We hope this transparent engineering record serves as a realistic baseline for campus-focused mass-customization platforms and highlights clear targets for subsequent empirical evaluation.
+CampusDrop demonstrates how a cohesive Laravel~12 MVC backend and browser-based 2D/3D graphics stack can unify fragmented university merchandise workflows---from AI-assisted concept exploration, multi-panel Fabric.js editing, and synchronized Three.js preview through unified custom pricing, MOQ enforcement, PDF-compatible \texttt{.ai} export, bilingual queued email notifications, hardened OTP/OAuth authentication, and multi-role supplier fulfillment. Audited at commit \texttt{c24d616} on an isolated freshly migrated SQLite database, the platform passes all 77 automated tests (875 assertions). By disclosing remaining engineering gaps---including the residual legacy pricing endpoint, heuristic sizing label, simulated payment/courier adapters, mocked external test boundaries, and absence of ICC color calibration or human studies---this paper aims to provide an honest, reproducible systems record for future campus mass-customization research.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

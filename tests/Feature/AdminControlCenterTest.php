@@ -24,21 +24,29 @@ class AdminControlCenterTest extends TestCase
             ['email' => 'admin_test@campusdrop.internal'],
             [
                 'name' => 'Admin Tester',
+                'email_verified_at' => now(),
                 'password' => bcrypt('Password123!'),
                 'role' => 'admin',
                 'university' => 'Northern University Bangladesh',
             ]
         );
+        if (!$this->admin->email_verified_at) {
+            $this->admin->forceFill(['email_verified_at' => now()])->save();
+        }
 
         $this->customer = User::firstOrCreate(
             ['email' => 'customer_test@campusdrop.internal'],
             [
                 'name' => 'Customer Tester',
+                'email_verified_at' => now(),
                 'password' => bcrypt('Password123!'),
                 'role' => 'customer',
                 'university' => 'Northern University Bangladesh',
             ]
         );
+        if (!$this->customer->email_verified_at) {
+            $this->customer->forceFill(['email_verified_at' => now()])->save();
+        }
     }
 
     public function test_customer_cannot_access_admin_panel(): void
@@ -177,20 +185,20 @@ class AdminControlCenterTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->get(route('admin.dashboard'));
         $response->assertStatus(200);
-        $response->assertSee('PROFESSIONAL LEFT SIDEBAR', false);
+        $response->assertSee('<aside', false);
         $response->assertSee('Command Center', false);
         $response->assertSee('Products & Demos', false);
         $response->assertSee('Fabrics & Materials', false);
-        $response->assertSee('Shipping & Base Pricing', false);
+        $response->assertSee('Shipping & Pricing', false);
         $response->assertSee('Discount Coupons', false);
         $response->assertSee('User Management', false);
 
         // Test categories, fabrics, settings, products, users pages render 200
-        $this->actingAs($this->admin)->get(route('admin.products'))->assertStatus(200)->assertSee('PROFESSIONAL LEFT SIDEBAR', false);
-        $this->actingAs($this->admin)->get(route('admin.categories'))->assertStatus(200)->assertSee('PROFESSIONAL LEFT SIDEBAR', false);
-        $this->actingAs($this->admin)->get(route('admin.fabrics'))->assertStatus(200)->assertSee('PROFESSIONAL LEFT SIDEBAR', false);
-        $this->actingAs($this->admin)->get(route('admin.settings'))->assertStatus(200)->assertSee('PROFESSIONAL LEFT SIDEBAR', false);
-        $this->actingAs($this->admin)->get(route('admin.coupons'))->assertStatus(200)->assertSee('PROFESSIONAL LEFT SIDEBAR', false);
-        $this->actingAs($this->admin)->get(route('admin.users'))->assertStatus(200)->assertSee('PROFESSIONAL LEFT SIDEBAR', false);
+        $this->actingAs($this->admin)->get(route('admin.products'))->assertStatus(200)->assertSee('Products & Demos', false);
+        $this->actingAs($this->admin)->get(route('admin.categories'))->assertStatus(200)->assertSee('Categories', false);
+        $this->actingAs($this->admin)->get(route('admin.fabrics'))->assertStatus(200)->assertSee('Fabrics & Materials', false);
+        $this->actingAs($this->admin)->get(route('admin.settings'))->assertStatus(200)->assertSee('Shipping & Pricing', false);
+        $this->actingAs($this->admin)->get(route('admin.coupons'))->assertStatus(200)->assertSee('Discount Coupons', false);
+        $this->actingAs($this->admin)->get(route('admin.users'))->assertStatus(200)->assertSee('User Management', false);
     }
 }

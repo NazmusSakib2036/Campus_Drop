@@ -13,6 +13,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CampusDropSeeder::class,
+            SettingsAndFabricsSeeder::class,
+            EmailSystemSeeder::class,
         ]);
     }
 }
