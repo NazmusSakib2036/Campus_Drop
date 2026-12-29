@@ -68,8 +68,8 @@
                 <div class="space-y-3.5">
                     @foreach($order->items as $item)
                     @php
-                        $previewUrl = $item->preview_image_url;
-                        $isCustom = $item->customization_data || ($item->preview_image_url && $item->preview_image_url !== ($item->product->featured_image ?? null));
+                        $isCustom = !empty($item->customization_data) || ($item->preview_image_url && $item->preview_image_url !== ($item->product->featured_image ?? null));
+                        $previewUrl = $isCustom ? $item->front_mockup_url : ($item->product->featured_image_url ?? $item->preview_image_url);
                     @endphp
                     <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div class="flex items-center gap-4">

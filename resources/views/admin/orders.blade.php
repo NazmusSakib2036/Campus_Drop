@@ -213,8 +213,10 @@
                     @forelse($orders as $ord)
                     @php
                         $firstItem = $ord->items->first();
-                        $previewUrl = $firstItem?->preview_image_url ?? $firstItem?->product?->featured_image_url;
-                        $isCustom = $firstItem && ($firstItem->customization_data || ($firstItem->preview_image_url && $firstItem->preview_image_url !== ($firstItem->product->featured_image ?? null)));
+                        $isCustom = $firstItem && (!empty($firstItem->customization_data) || ($firstItem->preview_image_url && $firstItem->preview_image_url !== ($firstItem->product->featured_image ?? null)));
+                        $previewUrl = $firstItem
+                            ? ($isCustom ? $firstItem->front_mockup_url : ($firstItem->product?->featured_image_url ?? $firstItem->preview_image_url))
+                            : null;
                         $sAddr = is_array($ord->shipping_address) ? $ord->shipping_address : (json_decode($ord->shipping_address, true) ?: []);
                         $clientName = $sAddr['full_name'] ?? $ord->user->name ?? 'Student';
                         $displayCampus = !empty($sAddr['university']) ? $sAddr['university'] : (!empty($sAddr['city']) ? $sAddr['city'] : 'Campus Delivery');

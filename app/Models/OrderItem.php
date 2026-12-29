@@ -71,12 +71,14 @@ class OrderItem extends Model
             }
         }
 
-        // 3. For orders where customization_data exists, resolve user's latest customization
+        // 3. For orders where customization_data exists, resolve matching user customization created before/around order time
         if (!empty($this->customization_data) && $this->order) {
-            $cust = Customization::where('user_id', $this->order->user_id)
-                ->where('product_id', $this->product_id)
-                ->latest()
-                ->first();
+            $custQuery = Customization::where('user_id', $this->order->user_id)
+                ->where('product_id', $this->product_id);
+            if ($this->created_at) {
+                $custQuery->where('created_at', '<=', $this->created_at->copy()->addMinutes(5));
+            }
+            $cust = $custQuery->latest()->first();
             if ($cust && $cust->preview_front_url) {
                 return $cust->preview_front_url;
             }
