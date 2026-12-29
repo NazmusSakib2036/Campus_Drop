@@ -31,6 +31,17 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/auth/captcha-image', [AuthController::class, 'captchaImage'])->name('captcha.image');
 
+// Forgot Password with Email OTP (Guest Only)
+Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [\App\Http\Controllers\PasswordResetOtpController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [\App\Http\Controllers\PasswordResetOtpController::class, 'sendOtp'])->name('password.email');
+    Route::get('/forgot-password/verify', [\App\Http\Controllers\PasswordResetOtpController::class, 'showOtpForm'])->name('password.otp.form');
+    Route::post('/forgot-password/verify', [\App\Http\Controllers\PasswordResetOtpController::class, 'verifyOtp'])->name('password.otp.verify');
+    Route::post('/forgot-password/resend', [\App\Http\Controllers\PasswordResetOtpController::class, 'resendOtp'])->name('password.otp.resend');
+    Route::get('/forgot-password/reset', [\App\Http\Controllers\PasswordResetOtpController::class, 'showResetForm'])->name('password.reset.form');
+    Route::post('/forgot-password/reset', [\App\Http\Controllers\PasswordResetOtpController::class, 'resetPassword'])->name('password.reset.update');
+});
+
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 Route::get('/auth/google/role', [AuthController::class, 'showGoogleRoleSelect'])->name('auth.google.role');

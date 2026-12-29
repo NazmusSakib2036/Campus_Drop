@@ -82,6 +82,11 @@ class EmailSettingsController extends Controller
             'attach_invoice_pdf' => 'nullable|boolean',
             'rate_limit_login_per_hour' => 'required|integer|min:1|max:500',
             'rate_limit_register_per_hour' => 'required|integer|min:1|max:500',
+            'reset_otp_expiry_minutes' => 'nullable|integer|min:1|max:60',
+            'reset_otp_resend_delay_seconds' => 'nullable|integer|min:10|max:600',
+            'reset_otp_max_attempts' => 'nullable|integer|min:1|max:20',
+            'reset_otp_max_requests_per_hour' => 'nullable|integer|min:1|max:50',
+            'reset_otp_captcha_threshold' => 'nullable|integer|min:1|max:20',
         ]);
 
         $settings = EmailSetting::current();
@@ -92,6 +97,11 @@ class EmailSettingsController extends Controller
             'attach_invoice_pdf' => $request->boolean('attach_invoice_pdf'),
             'rate_limit_login_per_hour' => $validated['rate_limit_login_per_hour'],
             'rate_limit_register_per_hour' => $validated['rate_limit_register_per_hour'],
+            'reset_otp_expiry_minutes' => $validated['reset_otp_expiry_minutes'] ?? $settings->reset_otp_expiry_minutes ?? 5,
+            'reset_otp_resend_delay_seconds' => $validated['reset_otp_resend_delay_seconds'] ?? $settings->reset_otp_resend_delay_seconds ?? 60,
+            'reset_otp_max_attempts' => $validated['reset_otp_max_attempts'] ?? $settings->reset_otp_max_attempts ?? 5,
+            'reset_otp_max_requests_per_hour' => $validated['reset_otp_max_requests_per_hour'] ?? $settings->reset_otp_max_requests_per_hour ?? 3,
+            'reset_otp_captcha_threshold' => $validated['reset_otp_captcha_threshold'] ?? $settings->reset_otp_captcha_threshold ?? 2,
             'updated_by' => Auth::id(),
         ]);
 
@@ -339,6 +349,11 @@ class EmailSettingsController extends Controller
 
     public function resendLog(EmailLog $log, EmailNotificationService $emailService)
     {
+        if ($log->event_key === 'auth.password_reset_otp') {
+            return redirect()->route('admin.email-settings', ['tab' => 'logs'])
+                ->with('error', 'For security, password reset OTP codes are never stored and cannot be resent from logs. The user must request a new OTP.');
+        }
+
         $emailService->resendLog($log);
         ActivityLogger::log('admin', 'email.log_resent', "Manually resent email log #{$log->id} ({$log->event_key}) to {$log->recipient_email}.", 'info', Auth::id());
 
@@ -349,6 +364,9 @@ class EmailSettingsController extends Controller
     private function sampleVariables(): array
     {
         return [
+            'name' => 'Rahim Ahmed',
+            'otp' => '482910',
+            'expiry_minutes' => (string) (EmailSetting::current()->reset_otp_expiry_minutes ?: 5),
             'user_name' => 'Rahim Ahmed',
             'user_email' => 'rahim@example.com',
             'user_phone' => '01712345678',

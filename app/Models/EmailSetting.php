@@ -14,6 +14,11 @@ class EmailSetting extends Model
         'attach_invoice_pdf',
         'rate_limit_login_per_hour',
         'rate_limit_register_per_hour',
+        'reset_otp_expiry_minutes',
+        'reset_otp_resend_delay_seconds',
+        'reset_otp_max_attempts',
+        'reset_otp_max_requests_per_hour',
+        'reset_otp_captcha_threshold',
         'brand_name',
         'brand_logo_url',
         'brand_primary_color',
@@ -50,6 +55,11 @@ class EmailSetting extends Model
             'smtp_port' => 'integer',
             'rate_limit_login_per_hour' => 'integer',
             'rate_limit_register_per_hour' => 'integer',
+            'reset_otp_expiry_minutes' => 'integer',
+            'reset_otp_resend_delay_seconds' => 'integer',
+            'reset_otp_max_attempts' => 'integer',
+            'reset_otp_max_requests_per_hour' => 'integer',
+            'reset_otp_captcha_threshold' => 'integer',
         ];
     }
 

@@ -23,7 +23,7 @@ class EmailSystemSeeder extends Seeder
                 'reply_to_email' => config('mail.from.address', 'support@campusdrop.com'),
                 'smtp_host' => config('mail.mailers.smtp.host', 'smtp.gmail.com'),
                 'smtp_port' => (int) (config('mail.mailers.smtp.port') ?: 587),
-                'brand_logo_url' => url('/images/logo.png'),
+                'brand_logo_url' => url('/images/logo-icon.jpg'),
             ]);
         }
 
@@ -380,6 +380,54 @@ class EmailSystemSeeder extends Seeder
                         'body' => "প্রিয় {customer_name},\n\nআপনার অর্ডার #{order_number} বাতিল ({status}) করা হয়েছে।\n\nকারণ / মন্তব্য: {status_comment}\n\nপণ্য তালিকা:\n{order_items}\nসর্বমোট: {order_total}\n\nকোনো প্রশ্ন থাকলে এই ইমেইলে রিপ্লাই দিন।",
                         'button' => 'অর্ডার ট্র্যাক করুন',
                         'footer' => 'CampusDrop সাপোর্ট টিম',
+                    ],
+                ],
+            ],
+
+            // ================= AUTH / PASSWORD RESET OTP EVENTS =================
+            [
+                'key' => 'auth.password_reset_otp',
+                'recipient' => 'customer',
+                'label' => 'Password Reset OTP',
+                'description' => '6-digit one-time password sent when a user requests a password reset (OTP is never stored in Email Logs).',
+                'variables' => ['name', 'otp', 'expiry_minutes', 'ip_address', 'event_time'],
+                'templates' => [
+                    'en' => [
+                        'subject' => 'Your CampusDrop Password Reset OTP',
+                        'heading' => 'Reset Your Password',
+                        'body' => "Hi {name},\n\nUse the following 6-digit one-time code (OTP) to reset your CampusDrop password:\n\nOTP Code: {otp}\n\nThis code expires in {expiry_minutes} minutes and can only be used once.\n\nRequest Time: {event_time}\nIP Address: {ip_address}\n\nIf you did not request a password reset, you can safely ignore this email.",
+                        'button' => null,
+                        'footer' => 'CampusDrop Account Security — Never share this code with anyone.',
+                    ],
+                    'bn' => [
+                        'subject' => 'আপনার CampusDrop পাসওয়ার্ড রিসেট OTP',
+                        'heading' => 'পাসওয়ার্ড রিসেট করুন',
+                        'body' => "প্রিয় {name},\n\nআপনার CampusDrop পাসওয়ার্ড রিসেট করতে নিচের ৬ ডিজিটের ওয়ান-টাইম কোড (OTP) ব্যবহার করুন:\n\nOTP কোড: {otp}\n\nএই কোডটি {expiry_minutes} মিনিট মেয়াদী এবং শুধুমাত্র একবার ব্যবহার করা যাবে।\n\nসময়: {event_time}\nIP ঠিকানা: {ip_address}\n\nআপনি যদি এই অনুরোধ না করে থাকেন, তবে ইমেইলটি উপেক্ষা করুন।",
+                        'button' => null,
+                        'footer' => 'CampusDrop অ্যাকাউন্ট সিকিউরিটি — এই কোডটি কারো সাথে শেয়ার করবেন না।',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'auth.password_changed',
+                'recipient' => 'customer',
+                'label' => 'Password Changed Confirmation',
+                'description' => 'Security alert sent to the user immediately after a password reset (never includes password or OTP).',
+                'variables' => ['name', 'event_time', 'ip_address', 'device_info'],
+                'templates' => [
+                    'en' => [
+                        'subject' => 'Your CampusDrop Password Was Changed',
+                        'heading' => 'Password Successfully Changed',
+                        'body' => "Hi {name},\n\nYour CampusDrop account password was just changed.\n\nDate & Time: {event_time}\nIP Address: {ip_address}\nDevice / Browser: {device_info}\n\nAll other active sessions have been signed out for your security.\nIf you did NOT make this change, contact support immediately.",
+                        'button' => null,
+                        'footer' => 'CampusDrop Account Security',
+                    ],
+                    'bn' => [
+                        'subject' => 'আপনার CampusDrop পাসওয়ার্ড পরিবর্তন করা হয়েছে',
+                        'heading' => 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে',
+                        'body' => "প্রিয় {name},\n\nআপনার CampusDrop অ্যাকাউন্টের পাসওয়ার্ড এইমাত্র পরিবর্তন করা হয়েছে।\n\nতারিখ ও সময়: {event_time}\nIP ঠিকানা: {ip_address}\nডিভাইস / ব্রাউজার: {device_info}\n\nনিরাপত্তার জন্য আপনার অন্যান্য সব সেশন লগআউট করা হয়েছে।\nআপনি যদি এটি না করে থাকেন, অবিলম্বে সাপোর্টে যোগাযোগ করুন।",
+                        'button' => null,
+                        'footer' => 'CampusDrop অ্যাকাউন্ট সিকিউরিটি',
                     ],
                 ],
             ],

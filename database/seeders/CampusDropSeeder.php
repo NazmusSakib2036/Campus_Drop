@@ -34,17 +34,19 @@ class CampusDropSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Universities (NUB first)
-        $nub = University::create([
-            'name' => 'Northern University Bangladesh',
-            'code' => 'NUB',
-            'slug' => 'nub',
-            'city' => 'Dhaka',
-            'address' => '111/2 Kawlar Jame Mosjid Road, Ashkona, Dhaka 1230',
-            'website' => 'https://nub.ac.bd',
-            'logo' => null,
-            'is_active' => true,
-        ]);
+        // 1. Universities (NUB first; migration 2026_12_28_201800_add_nub_university may already insert it)
+        $nub = University::firstOrCreate(
+            ['slug' => 'nub'],
+            [
+                'name' => 'Northern University Bangladesh',
+                'code' => 'NUB',
+                'city' => 'Dhaka',
+                'address' => '111/2 Kawlar Jame Mosjid Road, Ashkona, Dhaka 1230',
+                'website' => 'https://nub.ac.bd',
+                'logo' => null,
+                'is_active' => true,
+            ]
+        );
 
         $buet = University::create([
             'name' => 'Bangladesh University of Engineering and Technology',
@@ -105,6 +107,7 @@ class CampusDropSeeder extends Seeder
         $superAdmin = User::create([
             'name' => 'Farhan Kabir (Super Admin)',
             'email' => 'admin@campusdrop.com',
+            'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'super_admin',
             'phone' => '+8801711000001',
@@ -118,6 +121,7 @@ class CampusDropSeeder extends Seeder
         $admin = User::create([
             'name' => 'Sadia Rahman (Catalog Admin)',
             'email' => 'moderator@campusdrop.com',
+            'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'admin',
             'phone' => '+8801711000002',
@@ -131,6 +135,7 @@ class CampusDropSeeder extends Seeder
         $clubRep = User::create([
             'name' => 'Tanvir Ahmed (BUET Robotics Rep)',
             'email' => 'club@campusdrop.com',
+            'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'club_rep',
             'phone' => '+8801711000003',
@@ -144,6 +149,7 @@ class CampusDropSeeder extends Seeder
         $designer = User::create([
             'name' => 'Ayesha Siddiqua (Lead Merch Artist)',
             'email' => 'designer@campusdrop.com',
+            'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'designer',
             'phone' => '+8801711000004',
@@ -157,6 +163,7 @@ class CampusDropSeeder extends Seeder
         $supplierUser = User::create([
             'name' => 'Rafiqul Islam (Vertex Apparels)',
             'email' => 'supplier@campusdrop.com',
+            'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'supplier',
             'phone' => '+8801711000005',
@@ -167,6 +174,7 @@ class CampusDropSeeder extends Seeder
         $student = User::create([
             'name' => 'Zubair Hossain',
             'email' => 'student@campusdrop.com',
+            'email_verified_at' => now(),
             'password' => Hash::make('password123'),
             'role' => 'customer',
             'phone' => '+8801711000006',

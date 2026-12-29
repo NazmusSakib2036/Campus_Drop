@@ -125,6 +125,36 @@
                     </div>
                 </div>
 
+                <!-- Password Reset OTP Security Controls -->
+                <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Forgot Password OTP Controls</h3>
+                        <p class="text-[11px] text-slate-500">OTPs are always bcrypt-hashed and never stored in email logs.</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">OTP Expiry (min)</label>
+                            <input type="number" name="reset_otp_expiry_minutes" min="1" max="60" value="{{ $settings->reset_otp_expiry_minutes ?? 5 }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Resend Delay (sec)</label>
+                            <input type="number" name="reset_otp_resend_delay_seconds" min="10" max="600" value="{{ $settings->reset_otp_resend_delay_seconds ?? 60 }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Max Wrong Attempts</label>
+                            <input type="number" name="reset_otp_max_attempts" min="1" max="20" value="{{ $settings->reset_otp_max_attempts ?? 5 }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Max Requests / Email / Hr</label>
+                            <input type="number" name="reset_otp_max_requests_per_hour" min="1" max="50" value="{{ $settings->reset_otp_max_requests_per_hour ?? 3 }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">CAPTCHA After Attempts</label>
+                            <input type="number" name="reset_otp_captcha_threshold" min="1" max="20" value="{{ $settings->reset_otp_captcha_threshold ?? 2 }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex justify-end">
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer">Save Global Settings</button>
                 </div>
@@ -511,10 +541,14 @@
                             </td>
                             <td class="px-4 py-3 max-w-[200px] truncate text-rose-600 text-[11px]" title="{{ $log->error_message }}">{{ $log->error_message ?: '—' }}</td>
                             <td class="px-4 py-3 text-right">
-                                <form action="{{ route('admin.email-settings.logs.resend', $log->id) }}" method="POST" class="inline">
-                                    @csrf
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-violet-600 dark:bg-slate-800 hover:text-white text-[11px] font-bold transition cursor-pointer">Resend</button>
-                                </form>
+                                @if($log->event_key === 'auth.password_reset_otp')
+                                    <span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-400" title="OTP codes are never stored for security">OTP Redacted</span>
+                                @else
+                                    <form action="{{ route('admin.email-settings.logs.resend', $log->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-violet-600 dark:bg-slate-800 hover:text-white text-[11px] font-bold transition cursor-pointer">Resend</button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @empty

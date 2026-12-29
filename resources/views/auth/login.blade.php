@@ -94,6 +94,9 @@
                     <input id="remember" name="remember" type="checkbox" class="h-4 w-4 rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-violet-600 focus:ring-violet-500">
                     <label for="remember" class="ml-2 block text-slate-600 dark:text-slate-400">Remember session</label>
                 </div>
+                <a href="{{ route('password.request') }}" class="font-semibold text-violet-600 dark:text-violet-400 hover:text-violet-500 dark:hover:text-violet-300">
+                    Forgot Password?
+                </a>
             </div>
 
             <button type="submit" class="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-lg shadow-violet-600/30 transition duration-200">
