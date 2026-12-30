@@ -114,8 +114,7 @@ class AuthController extends Controller
             ActivityLogger::log('auth', 'auth.login', "User {$user->email} logged in ({$user->role}).", 'success', $user->id, ['role' => $user->role]);
             app(\App\Services\Email\EmailNotificationService::class)->notifyAdminUserLogin($user, $request);
 
-            return redirect()->intended(route('dashboard'))
-                ->with('success', 'Welcome back, ' . $user->name . '!');
+            return $this->redirectForRole($request, $user, 'Welcome back, ' . $user->name . '!');
         }
 
         RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
@@ -369,8 +368,7 @@ class AuthController extends Controller
         ActivityLogger::log('auth', $oauthEvent, "Google OAuth sign-in ({$oauthEvent}) for {$user->email}.", 'success', $user->id, ['role' => $user->role]);
         app(\App\Services\Email\EmailNotificationService::class)->notifyAdminUserLogin($user, $request);
 
-        return redirect()->intended(route('dashboard'))
-            ->with('success', 'Signed in with Google as ' . $user->name . '!');
+        return $this->redirectForRole($request, $user, 'Signed in with Google as ' . $user->name . '!');
     }
 
     public function showGoogleRoleSelect(Request $request)
@@ -456,7 +454,48 @@ class AuthController extends Controller
             ? 'Welcome to CampusDrop Supplier Portal, ' . $user->name . '!'
             : 'Welcome to CampusDrop, ' . $user->name . '! 2 free AI credits are ready.';
 
-        return redirect()->intended(route('dashboard'))->with('success', $welcomeMsg);
+        // Never send newly registered Google users to a stale admin/protected intended URL.
+        $request->session()->forget('url.intended');
+
+        return redirect()->route('dashboard')->with('success', $welcomeMsg);
+    }
+
+    /**
+     * Redirect authenticated user to a role-appropriate intended URL or their own portal dashboard.
+     * Prevents customers/suppliers from hitting 403 on a stale admin/supplier `url.intended` session entry.
+     */
+    private function redirectForRole(Request $request, User $user, string $successMessage)
+    {
+        $intended = $request->session()->pull('url.intended');
+        $fallback = route('dashboard');
+
+        if (!is_string($intended) || trim($intended) === '') {
+            return redirect()->to($fallback)->with('success', $successMessage);
+        }
+
+        $host = parse_url($intended, PHP_URL_HOST);
+        if ($host !== null && strcasecmp($host, $request->getHost()) !== 0) {
+            return redirect()->to($fallback)->with('success', $successMessage);
+        }
+
+        $path = strtolower(ltrim((string) parse_url($intended, PHP_URL_PATH), '/'));
+
+        $blockedAuthPaths = ['login', 'register', 'auth/google', 'forgot-password', 'verify-email'];
+        foreach ($blockedAuthPaths as $prefix) {
+            if ($path === $prefix || str_starts_with($path, $prefix . '/')) {
+                return redirect()->to($fallback)->with('success', $successMessage);
+            }
+        }
+
+        if (($path === 'admin-panel' || str_starts_with($path, 'admin-panel/')) && !$user->isAdmin()) {
+            return redirect()->to($fallback)->with('success', $successMessage);
+        }
+
+        if (($path === 'supplier-portal' || str_starts_with($path, 'supplier-portal/')) && !$user->isSupplier() && !$user->isAdmin()) {
+            return redirect()->to($fallback)->with('success', $successMessage);
+        }
+
+        return redirect()->to($intended)->with('success', $successMessage);
     }
 
     public function logout(Request $request)

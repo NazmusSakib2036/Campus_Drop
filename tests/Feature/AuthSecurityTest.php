@@ -416,6 +416,49 @@ class AuthSecurityTest extends TestCase
         ]);
     }
 
+    public function test_google_login_and_signup_do_not_redirect_non_admin_to_stale_admin_url(): void
+    {
+        // 1. New Google user with stale admin url.intended -> goes to /dashboard (not /admin-panel/users)
+        $this->withSession([
+            'url.intended' => url('/admin-panel/users'),
+            'google_pending_user' => [
+                'google_id' => 'gid-new-' . uniqid(),
+                'email' => 'freshgoogle-' . uniqid() . '@example.com',
+                'name' => 'Fresh Google Student',
+                'avatar' => null,
+            ],
+        ])->post(route('auth.google.role.store'), [
+            'role' => 'customer',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticated();
+        $this->assertEquals('customer', auth()->user()->role);
+        $this->post(route('logout'));
+
+        // 2. Existing supplier logging in via Google callback with stale admin url.intended -> goes to /dashboard
+        $supplier = User::factory()->create([
+            'email' => 'supgoogle-' . uniqid() . '@example.com',
+            'google_id' => 'gid-sup-' . uniqid(),
+            'role' => 'supplier',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $socialSup = Mockery::mock(SocialiteUser::class);
+        $socialSup->shouldReceive('getId')->andReturn($supplier->google_id);
+        $socialSup->shouldReceive('getEmail')->andReturn($supplier->email);
+        $socialSup->shouldReceive('getName')->andReturn($supplier->name);
+        $socialSup->shouldReceive('getAvatar')->andReturn(null);
+        $driver = Mockery::mock();
+        $driver->shouldReceive('redirectUrl')->andReturnSelf();
+        $driver->shouldReceive('user')->once()->andReturn($socialSup);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($driver);
+
+        $this->withSession(['url.intended' => url('/admin-panel/users')])
+            ->get(route('auth.google.callback'))
+            ->assertRedirect(route('dashboard'));
+    }
+
     protected function tearDown(): void
     {
         Mockery::close();
