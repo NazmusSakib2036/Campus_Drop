@@ -21,6 +21,11 @@ class AiStudioWorkflowTest extends TestCase
     public function test_ai_studio_generates_vector_concepts_and_deducts_credit(): void
     {
         $user = User::where('role', 'customer')->first();
+        AiCredit::updateOrCreate(
+            ['user_id' => $user->id],
+            ['balance' => AiCredit::DEFAULT_CREDITS, 'total_used' => 0, 'tier' => 'standard']
+        );
+        $user->refresh();
         $initialCredits = $user->aiCredit->balance;
 
         $response = $this->actingAs($user)->postJson('/api/ai-studio/generate', [

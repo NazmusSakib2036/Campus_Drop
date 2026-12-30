@@ -179,7 +179,7 @@ class AuthController extends Controller
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|in:customer,supplier',
-            'phone' => 'nullable|string|max:20',
+            'phone' => ['nullable', 'string', 'max:20', new \App\Rules\BangladeshPhone()],
             'university_id' => 'nullable|exists:universities,id',
             'captcha' => 'required|string|max:12',
         ]);
@@ -204,7 +204,7 @@ class AuthController extends Controller
 
         AiCredit::create([
             'user_id' => $user->id,
-            'balance' => 25,
+            'balance' => AiCredit::DEFAULT_CREDITS,
             'total_used' => 0,
             'tier' => 'standard',
         ]);
@@ -257,7 +257,7 @@ class AuthController extends Controller
         }
 
         return redirect()->route('dashboard')
-            ->with('success', 'Email verified! 25 free AI generation credits are ready in your studio.');
+            ->with('success', 'Email verified! 2 free AI generation credits are ready in your studio.');
     }
 
     public function resendVerificationCode()
@@ -425,7 +425,7 @@ class AuthController extends Controller
 
             AiCredit::create([
                 'user_id' => $user->id,
-                'balance' => 25,
+                'balance' => AiCredit::DEFAULT_CREDITS,
                 'total_used' => 0,
                 'tier' => 'standard',
             ]);
@@ -454,7 +454,7 @@ class AuthController extends Controller
 
         $welcomeMsg = $user->role === 'supplier'
             ? 'Welcome to CampusDrop Supplier Portal, ' . $user->name . '!'
-            : 'Welcome to CampusDrop, ' . $user->name . '! 25 free AI credits are ready.';
+            : 'Welcome to CampusDrop, ' . $user->name . '! 2 free AI credits are ready.';
 
         return redirect()->intended(route('dashboard'))->with('success', $welcomeMsg);
     }

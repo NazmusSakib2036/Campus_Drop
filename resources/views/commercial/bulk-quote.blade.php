@@ -43,8 +43,11 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">WhatsApp / Phone *</label>
-                        <input type="text" name="phone" required value="{{ old('phone', Auth::user()?->phone) }}" placeholder="+88017..."
-                               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                        <input type="tel" name="phone" required maxlength="14" pattern="(01[3-9][0-9]{8}|\+8801[3-9][0-9]{8})" value="{{ old('phone', Auth::user()?->phone) }}" placeholder="01XXXXXXXXX or +8801XXXXXXXXX"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono">
+                        @error('phone')
+                            <p class="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">University Campus *</label>

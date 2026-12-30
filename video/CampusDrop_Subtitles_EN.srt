@@ -1,0 +1,120 @@
+1
+00:00:00,150 --> 00:00:03,587
+Ordering custom merchandise for your university
+club shouldn't take
+
+2
+00:00:03,637 --> 00:00:07,073
+five different apps. Meet CampusDrop — an all-
+in-one platform
+
+3
+00:00:07,123 --> 00:00:10,560
+to design, preview, and launch group apparel
+together.
+
+4
+00:00:11,160 --> 00:00:15,687
+Right now, student organizers juggle logo votes
+in chat groups, mockups in desktop
+
+5
+00:00:15,737 --> 00:00:20,263
+editors, sizes in spreadsheets, and endless
+back-and-forth with print shops. When a design
+
+6
+00:00:20,313 --> 00:00:24,840
+changes, previews, prices, and CMYK print files
+fall out of sync.
+
+7
+00:00:25,440 --> 00:00:29,223
+CampusDrop unites the entire workflow inside one
+web application built
+
+8
+00:00:29,273 --> 00:00:33,057
+with Laravel 12, Fabric.js, Three.js, and Google
+Gemini AI —
+
+9
+00:00:33,107 --> 00:00:36,890
+covering jerseys, T-shirts, hoodies, caps, and
+tote bags.
+
+10
+00:00:37,490 --> 00:00:41,847
+In our 2D Design Studio, teams customize 100
+preset templates and 20 tileable patterns
+
+11
+00:00:41,897 --> 00:00:46,253
+with live CMYK color readouts, then inspect
+garments in 3D with two-way state sync
+
+12
+00:00:46,303 --> 00:00:50,660
+— or spark new ideas in the credit-metered AI
+Studio with vector fallback.
+
+13
+00:00:51,260 --> 00:00:55,523
+A unified custom pricing engine keeps studio
+quotes and checkout aligned,
+
+14
+00:00:55,573 --> 00:00:59,837
+enforcing configurable minimum order quantities
+and bulk discounts, while automatically
+exporting
+
+15
+00:00:59,887 --> 00:01:04,150
+print-ready PDF-compatible AI files, PNG
+mockups, and ZIP print packs.
+
+16
+00:01:04,750 --> 00:01:09,373
+Behind the scenes, CampusDrop protects accounts
+with six-digit email and password-reset OTPs,
+
+17
+00:01:09,423 --> 00:01:14,047
+image CAPTCHAs, and Google OAuth role selection.
+Bilingual English and Bangla queued
+
+18
+00:01:14,097 --> 00:01:18,720
+emails attach clean white-theme PDF invoices and
+private order-tracking links.
+
+19
+00:01:19,320 --> 00:01:23,693
+Built for university clubs, event teams, and
+local print suppliers, CampusDrop
+
+20
+00:01:23,743 --> 00:01:28,117
+is engineered for reliability — passing all 77
+automated tests with
+
+21
+00:01:28,167 --> 00:01:32,540
+875 assertions across 55 database tables and 173
+routes.
+
+22
+00:01:33,140 --> 00:01:36,923
+By connecting student creativity directly to
+transparent batch
+
+23
+00:01:36,973 --> 00:01:40,757
+production, CampusDrop turns chaotic campus
+merch orders into
+
+24
+00:01:40,807 --> 00:01:44,590
+a smooth, scalable workflow. Try it at
+campusdrop.fabcodelabs.com.

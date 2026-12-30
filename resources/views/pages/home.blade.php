@@ -579,7 +579,7 @@
                             <span>Open AI Design Studio</span>
                             <span class="text-xs">&rarr;</span>
                         </a>
-                        <span class="text-xs text-slate-500 dark:text-slate-400">⚡ 25 Free Starter Credits</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">⚡ 2 Free Starter Credits</span>
                     </div>
                 </div>
 

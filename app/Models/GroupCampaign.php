@@ -107,7 +107,55 @@ class GroupCampaign extends Model
 
     public function isExpired(): bool
     {
-        return $this->deadline->isPast();
+        return $this->deadline ? $this->deadline->isPast() : false;
+    }
+
+    /**
+     * Resolve a guaranteed valid cover image URL for campaign cards and detail views.
+     * Prefers valid uploaded cover_image, then design preview, then photorealistic hero garment render.
+     */
+    public function getResolvedCoverImageAttribute(): string
+    {
+        $candidates = [
+            $this->attributes['cover_image'] ?? null,
+            $this->relationLoaded('design') ? ($this->design?->preview_image ?? null) : null,
+        ];
+
+        foreach ($candidates as $path) {
+            if (!is_string($path) || trim($path) === '') {
+                continue;
+            }
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, 'data:')) {
+                return $path;
+            }
+            $rel = ltrim((string) parse_url($path, PHP_URL_PATH), '/');
+            // Upgrade plain generic flat SVG product thumbnails to photorealistic hero renders
+            if (preg_match('#^images/products/(hoodie|tshirt|jersey|cap|tote)\.svg$#i', $rel, $m)) {
+                $heroName = strtolower($m[1]) === 'tote' ? 'bag' : strtolower($m[1]);
+                if (is_file(public_path("images/hero/{$heroName}.png"))) {
+                    return "/images/hero/{$heroName}.png";
+                }
+            }
+            if ($rel !== '' && is_file(public_path($rel))) {
+                return '/' . $rel;
+            }
+        }
+
+        // Map product archetype / slug to real hero studio cutout
+        $slugOrType = strtolower((string) (($this->product?->model_type ?? '') . ' ' . ($this->product?->slug ?? '') . ' ' . $this->title));
+        $heroFile = match (true) {
+            str_contains($slugOrType, 'jersey') => 'jersey.png',
+            str_contains($slugOrType, 'tshirt') || str_contains($slugOrType, 'tee') || str_contains($slugOrType, 'shirt') => 'tshirt.png',
+            str_contains($slugOrType, 'cap') || str_contains($slugOrType, 'snapback') => 'cap.png',
+            str_contains($slugOrType, 'tote') || str_contains($slugOrType, 'bag') => 'bag.png',
+            default => 'hoodie.png',
+        };
+
+        if (is_file(public_path("images/hero/{$heroFile}"))) {
+            return "/images/hero/{$heroFile}";
+        }
+
+        return '/images/products/hoodie.svg';
     }
 }
 

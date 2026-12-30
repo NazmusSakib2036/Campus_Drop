@@ -15,7 +15,7 @@
                 Join CampusDrop Today
             </h2>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Unlock the 3D Customizer, AI Design Studio &amp; Bulk Ordering. (Get 25 free credits)
+                Unlock the 3D Customizer, AI Design Studio &amp; Bulk Ordering. (Get 2 free credits)
             </p>
         </div>
 

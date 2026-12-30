@@ -10,6 +10,8 @@ class AiCredit extends Model
 {
     use HasFactory;
 
+    public const DEFAULT_CREDITS = 2;
+
     protected $fillable = [
         'user_id',
         'balance',

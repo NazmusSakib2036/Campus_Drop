@@ -189,8 +189,8 @@ class CampusDropSeeder extends Seeder
         foreach ([$superAdmin, $admin, $clubRep, $designer, $student] as $u) {
             AiCredit::create([
                 'user_id' => $u->id,
-                'balance' => 30,
-                'total_used' => 2,
+                'balance' => AiCredit::DEFAULT_CREDITS,
+                'total_used' => 0,
                 'tier' => $u->role === 'club_rep' ? 'club' : ($u->role === 'designer' ? 'pro' : 'standard'),
             ]);
         }

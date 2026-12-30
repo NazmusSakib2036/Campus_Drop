@@ -95,7 +95,7 @@ class DashboardController extends Controller
 
         $metrics = [
             'total_orders' => Order::where('user_id', $user->id)->count(),
-            'ai_credits' => $user->aiCredit?->balance ?? 25,
+            'ai_credits' => $user->aiCredit?->balance ?? AiCredit::DEFAULT_CREDITS,
             'ai_tier' => $user->aiCredit?->tier ?? 'standard',
             'saved_customizations' => Customization::where('user_id', $user->id)->count(),
             'active_campaigns' => $campaigns->count(),
@@ -391,107 +391,12 @@ class DashboardController extends Controller
     }
 
     /**
-     * Resolve PNG binary for an order item panel (front, back, left_sleeve, right_sleeve).
+     * Resolve full-garment composite PNG binary for an order item panel (front, back, left_sleeve, right_sleeve).
      */
     private function resolveOrderItemPngBinary(OrderItem $item, string $side = 'front'): string
     {
         $spec = AiPrintFileGenerator::specFromOrderItem($item);
-        $key = match ($side) {
-            'back' => 'preview_back',
-            'left_sleeve' => 'preview_left_sleeve',
-            'right_sleeve' => 'preview_right_sleeve',
-            default => 'preview_front',
-        };
-
-        $raw = $spec[$key] ?? null;
-
-        if (is_string($raw) && $raw !== '') {
-            // Base64 data URI
-            if (preg_match('/^data:image\/(png|jpe?g|webp);base64,(.+)$/i', $raw, $m)) {
-                $decoded = base64_decode($m[2], true);
-                if ($decoded !== false && strlen($decoded) > 100) {
-                    if (strtolower($m[1]) === 'png') {
-                        return $decoded;
-                    }
-                    if (function_exists('imagecreatefromstring')) {
-                        $im = @imagecreatefromstring($decoded);
-                        if ($im !== false) {
-                            ob_start();
-                            imagepng($im);
-                            $png = (string) ob_get_clean();
-                            imagedestroy($im);
-                            return $png;
-                        }
-                    }
-                }
-            }
-
-            // Local public file path
-            $rel = ltrim((string) parse_url($raw, PHP_URL_PATH), '/');
-            $abs = public_path($rel);
-            if ($rel !== '' && is_file($abs)) {
-                $contents = (string) file_get_contents($abs);
-                if (str_starts_with($contents, "\x89PNG")) {
-                    return $contents;
-                }
-                if (function_exists('imagecreatefromstring')) {
-                    $im = @imagecreatefromstring($contents);
-                    if ($im !== false) {
-                        ob_start();
-                        imagepng($im);
-                        $png = (string) ob_get_clean();
-                        imagedestroy($im);
-                        return $png;
-                    }
-                }
-            }
-        }
-
-        // Fallback: generate a clean print-spec PNG badge using GD so .png downloads are always valid PNGs
-        $w = 900;
-        $h = 1000;
-        $img = imagecreatetruecolor($w, $h);
-        $hex = ltrim((string) ($spec['product_color'] ?? '#0F172A'), '#');
-        if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
-            $hex = '0F172A';
-        }
-        $br = hexdec(substr($hex, 0, 2));
-        $bg = hexdec(substr($hex, 2, 2));
-        $bb = hexdec(substr($hex, 4, 2));
-
-        $canvasBg = imagecolorallocate($img, 248, 250, 252);
-        $cardBg = imagecolorallocate($img, $br, $bg, $bb);
-        $white = imagecolorallocate($img, 255, 255, 255);
-        $slate = imagecolorallocate($img, 71, 85, 105);
-        $border = imagecolorallocate($img, 203, 213, 225);
-
-        imagefilledrectangle($img, 0, 0, $w, $h, $canvasBg);
-        imagerectangle($img, 36, 36, $w - 36, $h - 36, $border);
-        imagefilledrectangle($img, 140, 120, $w - 140, 680, $cardBg);
-
-        $title = substr((string) ($item->display_title ?: 'CampusDrop Custom Item'), 0, 42);
-        $sideLabel = strtoupper(str_replace('_', ' ', $side)) . ' PRINT SPEC';
-        $meta = "Size: " . ($item->size ?? 'L') . "   |   Qty: " . ($item->quantity ?? 1) . " pcs";
-        $cmyk = (string) $item->color_cmyk;
-        $fabric = (string) ($item->fabric_name ?: 'Standard Grade');
-
-        $lum = ($br * 0.299 + $bg * 0.587 + $bb * 0.114);
-        $fgOnGarment = $lum > 150 ? imagecolorallocate($img, 15, 23, 42) : $white;
-
-        imagestring($img, 5, 60, 65, 'CAMPUSDROP PRODUCTION ARTWORK SHEET', $slate);
-        imagestring($img, 5, 220, 380, $sideLabel, $fgOnGarment);
-        imagestring($img, 5, 140, 730, 'Item: ' . $title, $slate);
-        imagestring($img, 5, 140, 770, $meta, $slate);
-        imagestring($img, 5, 140, 810, 'Color: ' . $cmyk . ' (#' . strtoupper($hex) . ')', $slate);
-        imagestring($img, 5, 140, 850, 'Fabric: ' . substr($fabric, 0, 46), $slate);
-        imagestring($img, 4, 140, 905, 'Note: Download the .AI vector pack for layered CMYK press artwork.', $slate);
-
-        ob_start();
-        imagepng($img);
-        $png = (string) ob_get_clean();
-        imagedestroy($img);
-
-        return $png;
+        return AiPrintFileGenerator::renderPanelPngBinary($spec, $side, $item);
     }
 
     /**
@@ -553,15 +458,20 @@ class DashboardController extends Controller
             $zip->addFromString("{$base}_CMYK_PRINT.ai", AiPrintFileGenerator::generatePdfAiBinary($spec));
             $zip->addFromString("{$base}_ALL_SECTIONS.svg", AiPrintFileGenerator::buildAllSectionsSvg($spec));
             $zip->addFromString("{$base}_FRONT.png", $this->resolveOrderItemPngBinary($item, 'front'));
+            $zip->addFromString("{$base}_BACK.png", $this->resolveOrderItemPngBinary($item, 'back'));
 
-            if (!empty($spec['preview_back'])) {
-                $zip->addFromString("{$base}_BACK.png", $this->resolveOrderItemPngBinary($item, 'back'));
+            $hasSleeves = in_array(strtolower((string) ($spec['garment_type'] ?? '')), ['jersey', 'tshirt'], true);
+            if ($hasSleeves && !empty($spec['preview_left_sleeve'])) {
+                $lBytes = @file_get_contents(public_path(ltrim((string) parse_url((string) $spec['preview_left_sleeve'], PHP_URL_PATH), '/')));
+                if ($lBytes && !AiPrintFileGenerator::isImageVisiblyBlank($lBytes)) {
+                    $zip->addFromString("{$base}_LEFT_SLEEVE.png", $this->resolveOrderItemPngBinary($item, 'left_sleeve'));
+                }
             }
-            if (!empty($spec['preview_left_sleeve'])) {
-                $zip->addFromString("{$base}_LEFT_SLEEVE.png", $this->resolveOrderItemPngBinary($item, 'left_sleeve'));
-            }
-            if (!empty($spec['preview_right_sleeve'])) {
-                $zip->addFromString("{$base}_RIGHT_SLEEVE.png", $this->resolveOrderItemPngBinary($item, 'right_sleeve'));
+            if ($hasSleeves && !empty($spec['preview_right_sleeve'])) {
+                $rBytes = @file_get_contents(public_path(ltrim((string) parse_url((string) $spec['preview_right_sleeve'], PHP_URL_PATH), '/')));
+                if ($rBytes && !AiPrintFileGenerator::isImageVisiblyBlank($rBytes)) {
+                    $zip->addFromString("{$base}_RIGHT_SLEEVE.png", $this->resolveOrderItemPngBinary($item, 'right_sleeve'));
+                }
             }
 
             $lines[] = "  {$num}. {$item->display_title} | Size: {$item->size} | Qty: {$item->quantity} pcs | Color: {$item->color_cmyk} | Fabric: " . ($item->fabric_name ?: 'Standard');
@@ -1917,7 +1827,7 @@ class DashboardController extends Controller
 
         $credit = AiCredit::firstOrCreate(
             ['user_id' => $user->id],
-            ['balance' => 25, 'total_used' => 0, 'tier' => 'standard']
+            ['balance' => AiCredit::DEFAULT_CREDITS, 'total_used' => 0, 'tier' => 'standard']
         );
         $credit->balance += (int) $validated['amount'];
         if (!empty($validated['tier'])) {
@@ -1960,7 +1870,7 @@ class DashboardController extends Controller
 
         AiCredit::create([
             'user_id' => $user->id,
-            'balance' => (int) ($validated['ai_credits'] ?? 25),
+            'balance' => (int) ($validated['ai_credits'] ?? AiCredit::DEFAULT_CREDITS),
             'total_used' => 0,
             'tier' => $validated['role'] === 'club_rep' ? 'club' : 'standard',
         ]);

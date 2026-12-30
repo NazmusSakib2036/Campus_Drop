@@ -25,7 +25,7 @@
             </div>
         </div>
 
-        <form action="{{ route('orders.store') }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <form action="{{ route('orders.store') }}" method="POST" @submit="validateBeforeSubmit($event)" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             @csrf
 
             <!-- Hidden Inputs for Product / Customization -->
@@ -172,8 +172,18 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Phone Number <span class="text-rose-500 font-bold">*</span></label>
-                            <input type="text" name="phone" required value="{{ old('phone', $user->phone ?? '+8801700000000') }}" placeholder="+88017XXXXXXXX"
-                                   class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none transition">
+                            <input type="tel" name="phone" required x-model="phone" @input="phoneTouched = true"
+                                   maxlength="14"
+                                   pattern="(01[3-9][0-9]{8}|\+8801[3-9][0-9]{8})"
+                                   placeholder="01XXXXXXXXX or +8801XXXXXXXXX"
+                                   :class="phoneTouched && phoneError ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20' : (phone.length > 0 && !phoneError ? 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/20' : 'border-slate-300 dark:border-slate-700 focus:border-violet-500 focus:ring-violet-500/20')"
+                                   class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:ring-2 focus:outline-none transition font-mono">
+                            <p x-show="phoneTouched && phoneError" x-cloak class="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400" x-text="phoneError"></p>
+                            <p x-show="phone.length > 0 && !phoneError" x-cloak class="mt-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">✓ Valid Bangladesh mobile number</p>
+                            <p x-show="!phoneTouched && !phoneError" class="mt-1 text-[10px] text-slate-400">Format: 01XXXXXXXXX (11 digits) or +8801XXXXXXXXX (14 chars)</p>
+                            @error('phone')
+                                <p class="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                            @enderror
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">University Campus <span class="text-slate-400 font-normal">(Optional)</span></label>
@@ -508,6 +518,7 @@ window.__cdCheckoutConfig = {
     csrfToken: @json(csrf_token()),
     initialDeliveryZone: @json(old('delivery_zone', 'campus')),
     initialCity: @json(old('city', 'Dhaka')),
+    initialPhone: @json(old('phone', $user->phone ?? '')),
 };
 
 function checkoutApp(config) {
@@ -530,7 +541,38 @@ function checkoutApp(config) {
         csrfToken: config.csrfToken,
 
         city: config.initialCity || 'Dhaka',
+        phone: config.initialPhone || '',
+        phoneTouched: false,
         deliveryZone: config.initialDeliveryZone || 'campus',
+
+        get normalizedPhone() {
+            return (this.phone || '').trim().replace(/[\s\-]+/g, '');
+        },
+
+        get phoneError() {
+            const p = this.normalizedPhone;
+            if (!p) return 'Phone number is required.';
+            if (p.startsWith('+8801')) {
+                return /^\+8801[3-9]\d{8}$/.test(p) ? '' : `Numbers starting with +8801 must be 14 characters (currently ${p.length}).`;
+            }
+            if (p.startsWith('01')) {
+                return /^01[3-9]\d{8}$/.test(p) ? '' : `Numbers starting with 01 must be exactly 11 digits (currently ${p.length}).`;
+            }
+            return 'Enter a valid BD number: 01XXXXXXXXX (11 digits) or +8801XXXXXXXXX (14 chars).';
+        },
+
+        validateBeforeSubmit(event) {
+            this.phoneTouched = true;
+            if (this.phoneError) {
+                event.preventDefault();
+                window.showToast?.('error', this.phoneError);
+                const input = event.target.querySelector('input[name="phone"]');
+                if (input) input.focus();
+                return false;
+            }
+            this.phone = this.normalizedPhone;
+            return true;
+        },
         couponCode: '',
         couponApplied: false,
         couponMessage: '',

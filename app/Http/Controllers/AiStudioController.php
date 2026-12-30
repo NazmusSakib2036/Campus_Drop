@@ -21,7 +21,7 @@ class AiStudioController extends Controller
         $products = Product::where('is_active', true)->where('is_customizable', true)->get();
 
         $user = Auth::user();
-        $userCredits = 25;
+        $userCredits = AiCredit::DEFAULT_CREDITS;
         $recentGenerations = collect();
 
         if ($user) {
@@ -29,7 +29,7 @@ class AiStudioController extends Controller
             if (!$credit) {
                 $credit = AiCredit::create([
                     'user_id' => $user->id,
-                    'balance' => 25,
+                    'balance' => AiCredit::DEFAULT_CREDITS,
                     'total_used' => 0,
                     'tier' => 'standard',
                 ]);
@@ -67,6 +67,7 @@ class AiStudioController extends Controller
             'secondary_color' => 'nullable|string',
             'complexity' => 'nullable|string',
             'theme' => 'nullable|string',
+            'badge_text' => 'nullable|string|max:28',
         ]);
 
         $result = $aiService->generateDesign(Auth::user(), $validated);
@@ -109,6 +110,7 @@ class AiStudioController extends Controller
             'theme' => 'nullable|string|max:100',
             'primary_color' => 'nullable|string',
             'secondary_color' => 'nullable|string',
+            'badge_text' => 'nullable|string|max:28',
         ]);
 
         $prompt = sprintf(
@@ -123,9 +125,10 @@ class AiStudioController extends Controller
             'prompt' => $prompt,
             'category' => 'hoodie',
             'style' => 'Cyberpunk / Futuristic',
-            'primary_color' => $validated['primary_color'] ?? '#7C3AED',
+            'primary_color' => $validated['primary_color'] ?? '#1E3A8A',
             'secondary_color' => $validated['secondary_color'] ?? '#06B6D4',
             'theme' => $validated['theme'] ?? 'Campus Identity',
+            'badge_text' => $validated['badge_text'] ?? '',
         ]);
 
         return response()->json($result);

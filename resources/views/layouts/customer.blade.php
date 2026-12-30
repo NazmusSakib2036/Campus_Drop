@@ -64,7 +64,7 @@
     $custOrdersCount = $authUser ? \App\Models\Order::where('user_id', $authUser->id)->count() : 0;
     $custDesignsCount = $authUser ? \App\Models\Customization::where('user_id', $authUser->id)->count() : 0;
     $custOpenTickets = $authUser ? \App\Models\SupportTicket::where('user_id', $authUser->id)->whereIn('status', ['open', 'in_progress'])->count() : 0;
-    $custCredits = $authUser?->aiCredit?->balance ?? 25;
+    $custCredits = $authUser?->aiCredit?->balance ?? \App\Models\AiCredit::DEFAULT_CREDITS;
 @endphp
 <body class="admin-shell h-screen w-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-violet-600 selection:text-white" x-data="{ sidebarOpen: false }">
 

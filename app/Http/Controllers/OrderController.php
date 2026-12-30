@@ -148,7 +148,7 @@ class OrderController extends Controller
             'payment_method' => 'required|in:bkash,nagad,sslcommerz,cod',
             'delivery_zone' => 'nullable|string|in:campus,inside_dhaka,outside_dhaka',
             'full_name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', 'max:20', new \App\Rules\BangladeshPhone()],
             'university' => 'nullable|string|max:255',
             'hall_or_hostel' => 'required|string|max:255',
             'city' => 'required|string|max:100',

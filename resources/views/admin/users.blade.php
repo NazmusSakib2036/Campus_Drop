@@ -149,7 +149,7 @@
 
                         <td class="py-3.5 px-4 whitespace-nowrap">
                             <span class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-sky-50 text-sky-700 border border-sky-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30">
-                                {{ $u->aiCredit?->balance ?? 25 }} Credits
+                                {{ $u->aiCredit?->balance ?? \App\Models\AiCredit::DEFAULT_CREDITS }} Credits
                             </span>
                             @if(($u->aiCredit?->tier ?? 'standard') !== 'standard')
                                 <span class="ml-1 text-[10px] font-bold uppercase text-violet-600 dark:text-violet-400">{{ $u->aiCredit->tier }}</span>
@@ -300,7 +300,7 @@
                         <div class="grid grid-cols-2 gap-2">
                             <input type="text" name="student_id" value="{{ old('student_id') }}" placeholder="ID#"
                                    class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
-                            <input type="number" name="ai_credits" value="{{ old('ai_credits', 25) }}" min="0" placeholder="25"
+                            <input type="number" name="ai_credits" value="{{ old('ai_credits', \App\Models\AiCredit::DEFAULT_CREDITS) }}" min="0" placeholder="2"
                                    class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold">
                         </div>
                     </div>

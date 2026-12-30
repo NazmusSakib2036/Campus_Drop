@@ -17,6 +17,9 @@ use Illuminate\Support\Str;
 
 class CommercialController extends Controller
 {
+    public const ADMIN_CONTACT_EMAIL = 'nazmuss024@gmail.com';
+    public const ADMIN_CONTACT_PHONE = '01313186576';
+
     /**
      * AI Credits Top-Up Commercial Packs (Single source of truth).
      */
@@ -81,87 +84,56 @@ class CommercialController extends Controller
         $commissionRate = (float) Setting::get('platform_commission_percent', 15.0);
         $royaltyRate = (float) Setting::get('creator_royalty_percent', 8.0);
 
-        return view('commercial.pricing', compact('packs', 'userCredit', 'commissionRate', 'royaltyRate'));
+        return view('commercial.pricing', [
+            'packs' => $packs,
+            'userCredit' => $userCredit,
+            'commissionRate' => $commissionRate,
+            'royaltyRate' => $royaltyRate,
+            'adminEmail' => self::ADMIN_CONTACT_EMAIL,
+            'adminPhone' => self::ADMIN_CONTACT_PHONE,
+        ]);
     }
 
     /**
-     * Initiate Purchase of an AI Credits Pack.
+     * Direct AI Credit purchase is disabled — users must contact the administrator.
      */
     public function purchaseCredits(Request $request)
     {
-        $validated = $request->validate([
-            'pack' => 'required|in:starter,pro,club',
-            'provider' => 'required|in:bkash,nagad,sslcommerz',
-        ]);
+        $msg = 'Direct online credit purchase is disabled. Please contact the administrator at ' . self::ADMIN_CONTACT_EMAIL . ' or ' . self::ADMIN_CONTACT_PHONE . '.';
 
-        $packs = self::creditPacks();
-        $pack = $packs[$validated['pack']];
-        $trxId = 'CR-' . strtoupper($validated['provider']) . '-' . strtoupper(Str::random(7));
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => false,
+                'message' => $msg,
+                'admin_email' => self::ADMIN_CONTACT_EMAIL,
+                'admin_phone' => self::ADMIN_CONTACT_PHONE,
+            ], 403);
+        }
 
-        $payment = Payment::create([
-            'order_id' => null,
-            'group_campaign_id' => null,
-            'user_id' => Auth::id(),
-            'provider' => $validated['provider'],
-            'transaction_id' => $trxId,
-            'amount' => $pack['price'],
-            'currency' => 'BDT',
-            'status' => 'pending',
-            'payload' => [
-                'type' => 'ai_credit_topup',
-                'pack_id' => $pack['id'],
-                'pack_name' => $pack['name'],
-                'credits' => $pack['credits'],
-                'tier' => $pack['tier'],
-            ],
-        ]);
-
-        return redirect()->route('credits.gateway', $payment->id);
+        return redirect()->route('pricing')->with('warning', $msg);
     }
 
     /**
-     * Payment Gateway Simulation Screen for AI Credits.
+     * Payment Gateway Screen disabled while direct credit purchase is turned off.
      */
     public function creditGateway(Payment $payment)
     {
-        if ($payment->user_id !== Auth::id() && !Auth::user()->isAdmin()) {
-            abort(403);
-        }
-
-        return view('commercial.credit-gateway', compact('payment'));
+        return redirect()->route('pricing')
+            ->with('warning', 'Direct online credit purchase is disabled. Please contact the administrator at ' . self::ADMIN_CONTACT_EMAIL . ' or ' . self::ADMIN_CONTACT_PHONE . '.');
     }
 
     /**
-     * Complete AI Credit Top-Up Payment Verification.
+     * Payment Gateway Callback disabled while direct credit purchase is turned off.
      */
     public function creditGatewayCallback(Request $request, Payment $payment)
     {
-        if ($payment->user_id !== Auth::id() && !Auth::user()->isAdmin()) {
-            abort(403);
+        $msg = 'Direct online credit purchase is disabled. Please contact the administrator at ' . self::ADMIN_CONTACT_EMAIL . ' or ' . self::ADMIN_CONTACT_PHONE . '.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => false, 'message' => $msg], 403);
         }
 
-        if ($payment->status === 'success') {
-            return redirect()->route('ai-studio.index')->with('info', 'This transaction has already been credited.');
-        }
-
-        $payload = $payment->payload ?? [];
-        $creditsToAdd = (int) ($payload['credits'] ?? 50);
-        $newTier = $payload['tier'] ?? 'pro';
-
-        $payment->status = 'success';
-        $payment->payload = array_merge($payload, ['confirmed_at' => now()->toDateTimeString()]);
-        $payment->save();
-
-        $aiCredit = AiCredit::firstOrCreate(
-            ['user_id' => $payment->user_id],
-            ['balance' => 25, 'total_used' => 0, 'tier' => 'standard']
-        );
-        $aiCredit->balance += $creditsToAdd;
-        $aiCredit->tier = $newTier;
-        $aiCredit->save();
-
-        return redirect()->route('ai-studio.index')
-            ->with('success', "Top-up verified! +{$creditsToAdd} AI Credits added to your wallet (Tier: " . strtoupper($newTier) . ").");
+        return redirect()->route('pricing')->with('warning', $msg);
     }
 
     /**
@@ -184,7 +156,7 @@ class CommercialController extends Controller
     {
         $validated = $request->validate([
             'contact_name' => 'required|string|max:120',
-            'phone' => 'required|string|max:25',
+            'phone' => ['required', 'string', 'max:25', new \App\Rules\BangladeshPhone()],
             'email' => 'nullable|email|max:120',
             'university' => 'required|string|max:150',
             'organization_name' => 'required|string|max:150',
@@ -247,7 +219,7 @@ class CommercialController extends Controller
     {
         $validated = $request->validate([
             'company_name' => 'required|string|max:160',
-            'phone' => 'required|string|max:25',
+            'phone' => ['required', 'string', 'max:25', new \App\Rules\BangladeshPhone()],
             'email' => 'required|email|max:120',
             'city' => 'required|string|max:80',
             'address' => 'required|string|max:400',

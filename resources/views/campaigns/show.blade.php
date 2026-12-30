@@ -27,7 +27,7 @@
             <div class="lg:col-span-7 space-y-8">
                 <!-- Cover Image -->
                 <div class="relative aspect-[16/10] rounded-3xl overflow-hidden glass-panel border border-slate-800 bg-slate-900">
-                    <img src="{{ $campaign->cover_image }}" alt="{{ $campaign->title }}" class="w-full h-full object-cover">
+                    <img src="{{ $campaign->resolved_cover_image }}" alt="{{ $campaign->title }}" onerror="this.onerror=null; this.src='/images/hero/hoodie.png';" class="w-full h-full object-contain p-4 bg-slate-50 dark:bg-slate-900">
                     <div class="absolute top-4 left-4 px-3 py-1.5 rounded-full text-xs font-bold bg-violet-600/90 text-white backdrop-blur-md">
                         {{ $campaign->club?->name ?? 'Verified Campus Drop' }}
                     </div>
@@ -111,7 +111,7 @@
                                         #{{ $idx + 1 }}
                                     </div>
                                     <div class="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden shrink-0 flex items-center justify-center">
-                                        <img src="{{ $cand->design->preview_image ?? $campaign->cover_image }}" alt="{{ $cand->design->title }}" class="w-full h-full object-cover">
+                                        <img src="{{ $cand->design->preview_image ?: $campaign->resolved_cover_image }}" alt="{{ $cand->design->title }}" onerror="this.onerror=null; this.src='{{ $campaign->resolved_cover_image }}';" class="w-full h-full object-contain p-2 bg-slate-50 dark:bg-slate-900">
                                     </div>
                                     <div class="min-w-0">
                                         <div class="text-xs font-bold text-white truncate">{{ $cand->design->title }}</div>

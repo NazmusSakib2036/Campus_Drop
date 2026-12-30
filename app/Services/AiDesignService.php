@@ -37,7 +37,7 @@ class AiDesignService
         if (!$credit) {
             $credit = AiCredit::create([
                 'user_id' => $user->id,
-                'balance' => 25,
+                'balance' => AiCredit::DEFAULT_CREDITS,
                 'total_used' => 0,
                 'tier' => 'standard',
             ]);
@@ -63,7 +63,9 @@ class AiDesignService
         if (!$this->checkCredits($user, 1)) {
             return [
                 'success' => false,
-                'message' => 'Insufficient AI generation credits. Please recharge or upgrade your account.',
+                'limit_reached' => true,
+                'remaining_credits' => 0,
+                'message' => 'AI generation limit reached (0 credits remaining). Each account includes 2 free generations. Please contact the administrator at nazmuss024@gmail.com or 01313186576 for more credits.',
             ];
         }
 
@@ -74,8 +76,13 @@ class AiDesignService
         $secondaryColor = ColorConverter::resolveHex($params['secondary_color'] ?? '#06B6D4', '#06B6D4');
         $complexity = (string) ($params['complexity'] ?? 'Medium');
         $theme = (string) ($params['theme'] ?? 'University Tech & Heritage');
+        $badgeText = trim((string) ($params['badge_text'] ?? ''));
 
         $enhancedPrompt = $this->enhancePromptForApparel($prompt, $style, $category, $theme, $primaryColor, $secondaryColor);
+        if ($badgeText !== '') {
+            $enhancedPrompt .= " Primary badge title text: \"{$badgeText}\".";
+        }
+        $enhancedPrompt .= ' Strictly use ONLY the university, club, or event names present in the prompt. Never include slashes ("//"), "SYS." prefixes, code comments, or bracket tags ("[ ]").';
         $cfg = $this->getEngineConfig();
 
         $this->lastGeminiError = null;
@@ -137,7 +144,8 @@ class AiDesignService
                 $theme,
                 $primaryColor,
                 $secondaryColor,
-                $complexity
+                $complexity,
+                $badgeText
             );
             $usedProvider = 'procedural';
             if ($allowGemini) {
@@ -154,7 +162,8 @@ class AiDesignService
                 $theme,
                 $primaryColor,
                 $secondaryColor,
-                $complexity
+                $complexity,
+                $badgeText
             );
             foreach ($extra as $item) {
                 if (count($images) >= 4) {
@@ -348,6 +357,8 @@ You are a senior vector apparel illustrator. Create 4 visually completely DIFFER
 Context: Garment={$category}, Style={$style}, Theme={$theme}, Detail={$complexity}, Colors={$c1} and {$c2}.
 Rules:
 - Draw genuine recognizable illustrated vector artwork specifically matching "{$prompt}" (e.g. cyber skull, roaring dragon, nebula astronaut, mechanical lion, circuit owl, vintage crest, etc.) — NOT generic geometric boxes.
+- Use ONLY the exact university, club, or event names requested in "{$prompt}" and "{$theme}". Never substitute or invent another university name (such as BUET, DU, etc.).
+- Strictly NEVER add code-comment typography like "//", "SYS.", or square-bracket tags like "[ ]".
 - Make all 4 concepts structurally different (1: centerpiece mascot, 2: poster badge, 3: circular emblem with textPath, 4: minimalist line-art / neon cyber icon).
 - Each SVG MUST use xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800".
 - Wrap each SVG strictly like:
@@ -422,14 +433,27 @@ PROMPT;
         string $theme = 'Campus Identity',
         string $c1 = '#7C3AED',
         string $c2 = '#06B6D4',
-        string $complexity = 'Medium'
+        string $complexity = 'Medium',
+        string $badgeText = ''
     ): array {
         $motif = $this->detectMotifFromPrompt($prompt . ' ' . $theme);
-        $tokens = $this->extractPromptTokens($prompt);
-        $headline = htmlspecialchars(Str::limit(strtoupper($tokens['headline']), 22, ''), ENT_QUOTES, 'UTF-8');
-        $subline = htmlspecialchars(Str::limit(strtoupper($tokens['subline'] ?: $theme), 28, ''), ENT_QUOTES, 'UTF-8');
+        $tokens = $this->extractPromptTokens($prompt, $theme);
+        $cleanBadge = trim($badgeText);
+        $rawHead = $cleanBadge !== '' ? $cleanBadge : (string) $tokens['headline'];
+        $rawHead = trim(preg_replace(['#/+#', '/\bSYS\.?\s*/i', '/[\[\]]+/'], ' ', $rawHead) ?? $rawHead);
+        $rawHead = trim(preg_replace('/\s+/', ' ', $rawHead) ?? $rawHead);
+        $rawSub = trim(preg_replace(['#/+#', '/\bSYS\.?\s*/i', '/[\[\]]+/'], ' ', (string) ($tokens['subline'] ?: $theme)) ?? '');
+        $rawSub = trim(preg_replace('/\s+/', ' ', $rawSub) ?? $rawSub);
+        if ($rawHead === '') {
+            $rawHead = 'CAMPUS DROP';
+        }
+        if ($rawSub === '') {
+            $rawSub = 'OFFICIAL EDITION 2026';
+        }
+        $headline = htmlspecialchars(Str::limit(strtoupper($rawHead), 22, ''), ENT_QUOTES, 'UTF-8');
+        $subline = htmlspecialchars(Str::limit(strtoupper($rawSub), 28, ''), ENT_QUOTES, 'UTF-8');
         $catTag = htmlspecialchars(strtoupper($category), ENT_QUOTES, 'UTF-8');
-        $styleTag = htmlspecialchars(strtoupper(Str::before($style, '/')), ENT_QUOTES, 'UTF-8');
+        $styleTag = htmlspecialchars(trim(strtoupper(Str::before($style, '/'))), ENT_QUOTES, 'UTF-8');
 
         $hashSeed = abs(crc32(strtolower(trim($prompt) . '|' . $style . '|' . $category . '|' . $c1 . '|' . $c2)));
         $runSalt = abs(crc32(microtime(true) . random_bytes(4)));
@@ -493,42 +517,56 @@ PROMPT;
         string $c2,
         string $c3
     ): string {
+        $hlen = strlen(html_entity_decode($headline, ENT_QUOTES, 'UTF-8'));
+        $slen = strlen(html_entity_decode($subline, ENT_QUOTES, 'UTF-8'));
+        // Auto-fit font sizes so long university/club names NEVER clip outside ribbons or cards
+        $fHead = $hlen <= 8 ? 44 : ($hlen <= 12 ? 36 : ($hlen <= 16 ? 30 : 25));
+        $fBanner = $hlen <= 8 ? 38 : ($hlen <= 12 ? 32 : ($hlen <= 16 ? 27 : 22));
+        $fWater = $hlen <= 8 ? 82 : ($hlen <= 14 ? 58 : 44);
+        $fSeal = $hlen <= 10 ? 25 : ($hlen <= 16 ? 21 : 17);
+        $fSub = $slen <= 18 ? 16 : ($slen <= 24 ? 14 : 12);
+
         return match ($layout) {
             'editorial_stack' => <<<SVG
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
-  <defs><linearGradient id="es_{$uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{$c1}"/><stop offset="100%" stop-color="{$c2}"/></linearGradient></defs>
+  <defs>
+    <linearGradient id="es_{$uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{$c1}"/><stop offset="100%" stop-color="{$c2}"/></linearGradient>
+    <clipPath id="escp_{$uid}"><rect x="74" y="74" width="652" height="652" rx="38"/></clipPath>
+  </defs>
   <rect x="65" y="65" width="670" height="670" rx="44" fill="#080D1A" stroke="url(#es_{$uid})" stroke-width="8"/>
-  <text x="400" y="250" font-family="'Impact', Arial, sans-serif" font-size="112" font-weight="900" fill="{$c1}" opacity="0.20" text-anchor="middle" letter-spacing="6">{$headline}</text>
-  <text x="400" y="385" font-family="'Impact', Arial, sans-serif" font-size="112" font-weight="900" fill="{$c2}" opacity="0.16" text-anchor="middle" letter-spacing="6">{$headline}</text>
+  <g clip-path="url(#escp_{$uid})">
+    <text x="400" y="210" font-family="'Impact', Arial, sans-serif" font-size="{$fWater}" font-weight="900" fill="{$c1}" opacity="0.16" text-anchor="middle" letter-spacing="4">{$headline}</text>
+    <text x="400" y="425" font-family="'Impact', Arial, sans-serif" font-size="{$fWater}" font-weight="900" fill="{$c2}" opacity="0.13" text-anchor="middle" letter-spacing="4">{$headline}</text>
+  </g>
   <g transform="translate(400 325) scale(1.22)">{$motifSvg}</g>
-  <rect x="130" y="540" width="540" height="72" rx="12" fill="url(#es_{$uid})"/>
-  <text x="400" y="588" font-family="'Space Grotesk', Arial, sans-serif" font-size="34" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="5">{$headline}</text>
-  <text x="400" y="660" font-family="monospace" font-size="17" font-weight="700" fill="{$c3}" text-anchor="middle" letter-spacing="4">{$subline} // {$styleTag}</text>
+  <rect x="120" y="538" width="560" height="72" rx="14" fill="url(#es_{$uid})"/>
+  <text x="400" y="585" font-family="'Space Grotesk', Arial, sans-serif" font-size="{$fBanner}" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">{$headline}</text>
+  <text x="400" y="658" font-family="Arial, sans-serif" font-size="{$fSub}" font-weight="800" fill="{$c3}" text-anchor="middle" letter-spacing="3">{$subline} • {$styleTag}</text>
 </svg>
 SVG,
             'cyber_hud' => <<<SVG
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
   <defs>
     <linearGradient id="hud_{$uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{$c2}"/><stop offset="100%" stop-color="{$c1}"/></linearGradient>
-    <pattern id="grid_{$uid}" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="{$c2}" stroke-width="1" opacity="0.18"/></pattern>
+    <pattern id="grid_{$uid}" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="{$c2}" stroke-width="1" opacity="0.16"/></pattern>
   </defs>
   <rect x="70" y="70" width="660" height="660" rx="28" fill="#060A14" stroke="{$c2}" stroke-width="3"/>
   <rect x="70" y="70" width="660" height="660" rx="28" fill="url(#grid_{$uid})"/>
   <path d="M110,160 V110 H160 M640,110 H690 V160 M110,640 V690 H160 M640,690 H690 V640" fill="none" stroke="{$c3}" stroke-width="6" stroke-linecap="round"/>
-  <circle cx="400" cy="340" r="190" fill="none" stroke="url(#hud_{$uid})" stroke-width="4" stroke-dasharray="18 8 4 8"/>
-  <g transform="translate(400 340) scale(1.12)">{$motifSvg}</g>
-  <text x="400" y="605" font-family="'Courier New', monospace" font-size="34" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="5">[ {$headline} ]</text>
-  <text x="400" y="646" font-family="monospace" font-size="15" font-weight="700" fill="{$c2}" text-anchor="middle" letter-spacing="4">SYS.{$catTag} // {$subline}</text>
+  <circle cx="400" cy="336" r="188" fill="none" stroke="url(#hud_{$uid})" stroke-width="4" stroke-dasharray="18 8 4 8"/>
+  <g transform="translate(400 336) scale(1.12)">{$motifSvg}</g>
+  <text x="400" y="602" font-family="'Space Grotesk', Arial, sans-serif" font-size="{$fHead}" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="4">{$headline}</text>
+  <text x="400" y="646" font-family="Arial, sans-serif" font-size="{$fSub}" font-weight="800" fill="{$c2}" text-anchor="middle" letter-spacing="3">{$subline} • {$catTag}</text>
 </svg>
 SVG,
             'synthwave_horizon' => <<<SVG
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
   <defs><linearGradient id="sw_{$uid}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="{$c3}"/><stop offset="55%" stop-color="{$c1}"/><stop offset="100%" stop-color="{$c2}"/></linearGradient></defs>
-  <circle cx="400" cy="360" r="245" fill="url(#sw_{$uid})"/>
-  <rect x="135" y="345" width="530" height="12" fill="#070B14"/><rect x="135" y="382" width="530" height="18" fill="#070B14"/><rect x="135" y="425" width="530" height="24" fill="#070B14"/><rect x="135" y="472" width="530" height="32" fill="#070B14"/>
-  <g transform="translate(400 330) scale(1.12)">{$motifSvg}</g>
-  <text x="400" y="595" font-family="'Impact', Arial, sans-serif" font-size="48" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="5">{$headline}</text>
-  <text x="400" y="640" font-family="monospace" font-size="18" font-weight="800" fill="{$c2}" text-anchor="middle" letter-spacing="5">{$subline}</text>
+  <circle cx="400" cy="350" r="240" fill="url(#sw_{$uid})"/>
+  <rect x="135" y="340" width="530" height="11" fill="#070B14"/><rect x="135" y="376" width="530" height="17" fill="#070B14"/><rect x="135" y="418" width="530" height="23" fill="#070B14"/><rect x="135" y="465" width="530" height="30" fill="#070B14"/>
+  <g transform="translate(400 325) scale(1.12)">{$motifSvg}</g>
+  <text x="400" y="600" font-family="'Impact', Arial, sans-serif" font-size="{$fHead}" font-weight="900" fill="#0F172A" text-anchor="middle" letter-spacing="4">{$headline}</text>
+  <text x="400" y="644" font-family="Arial, sans-serif" font-size="{$fSub}" font-weight="800" fill="{$c1}" text-anchor="middle" letter-spacing="3">{$subline}</text>
 </svg>
 SVG,
             'ribbon_wings' => <<<SVG
@@ -537,9 +575,9 @@ SVG,
   <circle cx="400" cy="340" r="225" fill="#0B1120" stroke="url(#rw_{$uid})" stroke-width="10"/>
   <path d="M165,260 C120,330 140,420 205,465 M635,260 C680,330 660,420 595,465" fill="none" stroke="{$c3}" stroke-width="10" stroke-linecap="round"/>
   <g transform="translate(400 330) scale(1.12)">{$motifSvg}</g>
-  <polygon points="110,520 690,520 650,605 150,605" fill="url(#rw_{$uid})" stroke="#FFFFFF" stroke-width="3"/>
-  <text x="400" y="576" font-family="'Space Grotesk', Arial, sans-serif" font-size="34" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="5">{$headline}</text>
-  <text x="400" y="648" font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="{$c3}" text-anchor="middle" letter-spacing="4">{$subline}</text>
+  <polygon points="105,520 695,520 655,605 145,605" fill="url(#rw_{$uid})" stroke="#FFFFFF" stroke-width="3"/>
+  <text x="400" y="575" font-family="'Space Grotesk', Arial, sans-serif" font-size="{$fBanner}" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">{$headline}</text>
+  <text x="400" y="648" font-family="Arial, sans-serif" font-size="{$fSub}" font-weight="800" fill="{$c1}" text-anchor="middle" letter-spacing="3">{$subline}</text>
 </svg>
 SVG,
             'neo_poster' => <<<SVG
@@ -554,11 +592,12 @@ SVG,
     <line x1="115" y1="470" x2="685" y2="345" stroke="{$c2}" stroke-width="6"/>
   </g>
   <rect x="115" y="95" width="570" height="610" rx="34" fill="none" stroke="url(#np_{$uid})" stroke-width="8"/>
-  <text x="155" y="152" font-family="monospace" font-weight="900" font-size="18" fill="{$c2}" letter-spacing="5">// {$styleTag}</text>
+  <rect x="150" y="128" width="210" height="30" rx="15" fill="{$c2}" opacity="0.18"/>
+  <text x="255" y="148" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="{$c2}" text-anchor="middle" letter-spacing="3">{$styleTag}</text>
   <g transform="translate(400 325) scale(1.12)">{$motifSvg}</g>
-  <text x="400" y="575" font-family="'Impact', Arial, sans-serif" font-weight="900" font-size="44" fill="#FFFFFF" text-anchor="middle" letter-spacing="4">{$headline}</text>
-  <rect x="230" y="610" width="340" height="34" rx="17" fill="{$c1}"/>
-  <text x="400" y="633" font-family="Arial, sans-serif" font-weight="800" font-size="14" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">{$subline}</text>
+  <text x="400" y="572" font-family="'Impact', Arial, sans-serif" font-weight="900" font-size="{$fHead}" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">{$headline}</text>
+  <rect x="200" y="608" width="400" height="36" rx="18" fill="{$c1}"/>
+  <text x="400" y="631" font-family="Arial, sans-serif" font-weight="800" font-size="{$fSub}" fill="#FFFFFF" text-anchor="middle" letter-spacing="2">{$subline}</text>
 </svg>
 SVG,
             'circular_seal' => <<<SVG
@@ -571,8 +610,8 @@ SVG,
   <circle cx="400" cy="400" r="332" fill="#0B0F1A" stroke="url(#cs_{$uid})" stroke-width="14"/>
   <circle cx="400" cy="400" r="296" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 6" opacity="0.7"/>
   <circle cx="400" cy="400" r="196" fill="url(#cs_{$uid})" opacity="0.15" stroke="{$c2}" stroke-width="3"/>
-  <text font-family="'Space Grotesk', Arial, sans-serif" font-weight="900" font-size="28" fill="#FFFFFF" letter-spacing="7"><textPath href="#at_{$uid}" startOffset="50%" text-anchor="middle">★ {$headline} ★</textPath></text>
-  <text font-family="'Space Grotesk', Arial, sans-serif" font-weight="800" font-size="19" fill="{$c2}" letter-spacing="5"><textPath href="#ab_{$uid}" startOffset="50%" text-anchor="middle">{$subline}</textPath></text>
+  <text font-family="'Space Grotesk', Arial, sans-serif" font-weight="900" font-size="{$fSeal}" fill="#FFFFFF" letter-spacing="4"><textPath href="#at_{$uid}" startOffset="50%" text-anchor="middle">★ {$headline} ★</textPath></text>
+  <text font-family="'Space Grotesk', Arial, sans-serif" font-weight="800" font-size="16" fill="{$c2}" letter-spacing="3"><textPath href="#ab_{$uid}" startOffset="50%" text-anchor="middle">{$subline}</textPath></text>
   <g transform="translate(400 398) scale(0.98)">{$motifSvg}</g>
 </svg>
 SVG,
@@ -581,10 +620,10 @@ SVG,
   <defs><linearGradient id="nd_{$uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{$c2}"/><stop offset="100%" stop-color="{$c1}"/></linearGradient></defs>
   <polygon points="400,70 710,400 400,730 90,400" fill="#070B14" stroke="url(#nd_{$uid})" stroke-width="10"/>
   <polygon points="400,115 665,400 400,685 135,400" fill="none" stroke="{$c1}" stroke-width="3" stroke-dasharray="16 8"/>
-  <circle cx="400" cy="345" r="145" fill="url(#nd_{$uid})" opacity="0.22"/>
-  <g transform="translate(400 335) scale(1.06)">{$motifSvg}</g>
-  <text x="400" y="545" font-family="'Space Grotesk', Arial, sans-serif" font-weight="900" font-size="34" fill="#FFFFFF" text-anchor="middle" letter-spacing="5">{$headline}</text>
-  <text x="400" y="588" font-family="monospace" font-weight="800" font-size="15" fill="{$c2}" text-anchor="middle" letter-spacing="4">{$catTag} // {$subline}</text>
+  <circle cx="400" cy="340" r="145" fill="url(#nd_{$uid})" opacity="0.22"/>
+  <g transform="translate(400 330) scale(1.06)">{$motifSvg}</g>
+  <text x="400" y="542" font-family="'Space Grotesk', Arial, sans-serif" font-weight="900" font-size="{$fBanner}" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">{$headline}</text>
+  <text x="400" y="582" font-family="Arial, sans-serif" font-weight="800" font-size="{$fSub}" fill="{$c2}" text-anchor="middle" letter-spacing="3">{$subline} • {$catTag}</text>
 </svg>
 SVG,
             default => <<<SVG
@@ -593,9 +632,9 @@ SVG,
   <polygon points="400,68 686,188 648,546 400,718 152,546 114,188" fill="#0B1120" stroke="url(#sc_{$uid})" stroke-width="11"/>
   <polygon points="400,104 648,208 616,522 400,676 184,522 152,208" fill="none" stroke="{$c2}" stroke-width="2.5" stroke-dasharray="14 8" opacity="0.65"/>
   <g transform="translate(400 330) scale(1.08)">{$motifSvg}</g>
-  <rect x="175" y="512" width="450" height="62" rx="14" fill="url(#sc_{$uid})" stroke="#FFFFFF" stroke-width="2.5"/>
-  <text x="400" y="553" font-family="'Space Grotesk', Arial, sans-serif" font-weight="900" font-size="30" fill="#FFFFFF" text-anchor="middle" letter-spacing="4">{$headline}</text>
-  <text x="400" y="612" font-family="monospace" font-weight="700" font-size="16" fill="{$c2}" text-anchor="middle" letter-spacing="4">{$subline} • {$catTag}</text>
+  <rect x="165" y="510" width="470" height="64" rx="14" fill="url(#sc_{$uid})" stroke="#FFFFFF" stroke-width="2.5"/>
+  <text x="400" y="551" font-family="'Space Grotesk', Arial, sans-serif" font-weight="900" font-size="{$fBanner}" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">{$headline}</text>
+  <text x="400" y="610" font-family="Arial, sans-serif" font-weight="800" font-size="{$fSub}" fill="{$c2}" text-anchor="middle" letter-spacing="3">{$subline} • {$catTag}</text>
 </svg>
 SVG,
         };
@@ -647,21 +686,52 @@ SVG,
         return 'varsity_crest';
     }
 
-    protected function extractPromptTokens(string $prompt): array
+    protected function extractPromptTokens(string $prompt, string $theme = ''): array
     {
-        $stop = ['a', 'an', 'the', 'for', 'with', 'and', 'or', 'of', 'in', 'on', 'to', 'bold', 'typography', 'design', 'logo', 'mascot', 'shirt', 'hoodie', 'jersey', 'tshirt', 'merch', 'merchandise', 'glowing', 'print', 'modern', 'official', 'related', 'image', 'create', 'kore', 'daw', 'make', 'generate', 'new'];
-        $clean = preg_replace('/[^a-zA-Z0-9\s\-\/]/', ' ', $prompt) ?? $prompt;
+        $lower = strtolower($prompt . ' ' . $theme);
+
+        // Recognize full Bangladeshi university names cleanly -> crisp short acronym headline!
+        $uniAcronym = match (true) {
+            str_contains($lower, 'northern university') || preg_match('/\bnub\b/', $lower) => 'NUB',
+            str_contains($lower, 'dhaka university') || str_contains($lower, 'university of dhaka') || preg_match('/\bdu\b/', $lower) => 'DU',
+            str_contains($lower, 'buet') => 'BUET',
+            str_contains($lower, 'brac university') || preg_match('/\bbracu\b/', $lower) => 'BRACU',
+            str_contains($lower, 'north south') || preg_match('/\bnsu\b/', $lower) => 'NSU',
+            str_contains($lower, 'daffodil') || preg_match('/\bdiu\b/', $lower) => 'DIU',
+            str_contains($lower, 'east west') || preg_match('/\bewu\b/', $lower) => 'EWU',
+            str_contains($lower, 'aiub') => 'AIUB',
+            str_contains($lower, 'ruet') => 'RUET',
+            str_contains($lower, 'kuet') => 'KUET',
+            str_contains($lower, 'cuet') => 'CUET',
+            default => null,
+        };
+
+        $stop = ['a', 'an', 'the', 'for', 'with', 'and', 'or', 'of', 'in', 'on', 'to', 'by', 'bold', 'typography', 'design', 'logo', 'mascot', 'shirt', 'hoodie', 'jersey', 'tshirt', 'merch', 'merchandise', 'glowing', 'print', 'modern', 'official', 'related', 'image', 'create', 'kore', 'daw', 'make', 'generate', 'new', 'northern', 'university', 'bangladesh', 'crest', 'emblem', 'badge', 'circuits', 'circuit', 'style'];
+        $clean = preg_replace('/[^a-zA-Z0-9\s\-]/', ' ', $prompt) ?? $prompt;
         $words = array_values(array_filter(preg_split('/\s+/', trim($clean)) ?: [], function ($w) use ($stop) {
             return strlen($w) >= 2 && !in_array(strtolower($w), $stop, true);
         }));
 
+        if ($uniAcronym) {
+            $rest = array_values(array_filter($words, fn ($w) => strtoupper($w) !== $uniAcronym));
+            $deptPart = !empty($rest) ? implode(' ', array_slice($rest, 0, 2)) : 'CAMPUS';
+            $headline = strtoupper($uniAcronym . ' ' . $deptPart);
+            $cleanTheme = trim(preg_replace('/\s+/', ' ', preg_replace('/[^a-zA-Z0-9\s\-]/', ' ', $theme) ?? '') ?? '');
+            $isDuplicate = $cleanTheme === '' || str_contains(strtolower($cleanTheme), strtolower($deptPart)) || strtolower($cleanTheme) === strtolower($headline);
+            return [
+                'headline' => $headline,
+                'subline' => $isDuplicate ? 'OFFICIAL EDITION 2026' : $cleanTheme,
+            ];
+        }
+
         if (empty($words)) {
-            return ['headline' => Str::limit($prompt, 20, ''), 'subline' => 'CAMPUSDROP EDITION'];
+            $fallback = trim(preg_replace('/[^a-zA-Z0-9\s\-]/', ' ', $prompt) ?? '');
+            return ['headline' => Str::limit($fallback ?: 'CAMPUSDROP', 18, ''), 'subline' => 'OFFICIAL EDITION 2026'];
         }
 
         $headline = implode(' ', array_slice($words, 0, 2));
         $subWords = array_slice($words, 2, 3);
-        $subline = !empty($subWords) ? implode(' ', $subWords) : 'LIMITED DROP 2026';
+        $subline = !empty($subWords) ? implode(' ', $subWords) : ($theme ?: 'LIMITED DROP 2026');
 
         return ['headline' => $headline, 'subline' => $subline];
     }
@@ -754,7 +824,7 @@ SVG,
             'slogans' => [
                 "{$safeClub}: Engineered for Excellence.",
                 "Built by {$safeClub}. Worn With Pride.",
-                "{$theme} // Identity Worn Boldly.",
+                "{$theme} — Identity Worn Boldly.",
                 "Code. Create. Conquer.",
                 "From Campus Labs to the World Stage.",
             ],

@@ -605,110 +605,100 @@
                     <svg class="w-3 h-3 transition-transform" :class="exportOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                 </button>
 
-                <!-- Floating Glass Export Menu -->
+                <!-- Redesigned Solid Light/Dark Export Menu -->
                 <div x-show="exportOpen" 
                      @click.outside="exportOpen = false" 
-                     x-transition:enter="transition ease-out duration-200 transform" 
-                     x-transition:enter-start="opacity-0 scale-95 -translate-y-2" 
+                     x-transition:enter="transition ease-out duration-150 transform" 
+                     x-transition:enter-start="opacity-0 scale-95 -translate-y-1.5" 
                      x-transition:enter-end="opacity-100 scale-100 translate-y-0" 
-                     class="absolute right-0 mt-2.5 w-72 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200 dark:border-white/10 shadow-2xl p-2.5 z-50 text-xs divide-y divide-slate-100 dark:divide-slate-800">
-                    <div class="pb-2 space-y-1.5">
+                     class="absolute right-0 mt-2.5 w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-3 z-50 text-xs space-y-2.5">
+                    
+                    <div class="space-y-1.5">
+                        <div class="px-1 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Print & Production Exports</div>
+
                         <!-- Adobe Illustrator Vector Print Pack (.AI CMYK) -->
-                        <button type="button" @click="exportAI(); exportOpen = false" class="w-full text-left p-2.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 dark:from-amber-600/25 dark:via-orange-600/20 dark:to-rose-600/20 hover:from-amber-500/25 hover:to-orange-500/25 border border-amber-500/40 text-slate-900 dark:text-white flex items-center justify-between group transition-all">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white font-black text-xs shadow-md">.AI</div>
-                                <div>
-                                    <div class="font-black text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
-                                        Adobe Illustrator Print
-                                        <span class="text-[8px] px-1.5 py-0.2 rounded-full bg-amber-600 text-white font-black uppercase">.AI CMYK</span>
-                                    </div>
-                                    <div class="text-[9px] text-slate-500 dark:text-slate-400">All cut panels + CMYK vectors</div>
-                                </div>
-                            </div>
+                        <button type="button" @click="exportAI(); exportOpen = false" class="w-full text-left px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 border border-amber-200 dark:border-amber-500/30 flex items-center gap-3 transition cursor-pointer">
+                            <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-black text-[11px] shrink-0 shadow-sm">.AI</span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block font-extrabold text-slate-900 dark:text-white text-[12px] leading-tight">Illustrator Print Pack</span>
+                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">All cut panels + CMYK vectors</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-600 text-white font-bold text-[9px] uppercase shrink-0">CMYK</span>
                         </button>
 
                         <!-- All-Sections Pattern Sheet (PNG) -->
-                        <button type="button" @click="exportAllSectionsPNG(); exportOpen = false" class="w-full text-left p-2 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-slate-900 dark:text-white flex items-center justify-between transition-all">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-cyan-500 to-teal-500 flex items-center justify-center text-white font-black text-[10px] shadow">⊞</div>
-                                <div>
-                                    <div class="font-bold text-cyan-700 dark:text-cyan-300 text-[11px]">All-Sections Cut Sheet</div>
-                                    <div class="text-[9px] text-slate-500 dark:text-slate-400">Front + Back + Sleeves + Collar</div>
-                                </div>
-                            </div>
-                            <span class="text-[9px] font-mono font-bold text-cyan-600 dark:text-cyan-400">PNG</span>
+                        <button type="button" @click="exportAllSectionsPNG(); exportOpen = false" class="w-full text-left px-3 py-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100/80 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 border border-cyan-200 dark:border-cyan-500/30 flex items-center gap-3 transition cursor-pointer">
+                            <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-white font-black text-sm shrink-0 shadow-sm">⊞</span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block font-extrabold text-slate-900 dark:text-white text-[12px] leading-tight">All-Sections Cut Sheet</span>
+                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Front, Back, Sleeves & Collar</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md bg-cyan-600 text-white font-bold text-[9px] uppercase shrink-0">PNG</span>
                         </button>
 
                         <!-- Primary Combined Mockup (Front + Back JPG) -->
-                        <button type="button" @click="exportCombinedMockup(); exportOpen = false" class="w-full text-left p-2.5 rounded-2xl bg-gradient-to-r from-violet-500/10 via-indigo-500/10 to-purple-500/10 dark:from-violet-600/25 dark:via-indigo-600/25 dark:to-purple-600/25 hover:from-violet-500/20 hover:to-purple-500/20 border border-violet-500/30 text-slate-900 dark:text-white flex items-center justify-between group transition-all">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-600 flex items-center justify-center text-white font-black text-xs shadow-md">2-in-1</div>
-                                <div>
-                                    <div class="font-black text-violet-700 dark:text-violet-200 flex items-center gap-1.5">
-                                        Front & Back Merged
-                                        <span class="text-[8px] px-1.5 py-0.2 rounded-full bg-violet-600 text-white font-black uppercase">JPG</span>
-                                    </div>
-                                    <div class="text-[9px] text-slate-500 dark:text-slate-400">1 single composite image</div>
-                                </div>
-                            </div>
+                        <button type="button" @click="exportCombinedMockup(); exportOpen = false" class="w-full text-left px-3 py-2.5 rounded-xl bg-violet-50 hover:bg-violet-100/80 dark:bg-violet-500/10 dark:hover:bg-violet-500/20 border border-violet-200 dark:border-violet-500/30 flex items-center gap-3 transition cursor-pointer">
+                            <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-white font-black text-[11px] shrink-0 shadow-sm">2×</span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block font-extrabold text-slate-900 dark:text-white text-[12px] leading-tight">Front & Back Merged</span>
+                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Single light-theme studio sheet</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md bg-violet-600 text-white font-bold text-[9px] uppercase shrink-0">JPG</span>
                         </button>
 
                         <!-- PDF Presentation Spec Sheet (Front + Back) -->
-                        <button type="button" @click="exportPDF(); exportOpen = false" class="w-full text-left p-2.5 rounded-2xl bg-gradient-to-r from-rose-500/10 via-pink-500/10 to-purple-500/10 dark:from-rose-600/20 dark:via-pink-600/20 dark:to-purple-600/20 hover:from-rose-500/20 hover:to-pink-500/20 border border-rose-500/30 text-slate-900 dark:text-white flex items-center justify-between group transition-all">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-500 to-red-600 flex items-center justify-center text-white font-black text-xs shadow-md">PDF</div>
-                                <div>
-                                    <div class="font-black text-rose-600 dark:text-rose-200 flex items-center gap-1.5">
-                                        PDF Spec Sheet (Front + Back)
-                                        <span class="text-[8px] px-1.5 py-0.2 rounded-full bg-rose-600 text-white font-black uppercase">NEW</span>
-                                    </div>
-                                    <div class="text-[9px] text-slate-500 dark:text-slate-400">High-res vector & raster spec deck</div>
-                                </div>
-                            </div>
+                        <button type="button" @click="exportPDF(); exportOpen = false" class="w-full text-left px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100/80 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30 flex items-center gap-3 transition cursor-pointer">
+                            <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 flex items-center justify-center text-white font-black text-[10px] shrink-0 shadow-sm">PDF</span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block font-extrabold text-slate-900 dark:text-white text-[12px] leading-tight">PDF Spec Sheet</span>
+                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Print-ready white deck (Front/Back)</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white font-bold text-[9px] uppercase shrink-0">PDF</span>
                         </button>
                     </div>
 
-                    <div class="py-2 space-y-1">
-                        <!-- Individual Front Mockup -->
-                        <button type="button" @click="exportMockupPNG('front'); exportOpen = false" class="w-full text-left px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white flex items-center justify-between transition">
+                    <div class="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1">
+                        <div class="px-1 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Quick Mockups</div>
+
+                        <button type="button" @click="exportMockupPNG('front'); exportOpen = false" class="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span class="flex items-center gap-2 font-bold">
-                                <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
                                 Front Mockup
                             </span>
-                            <span class="text-[10px] text-slate-400 font-mono">PNG</span>
+                            <span class="text-[10px] text-slate-500 font-mono font-bold">PNG</span>
                         </button>
 
-                        <!-- Individual Back Mockup -->
-                        <button type="button" @click="exportMockupPNG('back'); exportOpen = false" class="w-full text-left px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white flex items-center justify-between transition">
+                        <button type="button" @click="exportMockupPNG('back'); exportOpen = false" class="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span class="flex items-center gap-2 font-bold">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                                 Back Mockup
                             </span>
-                            <span class="text-[10px] text-slate-400 font-mono">PNG</span>
+                            <span class="text-[10px] text-slate-500 font-mono font-bold">PNG</span>
                         </button>
 
-                        <!-- Download Both Separate -->
-                        <button type="button" @click="exportBothSeparateMockups(); exportOpen = false" class="w-full text-left px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white flex items-center justify-between transition">
+                        <button type="button" @click="exportBothSeparateMockups(); exportOpen = false" class="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span class="flex items-center gap-2 font-bold">
-                                <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span>
                                 Both Views Separate
                             </span>
                             <span class="text-[10px] text-cyan-600 dark:text-cyan-400 font-bold">2 Files</span>
                         </button>
                     </div>
 
-                    <div class="pt-2 space-y-1">
-                        <!-- Print File -->
-                        <button type="button" @click="exportPrintPNG(); exportOpen = false" class="w-full text-left px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white flex items-center justify-between transition">
+                    <div class="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1">
+                        <div class="px-1 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Source Files</div>
+
+                        <button type="button" @click="exportPrintPNG(); exportOpen = false" class="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span class="font-bold">Transparent Print File</span>
                             <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-black">300 DPI</span>
                         </button>
 
-                        <!-- JSON Project -->
-                        <button type="button" @click="exportJSON(); exportOpen = false" class="w-full text-left px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white flex items-center justify-between transition">
+                        @if(auth()->check() && auth()->user()->isAdmin())
+                        <button type="button" @click="exportJSON(); exportOpen = false" class="w-full text-left px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span class="font-bold">Project Data</span>
                             <span class="text-[10px] text-violet-600 dark:text-violet-400 font-mono font-black">.json</span>
                         </button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -3818,26 +3808,26 @@ function editorApp() {
             const ctx = canvas.getContext('2d');
 
             const bgGrad = ctx.createLinearGradient(0, 0, 1440, 820);
-            bgGrad.addColorStop(0, '#0B0F19');
-            bgGrad.addColorStop(0.5, '#0F172A');
-            bgGrad.addColorStop(1, '#111827');
+            bgGrad.addColorStop(0, '#FFFFFF');
+            bgGrad.addColorStop(0.5, '#F8FAFC');
+            bgGrad.addColorStop(1, '#F1F5F9');
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, 1440, 820);
 
             const glowFront = ctx.createRadialGradient(380, 440, 40, 380, 440, 340);
-            glowFront.addColorStop(0, 'rgba(124, 58, 237, 0.16)');
-            glowFront.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            glowFront.addColorStop(0, 'rgba(124, 58, 237, 0.08)');
+            glowFront.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = glowFront;
             ctx.fillRect(30, 90, 700, 700);
 
             const glowBack = ctx.createRadialGradient(1060, 440, 40, 1060, 440, 340);
-            glowBack.addColorStop(0, 'rgba(6, 182, 212, 0.14)');
-            glowBack.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            glowBack.addColorStop(0, 'rgba(6, 182, 212, 0.08)');
+            glowBack.addColorStop(1, 'rgba(255, 255, 255, 0)');
             ctx.fillStyle = glowBack;
             ctx.fillRect(710, 90, 700, 700);
 
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1.5;
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
             ctx.moveTo(720, 110);
@@ -3851,7 +3841,7 @@ function editorApp() {
             const backCanvas = await this.renderSingleMockupCanvas('back', backArtUrl, leftSleeveUrl, rightSleeveUrl);
             ctx.drawImage(backCanvas, 790, 95, 580, 636);
 
-            ctx.fillStyle = '#A78BFA';
+            ctx.fillStyle = '#6D28D9';
             ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillText('CAMPUSDROP', 60, 48);
 
@@ -3859,50 +3849,50 @@ function editorApp() {
             ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillText('• 3D DIGITAL MERCH STUDIO', 215, 48);
 
-            ctx.fillStyle = '#F8FAFC';
+            ctx.fillStyle = '#0F172A';
             ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillText(this.designTitle || 'Custom Campus Merch', 60, 80);
 
             const pillX = 1090;
             const pillY = 38;
-            ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-            ctx.lineWidth = 1;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1.2;
             this.drawCanvasRoundRect(ctx, pillX, pillY, 290, 36, 18, true, true);
 
             ctx.fillStyle = this.productColor;
             ctx.beginPath();
             ctx.arc(pillX + 22, pillY + 18, 9, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#94A3B8';
+            ctx.lineWidth = 1.2;
             ctx.stroke();
 
-            ctx.fillStyle = '#E2E8F0';
+            ctx.fillStyle = '#0F172A';
             ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillText(`SIZE: ${(this.garmentSize || 'M').toUpperCase()}  •  ${this.cmykLabel(this.productColor).short} (${this.productColor.toUpperCase()})`, pillX + 40, pillY + 22);
 
             const fBadgeX = 290;
             const fBadgeY = 746;
-            ctx.fillStyle = 'rgba(124, 58, 237, 0.25)';
+            ctx.fillStyle = '#F5F3FF';
             ctx.strokeStyle = '#7C3AED';
             ctx.lineWidth = 1.5;
             this.drawCanvasRoundRect(ctx, fBadgeX, fBadgeY, 140, 32, 16, true, true);
-            ctx.fillStyle = '#DDD6FE';
+            ctx.fillStyle = '#6D28D9';
             ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillText('FRONT VIEW', fBadgeX + 28, fBadgeY + 21);
 
             const bBadgeX = 1010;
             const bBadgeY = 746;
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
-            ctx.strokeStyle = '#10B981';
+            ctx.fillStyle = '#ECFDF5';
+            ctx.strokeStyle = '#059669';
             ctx.lineWidth = 1.5;
             this.drawCanvasRoundRect(ctx, bBadgeX, bBadgeY, 140, 32, 16, true, true);
-            ctx.fillStyle = '#A7F3D0';
+            ctx.fillStyle = '#047857';
             ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillText('BACK VIEW', bBadgeX + 32, bBadgeY + 21);
 
-            ctx.fillStyle = '#475569';
+            ctx.fillStyle = '#64748B';
             ctx.font = '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillText('CampusDrop Studio Edition • High Definition Commercial Apparel Render • 300 DPI Ready', 60, 796);
 
@@ -4073,37 +4063,38 @@ function editorApp() {
                     format: 'a4'
                 });
 
-                // Background color #0B0F19
-                doc.setFillColor(11, 15, 25);
+                // Pure White Background
+                doc.setFillColor(255, 255, 255);
                 doc.rect(0, 0, 297, 210, 'F');
 
-                // Decorative top gradient strip / accent line
+                // Decorative top accent line
                 doc.setFillColor(124, 58, 237);
                 doc.rect(0, 0, 297, 3, 'F');
 
                 // Brand Header
-                doc.setTextColor(167, 139, 250); // violet-400
+                doc.setTextColor(109, 40, 217); // violet-700
                 doc.setFontSize(14);
                 doc.setFont('helvetica', 'bold');
                 doc.text('CAMPUSDROP', 16, 16);
 
-                doc.setTextColor(148, 163, 184); // slate-400
+                doc.setTextColor(100, 116, 139); // slate-500
                 doc.setFontSize(9);
                 doc.setFont('helvetica', 'normal');
                 doc.text('•  OFFICIAL MERCH SPEC SHEET & TECH PACK', 57, 16);
 
                 // Design Title
-                doc.setTextColor(248, 250, 252); // slate-50
+                doc.setTextColor(15, 23, 42); // slate-900
                 doc.setFontSize(15);
                 doc.setFont('helvetica', 'bold');
                 const titleText = this.designTitle || 'Custom Campus Apparel';
                 doc.text(titleText, 16, 24);
 
-                // Meta Pill on Top Right (CMYK + HEX)
-                doc.setFillColor(30, 41, 59);
-                doc.roundedRect(172, 10, 109, 17, 3, 3, 'F');
+                // Meta Pill on Top Right (CMYK + HEX) — Light Theme
+                doc.setFillColor(248, 250, 252);
+                doc.setDrawColor(203, 213, 225);
+                doc.roundedRect(172, 10, 109, 17, 3, 3, 'FD');
                 
-                doc.setTextColor(226, 232, 240);
+                doc.setTextColor(15, 23, 42);
                 doc.setFontSize(7.8);
                 doc.setFont('helvetica', 'bold');
                 const gLabel = (this.garmentType || 'merch').toUpperCase();
@@ -4114,18 +4105,16 @@ function editorApp() {
                 doc.text(`${colCmyk}   |   DATE: ${new Date().toLocaleDateString()}`, 176, 22);
 
                 // Divider line below header
-                doc.setDrawColor(51, 65, 85);
+                doc.setDrawColor(226, 232, 240);
                 doc.setLineWidth(0.3);
                 doc.line(16, 29, 281, 29);
 
-                // Left Panel: Front Mockup
-                // Card background
-                doc.setFillColor(15, 23, 42);
+                // Left Panel: Front Mockup (Light Card)
+                doc.setFillColor(248, 250, 252);
                 doc.roundedRect(16, 33, 128, 155, 4, 4, 'F');
-                doc.setDrawColor(30, 41, 59);
+                doc.setDrawColor(226, 232, 240);
                 doc.roundedRect(16, 33, 128, 155, 4, 4, 'S');
 
-                // Image in Left Panel: width 114mm, height = 125mm
                 const imgW = 114;
                 const imgH = 125;
                 doc.addImage(frontDataUrl, 'JPEG', 23, 40, imgW, imgH);
@@ -4138,11 +4127,10 @@ function editorApp() {
                 doc.setFont('helvetica', 'bold');
                 doc.text('FRONT VIEW', 80, 177.5, { align: 'center' });
 
-                // Right Panel: Back Mockup
-                // Card background
-                doc.setFillColor(15, 23, 42);
+                // Right Panel: Back Mockup (Light Card)
+                doc.setFillColor(248, 250, 252);
                 doc.roundedRect(153, 33, 128, 155, 4, 4, 'F');
-                doc.setDrawColor(30, 41, 59);
+                doc.setDrawColor(226, 232, 240);
                 doc.roundedRect(153, 33, 128, 155, 4, 4, 'S');
 
                 doc.addImage(backDataUrl, 'JPEG', 160, 40, imgW, imgH);
@@ -4426,19 +4414,21 @@ function editorApp() {
                 canvas.height = 900;
                 const ctx = canvas.getContext('2d');
 
-                ctx.fillStyle = '#0B0F19';
+                ctx.fillStyle = '#F8FAFC';
                 ctx.fillRect(0, 0, 1440, 900);
 
-                // Top Header Bar
-                ctx.fillStyle = '#111827';
+                // Top Header Bar (Light Studio Theme)
+                ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, 1440, 68);
-                ctx.fillStyle = this.jerseyAccentColor || '#06B6D4';
+                ctx.fillStyle = '#E2E8F0';
+                ctx.fillRect(0, 67, 1440, 1);
+                ctx.fillStyle = this.jerseyAccentColor || '#0284C7';
                 ctx.fillRect(0, 0, 1440, 4);
 
-                ctx.fillStyle = '#F8FAFC';
+                ctx.fillStyle = '#0F172A';
                 ctx.font = 'bold 20px sans-serif';
                 ctx.fillText((this.designTitle || 'CampusDrop Custom Merch') + ' — ALL-SECTIONS CUT & SEW PATTERN SHEET', 32, 34);
-                ctx.fillStyle = '#38BDF8';
+                ctx.fillStyle = '#0369A1';
                 ctx.font = 'bold 12px monospace';
                 ctx.fillText(`PRODUCT: ${this.garmentType.toUpperCase()}  |  SIZE: ${this.garmentSize}  |  ${this.cmykLabel(this.productColor).formatted} (${this.productColor})`, 32, 54);
 
@@ -4459,10 +4449,12 @@ function editorApp() {
                 const p3Label = this.garmentType === 'cap' ? '03. CURVED BRIM / VISOR (7.5" x 2.8")' : (this.garmentType === 'bag' ? '03. CARRY STRAP PAIR (2 x 26" x 1.25")' : (this.garmentType === 'hoodie' ? '03. DOUBLE-LAYER HOOD (11.5" x 14")' : '03. LEFT SLEEVE (14.5" x 9.5")'));
                 const p4Label = this.garmentType === 'cap' ? '04. SWEATBAND & TOP BUTTON (23" x 1.5")' : (this.garmentType === 'bag' ? '04. BOTTOM GUSSET PANEL (14" x 4")' : (this.garmentType === 'hoodie' ? '04. KANGAROO POCKET (15" x 8.5")' : '04. RIGHT SLEEVE (14.5" x 9.5")'));
 
-                // 01 Front Panel + Live Artwork
-                ctx.fillStyle = '#111827';
-                this.drawCanvasRoundRect(ctx, 32, 90, 430, 470, 16, true, false);
-                ctx.fillStyle = '#A78BFA';
+                // 01 Front Panel + Live Artwork (Light Card)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                this.drawCanvasRoundRect(ctx, 32, 90, 430, 470, 16, true, true);
+                ctx.fillStyle = '#6D28D9';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.fillText(fLabel, 52, 114);
                 ctx.drawImage(frontPanelImg, 72, 126, 350, 422);
@@ -4475,10 +4467,12 @@ function editorApp() {
                     }
                 }
 
-                // 02 Back Panel + Live Artwork
-                ctx.fillStyle = '#111827';
-                this.drawCanvasRoundRect(ctx, 486, 90, 430, 470, 16, true, false);
-                ctx.fillStyle = '#34D399';
+                // 02 Back Panel + Live Artwork (Light Card)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                this.drawCanvasRoundRect(ctx, 486, 90, 430, 470, 16, true, true);
+                ctx.fillStyle = '#047857';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.fillText(bLabel, 506, 114);
                 ctx.drawImage(backPanelImg, 526, 126, 350, 422);
@@ -4491,10 +4485,12 @@ function editorApp() {
                     }
                 }
 
-                // 03 Secondary Panel (Left Sleeve / Cap Brim / Bag Straps)
-                ctx.fillStyle = '#111827';
-                this.drawCanvasRoundRect(ctx, 32, 578, 430, 210, 16, true, false);
-                ctx.fillStyle = '#38BDF8';
+                // 03 Secondary Panel (Light Card)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                this.drawCanvasRoundRect(ctx, 32, 578, 430, 210, 16, true, true);
+                ctx.fillStyle = '#0369A1';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.fillText(p3Label, 52, 602);
                 ctx.drawImage(p3Img, 77, 610, 340, 168);
@@ -4503,10 +4499,12 @@ function editorApp() {
                     if (lsi) ctx.drawImage(lsi, 147, 650, 200, 110);
                 }
 
-                // 04 Secondary Panel (Right Sleeve / Cap Sweatband / Bag Gusset)
-                ctx.fillStyle = '#111827';
-                this.drawCanvasRoundRect(ctx, 486, 578, 430, 210, 16, true, false);
-                ctx.fillStyle = this.hasSleeves ? '#38BDF8' : '#FBBF24';
+                // 04 Secondary Panel (Light Card)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                this.drawCanvasRoundRect(ctx, 486, 578, 430, 210, 16, true, true);
+                ctx.fillStyle = this.hasSleeves ? '#0369A1' : '#B45309';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.fillText(p4Label, 506, 602);
                 ctx.drawImage(p4Img, 531, 610, 340, 168);
@@ -4515,11 +4513,13 @@ function editorApp() {
                     if (rsi) ctx.drawImage(rsi, 601, 650, 200, 110);
                 }
 
-                // 05 Collar Neckband Strip (Jersey/Tee) or Ribbed Waistband (Hoodie) or Product Note (Cap / Bag)
-                ctx.fillStyle = '#111827';
-                this.drawCanvasRoundRect(ctx, 32, 804, 884, 72, 14, true, false);
+                // 05 Collar / Waistband / Note (Light Card)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                this.drawCanvasRoundRect(ctx, 32, 804, 884, 72, 14, true, true);
                 if (this.hasSleeves) {
-                    ctx.fillStyle = '#FBBF24';
+                    ctx.fillStyle = '#B45309';
                     ctx.font = 'bold 11px sans-serif';
                     ctx.fillText(`05. COLLAR / NECKBAND STRIP (${this.collarStyle.toUpperCase()} • ${this.cmykLabel(this.collarColor).short})`, 50, 824);
                     ctx.fillStyle = this.collarColor || '#0B132B';
@@ -4527,7 +4527,7 @@ function editorApp() {
                     ctx.fillStyle = this.jerseyAccentColor || '#06B6D4';
                     ctx.fillRect(50, 856, 848, 6);
                 } else if (this.garmentType === 'hoodie') {
-                    ctx.fillStyle = '#FBBF24';
+                    ctx.fillStyle = '#B45309';
                     ctx.font = 'bold 11px sans-serif';
                     ctx.fillText(`05. RIBBED WAISTBAND & DRAWSTRING SPEC (20" x 2.5" • ${this.cmykLabel(this.cuffColor).short})`, 50, 824);
                     ctx.fillStyle = this.cuffColor || '#0B132B';
@@ -4535,7 +4535,7 @@ function editorApp() {
                     ctx.fillStyle = this.jerseyAccentColor || '#06B6D4';
                     ctx.fillRect(50, 856, 848, 6);
                 } else {
-                    ctx.fillStyle = '#94A3B8';
+                    ctx.fillStyle = '#475569';
                     ctx.font = 'bold 13px sans-serif';
                     const noteText = this.garmentType === 'cap'
                         ? '6-PANEL SNAPBACK CAP CUT & SEW PACK — NO SLEEVE OR COLLAR PANELS REQUIRED'
@@ -4543,24 +4543,28 @@ function editorApp() {
                     ctx.fillText(noteText, 128, 845);
                 }
 
-                // Right Column: Live Assembled Front + Back Mockups + CMYK Swatch Matrix
-                ctx.fillStyle = '#111827';
-                this.drawCanvasRoundRect(ctx, 944, 90, 464, 515, 18, true, false);
-                ctx.fillStyle = '#94A3B8';
+                // Right Column: Live Assembled Front + Back Mockups + CMYK Swatch Matrix (Light Card)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                this.drawCanvasRoundRect(ctx, 944, 90, 464, 515, 18, true, true);
+                ctx.fillStyle = '#475569';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.fillText('LIVE ASSEMBLED MOCKUPS', 968, 114);
                 ctx.drawImage(frontMock, 962, 130, 210, 232);
                 ctx.drawImage(backMock, 1180, 130, 210, 232);
-                ctx.fillStyle = '#A78BFA';
+                ctx.fillStyle = '#6D28D9';
                 ctx.font = 'bold 11px sans-serif';
                 ctx.fillText('ASSEMBLED FRONT', 1018, 378);
-                ctx.fillStyle = '#34D399';
+                ctx.fillStyle = '#047857';
                 ctx.fillText('ASSEMBLED BACK', 1242, 378);
 
-                // CMYK Color Specs Card Bottom Right
-                ctx.fillStyle = '#111827';
-                this.drawCanvasRoundRect(ctx, 944, 622, 464, 254, 18, true, false);
-                ctx.fillStyle = '#38BDF8';
+                // CMYK Color Specs Card Bottom Right (Light Card)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                this.drawCanvasRoundRect(ctx, 944, 622, 464, 254, 18, true, true);
+                ctx.fillStyle = '#0369A1';
                 ctx.font = 'bold 11px sans-serif';
                 ctx.fillText('CMYK PRODUCTION SEPARATION SPEC', 968, 646);
                 const cmykRows = this.cmykSpecRows.map(r => [r.label, r.hex]);
@@ -4568,11 +4572,13 @@ function editorApp() {
                 for (const [lbl, hex] of cmykRows) {
                     const info = this.cmykLabel(hex);
                     ctx.fillStyle = hex;
-                    this.drawCanvasRoundRect(ctx, 968, ry, 24, 24, 6, true, false);
-                    ctx.fillStyle = '#E2E8F0';
+                    ctx.strokeStyle = '#CBD5E1';
+                    ctx.lineWidth = 1;
+                    this.drawCanvasRoundRect(ctx, 968, ry, 24, 24, 6, true, true);
+                    ctx.fillStyle = '#0F172A';
                     ctx.font = 'bold 11px sans-serif';
                     ctx.fillText(lbl, 1002, ry + 11);
-                    ctx.fillStyle = '#38BDF8';
+                    ctx.fillStyle = '#0369A1';
                     ctx.font = 'bold 10px monospace';
                     ctx.fillText(`${info.formatted} • ${info.hex}`, 1002, ry + 23);
                     ry += 40;
@@ -4603,6 +4609,12 @@ function editorApp() {
         },
 
         exportJSON() {
+            @if(!auth()->check() || !auth()->user()->isAdmin())
+            if (typeof window.showToast === 'function') {
+                window.showToast('error', 'Project JSON export is restricted to Administrators.');
+            }
+            return;
+            @endif
             if (!this.editor) return;
             const fullJson = this.editor.exportDesignJSON();
             const blob = new Blob([JSON.stringify(fullJson, null, 2)], { type: 'application/json' });

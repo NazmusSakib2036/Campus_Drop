@@ -143,6 +143,33 @@ class AiPrintFileGenerator
             || str_starts_with($normalized, 'images/demos/');
     }
 
+    public static function isImageVisiblyBlank(string $bytes): bool
+    {
+        if (!function_exists('imagecreatefromstring')) {
+            return false;
+        }
+        $im = @imagecreatefromstring($bytes);
+        if ($im === false) {
+            return false;
+        }
+        $w = imagesx($im);
+        $h = imagesy($im);
+        $stepX = max(1, (int) floor($w / 40));
+        $stepY = max(1, (int) floor($h / 40));
+        $hasVisible = false;
+        for ($y = 0; $y < $h; $y += $stepY) {
+            for ($x = 0; $x < $w; $x += $stepX) {
+                $alpha = (imagecolorat($im, $x, $y) >> 24) & 0x7F;
+                if ($alpha < 120) {
+                    $hasVisible = true;
+                    break 2;
+                }
+            }
+        }
+        imagedestroy($im);
+        return !$hasVisible;
+    }
+
     private static function isValidImageSource(?string $source): bool
     {
         if (empty($source) || self::isCatalogAssetPath($source)) {
@@ -157,10 +184,14 @@ class AiPrintFileGenerator
         if (str_starts_with($head, '<svg') || str_starts_with($head, '<?xml')) {
             return true;
         }
-        return str_starts_with($bytes, "\x89PNG")
+        $isRaster = str_starts_with($bytes, "\x89PNG")
             || str_starts_with($bytes, "\xFF\xD8\xFF")
             || str_starts_with($bytes, 'GIF8')
             || (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP');
+        if (!$isRaster) {
+            return false;
+        }
+        return !self::isImageVisiblyBlank($bytes);
     }
 
     private static function pickFallbackPreview(OrderItem $item, ?Customization $cust = null): ?string
@@ -2194,6 +2225,244 @@ SVG;
   {$extraOver}
 </svg>
 SVG;
+    }
+
+    /**
+     * Render a crisp full-garment composite PNG (white background, real garment silhouette,
+     * gradient/solid color, collar/cuffs/accent stripes, overlaid non-blank artwork, and spec footer).
+     */
+    public static function renderPanelPngBinary(array $spec, string $side = 'front', ?\App\Models\OrderItem $item = null): string
+    {
+        $w = 1000;
+        $h = 1180;
+        $img = imagecreatetruecolor($w, $h);
+        imagealphablending($img, true);
+        imagesavealpha($img, true);
+
+        $parseRgb = static function (string $hex, array $fallback): array {
+            $clean = ltrim(ColorConverter::resolveHex($hex), '#');
+            if (strlen($clean) !== 6 || !ctype_xdigit($clean)) {
+                return $fallback;
+            }
+            return [hexdec(substr($clean, 0, 2)), hexdec(substr($clean, 2, 2)), hexdec(substr($clean, 4, 2))];
+        };
+
+        $c1 = $parseRgb((string) ($spec['product_color'] ?? '#0F172A'), [15, 23, 42]);
+        $isGrad = ($spec['color_mode'] ?? 'gradient') === 'gradient';
+        $c2 = $isGrad ? $parseRgb((string) ($spec['product_color_secondary'] ?? ''), $c1) : $c1;
+        $acc = $parseRgb((string) ($spec['jersey_accent_color'] ?? '#06B6D4'), [6, 182, 212]);
+        $colRgb = $parseRgb((string) ($spec['collar_color'] ?? '#0B132B'), [11, 19, 43]);
+        $cuffRgb = $parseRgb((string) ($spec['cuff_color'] ?? '#06B6D4'), $acc);
+        $garment = strtolower((string) ($spec['garment_type'] ?? 'jersey'));
+        $gradAngle = strtolower((string) ($spec['gradient_angle'] ?? 'diagonal'));
+
+        // Pure crisp white background + subtle studio frame
+        $bgWhite = imagecolorallocate($img, 255, 255, 255);
+        $panelSoft = imagecolorallocate($img, 248, 250, 252);
+        $border = imagecolorallocate($img, 226, 232, 240);
+        $navy = imagecolorallocate($img, 15, 23, 42);
+        $slate = imagecolorallocate($img, 71, 85, 105);
+        $muted = imagecolorallocate($img, 100, 116, 139);
+        $accCol = imagecolorallocate($img, $acc[0], $acc[1], $acc[2]);
+        $collarCol = imagecolorallocate($img, $colRgb[0], $colRgb[1], $colRgb[2]);
+        $cuffCol = imagecolorallocate($img, $cuffRgb[0], $cuffRgb[1], $cuffRgb[2]);
+
+        imagefilledrectangle($img, 0, 0, $w, $h, $bgWhite);
+        imagefilledrectangle($img, 36, 98, $w - 36, 940, $panelSoft);
+        imagerectangle($img, 36, 98, $w - 36, 940, $border);
+
+        // Build garment silhouette polygon mask in a separate surface
+        $mask = imagecreatetruecolor($w, $h);
+        $maskBg = imagecolorallocate($mask, 0, 0, 0);
+        $maskFg = imagecolorallocate($mask, 255, 255, 255);
+        imagefilledrectangle($mask, 0, 0, $w, $h, $maskBg);
+
+        if ($garment === 'bag') {
+            // Tote body
+            $poly = [245, 290, 755, 290, 718, 865, 282, 865];
+            imagefilledpolygon($mask, $poly, $maskFg);
+            // Handles (drawn directly on $img behind body)
+            imagesetthickness($img, 26);
+            imagearc($img, 500, 300, 220, 290, 180, 360, $collarCol);
+            imagesetthickness($img, 1);
+        } elseif ($garment === 'cap') {
+            // Cap dome
+            imagefilledellipse($mask, 500, 560, 520, 420, $maskFg);
+            imagefilledrectangle($mask, 200, 560, 800, 900, $maskBg);
+            // Brim polygon
+            $brim = [215, 558, 785, 558, 742, 650, 500, 700, 258, 650];
+            imagefilledpolygon($mask, $brim, $maskFg);
+        } elseif ($garment === 'hoodie') {
+            // Hood behind neckline
+            imagefilledellipse($img, 500, 215, 280, 165, $collarCol);
+            $poly = [310, 195, 690, 195, 865, 330, 800, 615, 705, 585, 705, 875, 295, 875, 295, 585, 200, 615, 135, 330];
+            imagefilledpolygon($mask, $poly, $maskFg);
+        } else {
+            // Jersey / T-Shirt
+            $poly = [
+                310, 175,
+                385, 215,
+                500, $side === 'back' ? 200 : 230,
+                615, 215,
+                690, 175,
+                875, 290,
+                795, 465,
+                705, 405,
+                705, 880,
+                295, 880,
+                295, 405,
+                205, 465,
+                125, 290,
+            ];
+            imagefilledpolygon($mask, $poly, $maskFg);
+        }
+
+        // Fill garment mask with smooth gradient matching spec
+        $gx1 = 125; $gx2 = 875; $gy1 = 175; $gy2 = 880;
+        for ($y = $gy1; $y <= $gy2; $y++) {
+            $ty = ($y - $gy1) / max(1, $gy2 - $gy1);
+            for ($x = $gx1; $x <= $gx2; $x += 2) {
+                if ((imagecolorat($mask, $x, $y) & 0xFF) < 128) {
+                    continue;
+                }
+                $tx = ($x - $gx1) / max(1, $gx2 - $gx1);
+                $t = match ($gradAngle) {
+                    'horizontal' => $tx,
+                    'vertical' => $ty,
+                    'radial' => min(1.0, sqrt((($tx - 0.5) * 1.6) ** 2 + (($ty - 0.45) * 1.6) ** 2)),
+                    default => ($tx + $ty) * 0.5,
+                };
+                $r = (int) round($c1[0] + ($c2[0] - $c1[0]) * $t);
+                $g = (int) round($c1[1] + ($c2[1] - $c1[1]) * $t);
+                $b = (int) round($c1[2] + ($c2[2] - $c1[2]) * $t);
+                $pix = imagecolorallocate($img, $r, $g, $b);
+                imagesetpixel($img, $x, $y, $pix);
+                imagesetpixel($img, $x + 1, $y, $pix);
+            }
+        }
+        imagedestroy($mask);
+
+        // Garment structural trims (collar, cuffs, sleeve stripes, pocket, brim seam)
+        if (in_array($garment, ['jersey', 'tshirt'], true)) {
+            $shadowCol = imagecolorallocatealpha($img, 0, 0, 0, 95);
+            imagefilledpolygon($img, [295, 405, 325, 495, 325, 880, 295, 880], $shadowCol);
+            imagefilledpolygon($img, [705, 405, 675, 495, 675, 880, 705, 880], $shadowCol);
+            imagesetthickness($img, 14);
+            imageline($img, 125, 290, 205, 465, $cuffCol);
+            imageline($img, 875, 290, 795, 465, $cuffCol);
+            if ($garment === 'jersey') {
+                imagesetthickness($img, 7);
+                imageline($img, 310, 180, 175, 285, $accCol);
+                imageline($img, 690, 180, 825, 285, $accCol);
+            }
+            // Neckline
+            imagesetthickness($img, 10);
+            if ($side === 'back') {
+                imagearc($img, 500, 214, 224, 34, 0, 180, $collarCol);
+            } else {
+                imageline($img, 385, 215, 500, 325, $collarCol);
+                imageline($img, 615, 215, 500, 325, $collarCol);
+                imagesetthickness($img, 5);
+                imageline($img, 396, 215, 500, 315, $accCol);
+                imageline($img, 604, 215, 500, 315, $accCol);
+            }
+            imagesetthickness($img, 1);
+        } elseif ($garment === 'hoodie') {
+            $pocketCol = imagecolorallocatealpha($img, 0, 0, 0, 92);
+            imagefilledpolygon($img, [375, 625, 625, 625, 665, 800, 335, 800], $pocketCol);
+            imagefilledrectangle($img, 295, 835, 705, 875, $pocketCol);
+            if ($side === 'front') {
+                $cord = imagecolorallocate($img, 226, 232, 240);
+                imagesetthickness($img, 5);
+                imageline($img, 458, 230, 450, 390, $cord);
+                imageline($img, 542, 230, 550, 390, $cord);
+                imagesetthickness($img, 1);
+            }
+        } elseif ($garment === 'cap') {
+            imagesetthickness($img, 4);
+            imageline($img, 500, 350, 500, 558, imagecolorallocatealpha($img, 255, 255, 255, 85));
+            imagefilledellipse($img, 500, 352, 26, 16, $accCol);
+            imagesetthickness($img, 1);
+        } elseif ($garment === 'bag') {
+            imagesetthickness($img, 3);
+            imageline($img, 250, 332, 750, 332, imagecolorallocatealpha($img, 0, 0, 0, 80));
+            imagesetthickness($img, 1);
+        }
+
+        // Composite actual panel artwork ONLY if visibly non-blank
+        $key = match ($side) {
+            'back' => 'preview_back',
+            'left_sleeve' => 'preview_left_sleeve',
+            'right_sleeve' => 'preview_right_sleeve',
+            default => 'preview_front',
+        };
+        $rawSource = $spec[$key] ?? null;
+        $artBytes = !empty($rawSource) && !self::isCatalogAssetPath($rawSource)
+            ? self::resolveImageBytes($rawSource)
+            : null;
+        $hasArt = false;
+        if ($artBytes !== null && strlen($artBytes) > 64 && !self::isImageVisiblyBlank($artBytes)) {
+            $artIm = @imagecreatefromstring($artBytes);
+            if ($artIm !== false) {
+                $aw = imagesx($artIm);
+                $ah = imagesy($artIm);
+                [$zx, $zy, $zw, $zh] = match ($garment) {
+                    'cap' => [340, 390, 320, 175],
+                    'bag' => [320, 375, 360, 420],
+                    'hoodie' => [330, 290, 340, 320],
+                    default => [328, 295, 344, 495],
+                };
+                $scale = min($zw / max(1, $aw), $zh / max(1, $ah));
+                $dw = (int) round($aw * $scale);
+                $dh = (int) round($ah * $scale);
+                $dx = (int) round($zx + ($zw - $dw) / 2);
+                $dy = (int) round($zy + ($zh - $dh) / 2);
+                imagealphablending($img, true);
+                imagecopyresampled($img, $artIm, $dx, $dy, 0, 0, $dw, $dh, $aw, $ah);
+                imagedestroy($artIm);
+                $hasArt = true;
+            }
+        }
+
+        // Clean note when a side intentionally has no artwork (never blank!)
+        $lum = $c1[0] * 0.299 + $c1[1] * 0.587 + $c1[2] * 0.114;
+        $fgGarment = $lum > 155 ? $navy : imagecolorallocate($img, 241, 245, 249);
+        if (!$hasArt) {
+            $msg = strtoupper(str_replace('_', ' ', $side)) . ' PANEL - PLAIN BASE COLOR';
+            $mx = (int) max(120, ($w - strlen($msg) * 9) / 2);
+            imagestring($img, 5, $mx, $garment === 'cap' ? 470 : 510, $msg, $fgGarment);
+            $sub = '(No print artwork placed on this side)';
+            $sx = (int) max(120, ($w - strlen($sub) * 8) / 2);
+            imagestring($img, 4, $sx, $garment === 'cap' ? 500 : 540, $sub, $fgGarment);
+        }
+
+        // Header & Footer metadata (crisp print-ready white sheet)
+        $sideHeading = strtoupper(str_replace('_', ' ', $side)) . ' MOCKUP';
+        $title = (string) ($spec['title'] ?? ($item?->display_title ?? 'CampusDrop Custom Item'));
+        imagestring($img, 5, 42, 34, 'CAMPUSDROP PRODUCTION PNG  |  ' . $sideHeading, $navy);
+        imagestring($img, 4, 42, 62, 'Item: ' . substr($title, 0, 62), $slate);
+
+        $cmyk = ColorConverter::hexToCmyk(ColorConverter::resolveHex((string) ($spec['product_color'] ?? '#0F172A')));
+        $cmykStr = sprintf('CMYK(%d, %d, %d, %d)', $cmyk['c'], $cmyk['m'], $cmyk['y'], $cmyk['k']);
+        $hexStr = strtoupper(ColorConverter::resolveHex((string) ($spec['product_color'] ?? '#0F172A')));
+        $sizeStr = strtoupper((string) ($item?->size ?? ($spec['garment_size'] ?? 'L')));
+        $qtyStr = (string) ($item?->quantity ?? 1);
+        $fabricStr = (string) ($item?->fabric_name ?? ($spec['fabric_name'] ?? 'Standard Grade'));
+        $artStatus = $hasArt ? 'Custom Artwork Embedded' : 'Plain / No Artwork on Side';
+
+        imagefilledrectangle($img, 36, 962, $w - 36, 1140, $panelSoft);
+        imagerectangle($img, 36, 962, $w - 36, 1140, $border);
+        imagestring($img, 5, 62, 985, 'SPECIFICATIONS', $navy);
+        imagestring($img, 4, 62, 1020, 'Size: ' . $sizeStr . '   |   Qty: ' . $qtyStr . ' pcs   |   Garment: ' . strtoupper($garment), $slate);
+        imagestring($img, 4, 62, 1052, 'Color: ' . $cmykStr . ' (' . $hexStr . ')' . ($isGrad ? ' [GRADIENT]' : ' [SOLID]'), $slate);
+        imagestring($img, 4, 62, 1084, 'Fabric: ' . substr($fabricStr, 0, 48) . '   |   Panel: ' . $artStatus, $muted);
+
+        ob_start();
+        imagepng($img);
+        $png = (string) ob_get_clean();
+        imagedestroy($img);
+
+        return $png;
     }
 
     public static function frontMockupDataUri(array $spec): string
