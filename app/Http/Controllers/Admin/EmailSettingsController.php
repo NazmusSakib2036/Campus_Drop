@@ -20,6 +20,11 @@ class EmailSettingsController extends Controller
 {
     public function index(Request $request)
     {
+        // Auto-seed default event rules & EN/BN templates if tables are empty (e.g. fresh live deploy)
+        if (EmailEventRule::count() === 0 || EmailTemplate::count() === 0) {
+            app(\Database\Seeders\EmailSystemSeeder::class)->run();
+        }
+
         $settings = EmailSetting::current();
         $rules = EmailEventRule::orderBy('sort_order')->get();
         $templates = EmailTemplate::with(['versions.author'])->orderBy('event_key')->orderBy('locale')->get();
