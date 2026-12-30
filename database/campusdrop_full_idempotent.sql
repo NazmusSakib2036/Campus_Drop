@@ -1248,7 +1248,7 @@ SELECT 'min_order_quantity', '20', 'pricing', 'integer', 'Minimum Order Quantity
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `settings` WHERE `key` = 'min_order_quantity');
 
--- Register all 25 migration records safely (prevents duplicate migrate errors)
+-- Register all 26 migration records safely (prevents duplicate migrate errors)
 INSERT INTO `migrations` (`migration`, `batch`) SELECT '0001_01_01_000000_create_users_table', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '0001_01_01_000000_create_users_table');
 INSERT INTO `migrations` (`migration`, `batch`) SELECT '0001_01_01_000001_create_cache_table', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '0001_01_01_000001_create_cache_table');
 INSERT INTO `migrations` (`migration`, `batch`) SELECT '0001_01_01_000002_create_jobs_table', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '0001_01_01_000002_create_jobs_table');
@@ -1274,5 +1274,35 @@ INSERT INTO `migrations` (`migration`, `batch`) SELECT '2026_12_29_024000_update
 INSERT INTO `migrations` (`migration`, `batch`) SELECT '2026_12_29_030000_create_email_notification_system_tables', 8 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_29_030000_create_email_notification_system_tables');
 INSERT INTO `migrations` (`migration`, `batch`) SELECT '2026_12_29_161500_create_password_reset_otps_and_settings', 9 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_29_161500_create_password_reset_otps_and_settings');
 INSERT INTO `migrations` (`migration`, `batch`) SELECT '2026_12_30_000001_update_ai_credits_default_to_two', 10 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_30_000001_update_ai_credits_default_to_two');
+INSERT INTO `migrations` (`migration`, `batch`) SELECT '2026_12_31_000001_create_bulk_personalization_rosters_table', 11 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_31_000001_create_bulk_personalization_rosters_table');
+
+CREATE TABLE IF NOT EXISTS `bulk_personalization_rosters` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id` BIGINT UNSIGNED NOT NULL,
+  `order_item_id` BIGINT UNSIGNED NULL DEFAULT NULL,
+  `user_id` BIGINT UNSIGNED NULL DEFAULT NULL,
+  `product_id` BIGINT UNSIGNED NOT NULL,
+  `title` VARCHAR(255) NOT NULL DEFAULT 'Bulk Name & Number Drop',
+  `color` VARCHAR(32) NOT NULL DEFAULT '#0F172A',
+  `print_width_in` DECIMAL(5,2) NOT NULL DEFAULT 12.00,
+  `print_height_in` DECIMAL(5,2) NOT NULL DEFAULT 16.00,
+  `design_json` LONGTEXT NOT NULL,
+  `artwork_preview` LONGTEXT NULL DEFAULT NULL,
+  `rows_json` JSON NOT NULL,
+  `size_breakdown_json` JSON NOT NULL,
+  `total_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `warning_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `bulk_personalization_rosters_order_id_foreign` (`order_id`),
+  KEY `bulk_personalization_rosters_order_item_id_foreign` (`order_item_id`),
+  KEY `bulk_personalization_rosters_user_id_foreign` (`user_id`),
+  KEY `bulk_personalization_rosters_product_id_foreign` (`product_id`),
+  CONSTRAINT `bulk_personalization_rosters_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `bulk_personalization_rosters_order_item_id_foreign` FOREIGN KEY (`order_item_id`) REFERENCES `order_items` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `bulk_personalization_rosters_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `bulk_personalization_rosters_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

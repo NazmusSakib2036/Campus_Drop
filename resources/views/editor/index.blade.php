@@ -786,6 +786,20 @@
                     <span x-show="layersList.length > 0" class="absolute top-1 right-1 px-1 rounded-full bg-violet-600 text-white text-[8px] font-black" x-text="layersList.length"></span>
                     <span class="text-[8px] font-bold mt-0.5">Layers</span>
                 </button>
+
+                <div x-show="isBulkSupported" class="w-7 h-px bg-slate-200 dark:bg-white/10 my-0.5"></div>
+
+                <!-- Bulk Name & Number Roster Button (Jersey, Hoodie & T-Shirt only) -->
+                <button type="button"
+                        x-show="isBulkSupported"
+                        @click="openBulkModal()" 
+                        :class="bulkModalOpen ? 'bg-gradient-to-b from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/30' : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/15'" 
+                        class="w-11 h-11 rounded-2xl flex flex-col items-center justify-center transition-all relative group"
+                        title="Bulk Name & Number Roster (Jersey, Hoodie & T-Shirt only)">
+                    <svg class="w-5 h-5 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span x-show="bulkRows.length > 0" class="absolute top-0.5 right-0.5 px-1 rounded-full bg-emerald-600 text-white text-[8px] font-black" x-text="bulkRows.length"></span>
+                    <span class="text-[8px] font-bold mt-0.5">Bulk</span>
+                </button>
             </div>
 
             <!-- Slide-out Flyout Drawer Panel -->
@@ -1668,9 +1682,18 @@
         </button>
 
         <!-- Tab 5: Order & Cost -->
-        <button type="button" @click="openMobileSheet('order')" class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-2xl transition-all" :class="mobileSheetOpen && mobileTab === 'order' ? 'text-emerald-600 dark:text-emerald-400 font-black scale-105' : 'text-slate-600 dark:text-slate-400'">
+        <button type="button" @click="openMobileSheet('order')" class="flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl transition-all" :class="mobileSheetOpen && mobileTab === 'order' ? 'text-emerald-600 dark:text-emerald-400 font-black scale-105' : 'text-slate-600 dark:text-slate-400'">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
             <span class="text-[10px] font-bold">Order</span>
+        </button>
+
+        <!-- Tab 6: Bulk Roster (Jersey, Hoodie & T-Shirt only) -->
+        <button type="button" x-show="isBulkSupported" @click="openBulkModal()" class="flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl transition-all relative" :class="bulkModalOpen ? 'text-emerald-600 dark:text-emerald-400 font-black scale-105' : 'text-emerald-700 dark:text-emerald-400'">
+            <div class="relative">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span x-show="bulkRows.length > 0" class="absolute -top-1 -right-2 px-1 rounded-full bg-emerald-600 text-white text-[8px] font-black" x-text="bulkRows.length"></span>
+            </div>
+            <span class="text-[10px] font-bold">Bulk</span>
         </button>
 
     </div>
@@ -2122,6 +2145,553 @@
         </div>
     </div>
 
+    <!-- ======================================================== -->
+    <!-- 9. MODAL: BULK NAME & NUMBER ROSTER (2D STUDIO PRO)      -->
+    <!-- ======================================================== -->
+    <div x-show="bulkModalOpen"
+         x-cloak
+         x-transition
+         class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-2 sm:p-4"
+         @keydown.escape.window="bulkModalOpen = false">
+        <div @click.outside="bulkModalOpen = false"
+             class="w-full max-w-5xl max-h-[92vh] bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+
+            <!-- Header -->
+            <div class="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-emerald-50/80 via-white to-violet-50/70 dark:from-emerald-950/30 dark:via-[#0B0F17] dark:to-violet-950/30 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-lg shadow-emerald-600/25 shrink-0">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-display font-black text-slate-900 dark:text-white truncate">Bulk Name &amp; Number Roster</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Uses your exact 2D Studio Pro design (Themes, Patterns, Logos, Shapes &amp; Fonts) &bull; Bangla (<span class="font-semibold">Noto Sans Bengali</span>) &amp; English safe &bull; 300 DPI Transparent PNG / .AI ZIP
+                        </p>
+                    </div>
+                </div>
+                <button type="button" @click="bulkModalOpen = false" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Tabs Bar -->
+            <div class="px-4 sm:px-6 pt-3 pb-2 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+                <div class="flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-2xl">
+                    <button type="button" @click="bulkTab = 'roster'"
+                            :class="bulkTab === 'roster' ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm font-black' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'"
+                            class="px-3 py-1.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                        <span>1. Roster &amp; Excel</span>
+                        <span x-show="bulkRows.length > 0" class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black" x-text="bulkRows.length"></span>
+                    </button>
+                    <button type="button" @click="bulkTab = 'preview'; $nextTick(() => renderAllBulkPreviews())"
+                            :class="bulkTab === 'preview' ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm font-black' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'"
+                            class="px-3 py-1.5 rounded-xl text-xs transition">
+                        2. Live Grid Preview
+                    </button>
+                    <button type="button" @click="bulkTab = 'order'; validateBulkRows(); $nextTick(() => renderBulkOrderThumb());"
+                            :class="bulkTab === 'order' ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm font-black' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'"
+                            class="px-3 py-1.5 rounded-xl text-xs transition">
+                        3. Confirm Bulk Order
+                    </button>
+                </div>
+
+                <!-- Summary Qty Pill -->
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="px-2.5 py-1 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-black" x-text="'Total: ' + bulkRows.length + ' pcs'"></span>
+                    <span class="px-2.5 py-1 rounded-full border font-bold"
+                          :class="bulkRows.length >= minOrderQty ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300'"
+                          x-text="'Min ' + minOrderQty + ' pcs'"></span>
+                </div>
+            </div>
+
+            <!-- Scrollable Body -->
+            <div class="flex-1 overflow-y-auto studio-scroll p-4 sm:p-6 space-y-5">
+
+                <!-- TAB 1: ROSTER & EXCEL -->
+                <div x-show="bulkTab === 'roster'" class="space-y-4">
+                    <!-- Dynamic Placeholders Toolbar -->
+                    <div class="p-4 rounded-2xl bg-violet-50/70 dark:bg-violet-500/10 border border-violet-200 dark:border-violet-500/30 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="text-xs font-black text-violet-900 dark:text-violet-200 flex items-center gap-2">
+                                <span>Dynamic Back Canvas Placeholders</span>
+                                <span class="px-2 py-0.5 rounded-full text-[9px] font-black"
+                                      :class="bulkHasNamePlaceholder ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                                      x-text="bulkHasNamePlaceholder ? '✓ {NAME}' : '{NAME} not placed'"></span>
+                                <span class="px-2 py-0.5 rounded-full text-[9px] font-black"
+                                      :class="bulkHasNumberPlaceholder ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                                      x-text="bulkHasNumberPlaceholder ? '✓ {00}' : '{00} not placed'"></span>
+                            </div>
+                            <p class="text-[11px] text-violet-700 dark:text-violet-300/90">
+                                Click below to drop real draggable <code class="font-mono font-bold">{NAME}</code> / <code class="font-mono font-bold">{00}</code> text onto your <strong>Back canvas</strong>. Move, resize, rotate, pick fonts (including Bangla), colors &amp; outlines freely using the Properties Panel!
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button type="button" @click="insertBulkPlaceholder('{NAME}')"
+                                    class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black shadow-md shadow-violet-600/25 transition cursor-pointer">
+                                + Add {NAME}
+                            </button>
+                            <button type="button" @click="insertBulkPlaceholder('{00}')"
+                                    class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-md shadow-indigo-600/25 transition cursor-pointer">
+                                + Add {00}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Excel Controls -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" @click="downloadBulkTemplate()"
+                                class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition cursor-pointer">
+                            ⬇ Excel Template (.xlsx)
+                        </button>
+                        <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/25 transition cursor-pointer">
+                            ⬆ Upload .xlsx / .csv
+                            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="onBulkExcelUpload($event)">
+                        </label>
+                        <button type="button" x-show="bulkRows.length > 0" @click="bulkRows = []; validateBulkRows();"
+                                class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold transition cursor-pointer">
+                            Clear All
+                        </button>
+                        <button type="button" @click="addBulkRow()"
+                                class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold transition cursor-pointer ml-auto">
+                            + Add Row
+                        </button>
+                    </div>
+
+                    <!-- Validation Errors (Blocking) -->
+                    <div x-show="bulkValidation.errors.length > 0" class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 space-y-1">
+                        <div class="text-xs font-black text-rose-700 dark:text-rose-300" x-text="'⛔ ' + bulkValidation.errors.length + ' Error(s) — fix before confirming order:'"></div>
+                        <ul class="text-[11px] text-rose-600 dark:text-rose-300 list-disc list-inside space-y-0.5 max-h-24 overflow-y-auto">
+                            <template x-for="(err, ei) in bulkValidation.errors" :key="'be-' + ei">
+                                <li x-text="err"></li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <!-- Duplicate Number Warnings (Non-blocking) -->
+                    <div x-show="bulkValidation.warnings.length > 0" class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/40 space-y-1">
+                        <div class="text-xs font-black text-amber-800 dark:text-amber-300" x-text="'⚠ ' + bulkValidation.warnings.length + ' Warning(s) — allowed to proceed:'"></div>
+                        <ul class="text-[11px] text-amber-700 dark:text-amber-300 list-disc list-inside space-y-0.5 max-h-24 overflow-y-auto">
+                            <template x-for="(w, wi) in bulkValidation.warnings" :key="'bw-' + wi">
+                                <li x-text="w"></li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <!-- Size Breakdown Pills -->
+                    <div x-show="bulkRows.length > 0" class="flex flex-wrap items-center gap-1.5">
+                        <template x-for="sz in ['XS','S','M','L','XL','XXL','3XL']" :key="'bsz-' + sz">
+                            <span x-show="(bulkValidation.sizeCounts[sz] || 0) > 0"
+                                  class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200"
+                                  x-text="sz + ': ' + (bulkValidation.sizeCounts[sz] || 0)"></span>
+                        </template>
+                    </div>
+
+                    <!-- Editable Roster Table -->
+                    <div class="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-white dark:bg-slate-950/60">
+                        <div x-show="bulkRows.length === 0" class="p-8 text-center space-y-2">
+                            <p class="text-sm font-bold text-slate-700 dark:text-slate-300">No roster rows loaded yet</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Upload your Excel (.xlsx / .csv) file or click <strong>"+ Add Row"</strong> to add names, jersey numbers &amp; sizes.</p>
+                        </div>
+                        <div x-show="bulkRows.length > 0" class="overflow-x-auto max-h-[38vh] overflow-y-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 uppercase font-extrabold text-[10px] sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800">
+                                    <tr>
+                                        <th class="py-2.5 px-3 w-16">SL</th>
+                                        <th class="py-2.5 px-3 min-w-[200px]">Name (EN / বাংলা)</th>
+                                        <th class="py-2.5 px-3 w-28">Number</th>
+                                        <th class="py-2.5 px-3 w-28">Size</th>
+                                        <th class="py-2.5 px-3 w-16 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                    <template x-for="(r, idx) in bulkRows" :key="'b-row-' + idx">
+                                        <tr :class="bulkValidation.badRowIdx.has(idx) ? 'bg-rose-50/70 dark:bg-rose-950/25' : (bulkValidation.dupRowIdx.has(idx) ? 'bg-amber-50/60 dark:bg-amber-950/20' : '')">
+                                            <td class="py-1.5 px-3">
+                                                <input type="text" x-model="r.sl" @input="validateBulkRows()" class="w-12 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-900 dark:text-white">
+                                            </td>
+                                            <td class="py-1.5 px-3">
+                                                <input type="text" x-model="r.name" @input="validateBulkRows()" placeholder="Player / Student Name" class="w-full px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white" style="font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', sans-serif;">
+                                            </td>
+                                            <td class="py-1.5 px-3">
+                                                <input type="text" x-model="r.number" @input="validateBulkRows()" placeholder="07" class="w-20 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono font-bold text-xs text-slate-900 dark:text-white">
+                                            </td>
+                                            <td class="py-1.5 px-3">
+                                                <select x-model="r.size" @change="validateBulkRows()" class="w-22 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white">
+                                                    <option value="XS">XS</option>
+                                                    <option value="S">S</option>
+                                                    <option value="M">M</option>
+                                                    <option value="L">L</option>
+                                                    <option value="XL">XL</option>
+                                                    <option value="XXL">XXL</option>
+                                                    <option value="3XL">3XL</option>
+                                                </select>
+                                            </td>
+                                            <td class="py-1.5 px-3 text-right">
+                                                <button type="button" @click="deleteBulkRow(idx)" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition" title="Remove row">
+                                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: LIVE GRID PREVIEW -->
+                <div x-show="bulkTab === 'preview'" class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs text-slate-600 dark:text-slate-300">
+                            Showing exact 2D Studio Pro artwork for <strong>Front Master</strong> &amp; every personalized <strong>Back mockup</strong> (auto-shrinking long names &amp; Bangla script).
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="renderAllBulkPreviews()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-white transition cursor-pointer">
+                                ↻ Refresh Grid
+                            </button>
+                            <button type="button" @click="exportBulkLightSheet()" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-black text-white shadow-sm transition cursor-pointer">
+                                ⬇ Export Light Front/Back JPG
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Name & Number Controls Bar (Always works even if placeholders aren't placed yet!) -->
+                    <div x-show="bulkRows.length > 0"
+                         class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3 text-xs">
+                            <label class="inline-flex items-center gap-2 font-bold text-slate-800 dark:text-white cursor-pointer">
+                                <input type="checkbox" x-model="bulkAutoOverlay" @change="renderAllBulkPreviews()" class="rounded accent-emerald-600 w-4 h-4">
+                                <span>Live Name &amp; Number Preview</span>
+                            </label>
+                            <template x-if="bulkAutoOverlay">
+                                <div class="flex flex-wrap items-center gap-2.5 pl-2 border-l border-slate-300 dark:border-slate-700">
+                                    <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                        Color
+                                        <input type="color" x-model="bulkAutoNameColor" @change="renderAllBulkPreviews()" class="w-6 h-6 rounded border border-slate-300 cursor-pointer">
+                                    </label>
+                                    <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                        Outline
+                                        <input type="color" x-model="bulkAutoOutlineColor" @change="renderAllBulkPreviews()" class="w-6 h-6 rounded border border-slate-300 cursor-pointer">
+                                    </label>
+                                    <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                        Name
+                                        <input type="number" min="16" max="54" x-model.number="bulkAutoNameSize" @change="renderAllBulkPreviews()" class="w-12 px-1.5 py-0.5 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-mono text-[11px] text-slate-900 dark:text-white">
+                                    </label>
+                                    <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                        No.
+                                        <input type="number" min="48" max="150" x-model.number="bulkAutoNumSize" @change="renderAllBulkPreviews()" class="w-14 px-1.5 py-0.5 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-mono text-[11px] text-slate-900 dark:text-white">
+                                    </label>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 shrink-0" x-show="!bulkHasNamePlaceholder || !bulkHasNumberPlaceholder">
+                            <button type="button" x-show="!bulkHasNamePlaceholder" @click="insertBulkPlaceholder('{NAME}')" class="px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold cursor-pointer transition">+ Move {NAME} on Canvas</button>
+                            <button type="button" x-show="!bulkHasNumberPlaceholder" @click="insertBulkPlaceholder('{00}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer transition">+ Move {00} on Canvas</button>
+                        </div>
+                    </div>
+
+                    <div x-show="bulkRows.length === 0" class="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">
+                        Add or upload roster rows in Tab 1 first to generate live mockups.
+                    </div>
+
+                    <div x-show="bulkRows.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                        <!-- Front Master Card -->
+                        <div class="rounded-2xl border-2 border-violet-300 dark:border-violet-500/50 bg-slate-50 dark:bg-slate-900 overflow-hidden shadow-xs">
+                            <canvas id="bulk-editor-preview-front" width="320" height="380" class="w-full h-auto bg-slate-100"></canvas>
+                            <div class="p-2.5 text-center bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800">
+                                <div class="text-[11px] font-black text-violet-700 dark:text-violet-300">FRONT MASTER</div>
+                                <div class="text-[10px] text-slate-500">Shared on all pieces</div>
+                            </div>
+                        </div>
+
+                        <!-- Personalized Back Cards -->
+                        <template x-for="(r, idx) in bulkRows" :key="'bp-card-' + idx">
+                            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 overflow-hidden shadow-xs">
+                                <canvas :id="'bulk-editor-preview-' + idx" width="320" height="380" class="w-full h-auto bg-slate-100"></canvas>
+                                <div class="p-2.5 bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 space-y-0.5">
+                                    <div class="flex items-center justify-between gap-1 text-[11px] font-black text-slate-900 dark:text-white">
+                                        <span class="truncate" x-text="r.name || 'Unnamed'"></span>
+                                        <span class="font-mono text-emerald-600 dark:text-emerald-400 shrink-0" x-text="'#' + (r.number || '--')"></span>
+                                    </div>
+                                    <div class="flex items-center justify-between text-[10px] text-slate-500">
+                                        <span x-text="'SL #' + (r.sl || (idx + 1))"></span>
+                                        <span class="font-bold text-slate-700 dark:text-slate-300" x-text="'Size ' + (r.size || 'L')"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- TAB 3: CONFIRM BULK ORDER (EXACT CHECKOUT EXPERIENCE) -->
+                <div x-show="bulkTab === 'order'" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <!-- Left Column: Delivery Area + Recipient Address + Payment -->
+                    <div class="lg:col-span-7 space-y-4">
+
+                        <!-- Step 1: Select Delivery Area -->
+                        <div class="bg-slate-50/70 dark:bg-slate-900/50 p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+                                <div>
+                                    <h4 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
+                                        <span class="w-6 h-6 rounded-lg bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 flex items-center justify-center text-[11px] font-black">1</span>
+                                        Select Delivery Area
+                                    </h4>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Delivery fee is calculated automatically based on your destination.</p>
+                                </div>
+                                <span x-show="bulkIsFreeShipping" x-cloak class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold text-[10px]">
+                                    Free Delivery Unlocked
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <label @click="bulkOrderForm.delivery_zone = 'campus'"
+                                       :class="bulkOrderForm.delivery_zone === 'campus' ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/30 ring-2 ring-violet-500/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 hover:border-slate-300'"
+                                       class="p-3.5 rounded-2xl border cursor-pointer flex flex-col justify-between transition">
+                                    <div class="flex items-start justify-between gap-1">
+                                        <div class="w-8 h-8 rounded-xl bg-violet-100 dark:bg-violet-600/20 flex items-center justify-center text-sm">🎓</div>
+                                        <span class="text-[11px] font-black font-mono" :class="bulkIsFreeShipping ? 'text-emerald-600' : 'text-violet-700 dark:text-violet-300'" x-text="bulkIsFreeShipping ? 'FREE' : '৳' + Number(bulkPricingRules.shipping_campus_dhaka ?? 50).toFixed(2)"></span>
+                                    </div>
+                                    <div class="mt-2.5">
+                                        <span class="block font-bold text-slate-900 dark:text-white text-xs">Campus Delivery</span>
+                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Inside Dhaka Campus / Hall</span>
+                                    </div>
+                                </label>
+
+                                <label @click="bulkOrderForm.delivery_zone = 'inside_dhaka'"
+                                       :class="bulkOrderForm.delivery_zone === 'inside_dhaka' ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/30 ring-2 ring-violet-500/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 hover:border-slate-300'"
+                                       class="p-3.5 rounded-2xl border cursor-pointer flex flex-col justify-between transition">
+                                    <div class="flex items-start justify-between gap-1">
+                                        <div class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-600/20 flex items-center justify-center text-sm">🏠</div>
+                                        <span class="text-[11px] font-black font-mono" :class="bulkIsFreeShipping ? 'text-emerald-600' : 'text-indigo-700 dark:text-indigo-300'" x-text="bulkIsFreeShipping ? 'FREE' : '৳' + Number(bulkPricingRules.shipping_inside_dhaka ?? 75).toFixed(2)"></span>
+                                    </div>
+                                    <div class="mt-2.5">
+                                        <span class="block font-bold text-slate-900 dark:text-white text-xs">Inside Dhaka</span>
+                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Home / Hostel Delivery</span>
+                                    </div>
+                                </label>
+
+                                <label @click="bulkOrderForm.delivery_zone = 'outside_dhaka'"
+                                       :class="bulkOrderForm.delivery_zone === 'outside_dhaka' ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/30 ring-2 ring-violet-500/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 hover:border-slate-300'"
+                                       class="p-3.5 rounded-2xl border cursor-pointer flex flex-col justify-between transition">
+                                    <div class="flex items-start justify-between gap-1">
+                                        <div class="w-8 h-8 rounded-xl bg-cyan-100 dark:bg-cyan-600/20 flex items-center justify-center text-sm">🚚</div>
+                                        <span class="text-[11px] font-black font-mono" :class="bulkIsFreeShipping ? 'text-emerald-600' : 'text-cyan-700 dark:text-cyan-300'" x-text="bulkIsFreeShipping ? 'FREE' : '৳' + Number(bulkPricingRules.shipping_outside_dhaka ?? 150).toFixed(2)"></span>
+                                    </div>
+                                    <div class="mt-2.5">
+                                        <span class="block font-bold text-slate-900 dark:text-white text-xs">Outside Dhaka</span>
+                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">All 64 Districts Courier</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Recipient & Dispatch Address -->
+                        <div class="bg-slate-50/70 dark:bg-slate-900/50 p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3.5">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+                                <h4 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-lg bg-cyan-100 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 flex items-center justify-center text-[11px] font-black">2</span>
+                                    Recipient &amp; Dispatch Address
+                                </h4>
+                                <span class="text-[10px] text-slate-500 font-medium"><span class="text-rose-500 font-bold">*</span> Required fields</span>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Recipient Full Name <span class="text-rose-500 font-bold">*</span></label>
+                                <input type="text" x-model="bulkOrderForm.full_name" placeholder="e.g. Nazmus Sakib"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none">
+                                @auth
+                                    <p class="text-[10px] text-slate-500 mt-1.5 flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+                                        <span>Account Role:</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-500/15 border border-violet-200 dark:border-violet-500/30 text-violet-700 dark:text-violet-300 font-bold uppercase text-[9px]">{{ str_replace('_', ' ', Auth::user()->role ?? 'customer') }}</span>
+                                        <span class="text-slate-400">(Verified Account)</span>
+                                    </p>
+                                @endauth
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Phone Number <span class="text-rose-500 font-bold">*</span></label>
+                                    <div class="relative">
+                                        <input type="tel" x-model="bulkOrderForm.phone" @input="bulkPhoneTouched = true"
+                                               maxlength="14"
+                                               placeholder="01XXXXXXXXX or +8801XXXXXXXXX"
+                                               :class="bulkPhoneError && bulkPhoneTouched ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20' : (bulkNormalizedPhone.length > 0 && !bulkPhoneError ? 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/20 pr-8' : 'border-slate-300 dark:border-slate-700 focus:border-violet-500 focus:ring-violet-500/20')"
+                                               class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border text-xs font-mono text-slate-900 dark:text-white focus:ring-2 focus:outline-none transition">
+                                        <span x-show="bulkNormalizedPhone.length > 0 && !bulkPhoneError" x-cloak class="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-sm">✓</span>
+                                    </div>
+                                    <p x-show="bulkPhoneTouched && bulkPhoneError" x-cloak class="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400" x-text="bulkPhoneError"></p>
+                                    <p x-show="bulkNormalizedPhone.length > 0 && !bulkPhoneError" x-cloak class="mt-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
+                                       x-text="bulkNormalizedPhone.startsWith('+8801') ? '✓ Verified BD number (+880, 14 chars)' : '✓ Verified BD number (11 digits)'"></p>
+                                    <p x-show="!bulkPhoneTouched && bulkPhoneError" class="mt-1 text-[10px] text-slate-400">Auto-verifies 11 digits (01XXXXXXXXX) or 14 chars (+8801XXXXXXXXX)</p>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">University Campus <span class="text-slate-400 font-normal">(Optional)</span></label>
+                                    <input type="text" x-model="bulkOrderForm.university" placeholder="Northern University Bangladesh (NUB)"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:border-violet-500 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Hall / Hostel / Street Address <span class="text-rose-500 font-bold">*</span></label>
+                                    <input type="text" x-model="bulkOrderForm.hall_or_hostel" placeholder="e.g. Ashkona Permanent Campus, Room 312"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:border-violet-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">City / District <span class="text-rose-500 font-bold">*</span></label>
+                                    <input type="text" x-model="bulkOrderForm.city" placeholder="Dhaka"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:border-violet-500 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Special Delivery Instructions <span class="text-slate-400 font-normal">(Optional)</span></label>
+                                <textarea x-model="bulkOrderForm.notes" rows="2" placeholder="e.g. Call before delivery, deliver after 4 PM..."
+                                          class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:border-violet-500 focus:outline-none resize-none"></textarea>
+                            </div>
+                        </div>
+
+                        <div x-show="bulkErrorMsg" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 text-xs font-bold text-rose-700 dark:text-rose-300" x-text="bulkErrorMsg"></div>
+                    </div>
+
+                    <!-- Right Column: Exact Checkout Order Summary Card -->
+                    <div class="lg:col-span-5 bg-white dark:bg-slate-950/80 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-900 dark:text-white text-sm">Order Summary</h4>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-600/20 text-violet-700 dark:text-violet-300 font-bold font-mono"
+                                  x-text="bulkRows.length + ' Items'"></span>
+                        </div>
+
+                        <!-- Exact Front View Preview + Specs -->
+                        <div class="flex items-center gap-3.5 pb-3.5 border-b border-slate-200 dark:border-slate-800">
+                            <div class="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border-2 border-violet-500/40 relative flex items-center justify-center">
+                                <canvas id="bulk-order-summary-front" width="160" height="176" class="w-full h-full object-contain"></canvas>
+                                <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 py-0.5 text-center text-[8px] text-white font-bold uppercase tracking-wider">Front View</div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-bold text-slate-900 dark:text-white text-xs truncate" x-text="designTitle || 'Custom Bulk Merch'"></div>
+                                <div class="text-[10px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-1.5">
+                                    <span>Size: <strong class="text-slate-800 dark:text-white">MIXED</strong></span>
+                                    <span>&bull;</span>
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="w-2.5 h-2.5 rounded-full border border-slate-400" :style="'background-color:' + productColor"></span>
+                                        <strong class="font-mono text-slate-800 dark:text-white" x-text="cmykLabel(productColor).short"></strong>
+                                    </span>
+                                </div>
+                                <div x-show="selectedFabricName" class="text-[9.5px] text-cyan-800 dark:text-cyan-300 font-semibold mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/40 truncate max-w-full">
+                                    <span>🧵</span> <span x-text="selectedFabricName" class="truncate"></span>
+                                </div>
+                                <div class="text-[11px] font-bold font-mono text-violet-700 dark:text-cyan-400 mt-1">
+                                    <span x-text="bulkRows.length"></span> &times; BDT <span x-text="bulkComputedPricing.unitPrice.toFixed(2)"></span>
+                                    <span class="text-[9px] font-semibold ml-1 px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">Bulk Roster</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Promotional Coupon Code -->
+                        <div class="space-y-1.5">
+                            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300">Promotional Coupon Code</label>
+                            <div class="flex gap-2">
+                                <input type="text" x-model="bulkCouponCode" @keydown.enter.prevent="applyBulkCoupon()" :disabled="bulkCouponApplied"
+                                       placeholder="ENTER COUPON CODE"
+                                       class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] uppercase font-mono tracking-wider text-slate-900 dark:text-white focus:border-violet-500 focus:outline-none disabled:opacity-50">
+                                <button type="button" x-show="!bulkCouponApplied" @click="applyBulkCoupon()" :disabled="bulkCouponLoading || !bulkCouponCode.trim()"
+                                        class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white font-bold text-xs cursor-pointer transition">
+                                    <span x-show="!bulkCouponLoading">Apply</span>
+                                    <span x-show="bulkCouponLoading">...</span>
+                                </button>
+                                <button type="button" x-show="bulkCouponApplied" @click="removeBulkCoupon()"
+                                        class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-bold text-xs cursor-pointer transition">
+                                    Remove
+                                </button>
+                            </div>
+                            <p x-show="bulkCouponMessage" x-text="bulkCouponMessage"
+                               :class="bulkCouponApplied ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200'"
+                               class="text-[11px] px-2.5 py-1.5 rounded-xl border font-medium"></p>
+                        </div>
+
+                        <!-- Full Exact Price Breakdown -->
+                        <div class="space-y-1.5 text-[11px] pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                            <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                <span>Plain Fabric Base:</span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white" x-text="'BDT ' + bulkComputedPricing.basePlain.toFixed(2) + ' / pc'"></span>
+                            </div>
+                            <div x-show="bulkComputedPricing.fabricAddon > 0" class="flex justify-between text-slate-600 dark:text-slate-400">
+                                <span>Fabric Add-on:</span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white" x-text="'+BDT ' + bulkComputedPricing.fabricAddon.toFixed(2) + ' / pc'"></span>
+                            </div>
+                            <div class="py-1.5 my-1 border-y border-dashed border-slate-200 dark:border-slate-800 space-y-1">
+                                <div x-show="bulkComputedPricing.discountPct > 0" class="flex justify-between text-violet-700 dark:text-violet-400 font-semibold">
+                                    <span x-text="'Bulk Discount (' + bulkComputedPricing.discountPct + '% off base):'"></span>
+                                    <span class="font-mono font-bold" x-text="'BDT ' + bulkComputedPricing.discountedGarment.toFixed(2) + ' / pc'"></span>
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span x-text="'Print Fee (' + (bulkHasFrontArt ? 'Front + Back' : 'One Side') + '):'"></span>
+                                    <span class="font-bold font-mono text-slate-900 dark:text-white" x-text="'+BDT ' + bulkComputedPricing.printUnit.toFixed(2) + ' / pc'"></span>
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span>Handling / Extra Charge:</span>
+                                    <span class="font-bold font-mono text-slate-900 dark:text-white" x-text="'+BDT ' + bulkComputedPricing.handlingUnit.toFixed(2) + ' / pc'"></span>
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span x-text="'Platform Fee (' + bulkComputedPricing.platformPct + '%):'"></span>
+                                    <span class="font-bold font-mono text-slate-900 dark:text-white" x-text="'+BDT ' + bulkComputedPricing.platformFee.toFixed(2)"></span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                <span x-text="'Subtotal (' + bulkRows.length + ' items):'"></span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white" x-text="'BDT ' + bulkComputedPricing.subtotal.toFixed(2)"></span>
+                            </div>
+                            <div x-show="bulkCouponDiscount > 0" class="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
+                                <span>🏷️ Coupon Discount:</span>
+                                <span class="font-mono font-bold" x-text="'-BDT ' + bulkCouponDiscount.toFixed(2)"></span>
+                            </div>
+                            <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                <span x-text="'🚚 Delivery Charge (' + bulkZoneLabel + '):'"></span>
+                                <span class="font-mono font-bold" :class="bulkDeliveryFee === 0 ? 'text-emerald-600' : 'text-slate-900 dark:text-white'"
+                                      x-text="bulkDeliveryFee === 0 ? 'FREE' : 'BDT ' + bulkDeliveryFee.toFixed(2)"></span>
+                            </div>
+                            <div class="flex items-center justify-between pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-900 dark:text-white block">Estimated Total:</span>
+                                    <span class="text-[9.5px] text-slate-500">VAT Included &bull; Pay on Delivery</span>
+                                </div>
+                                <span class="text-xl font-black text-violet-700 dark:text-cyan-300 font-mono"
+                                      x-text="'BDT ' + bulkGrandTotal.toFixed(2)"></span>
+                            </div>
+                        </div>
+
+                        <button type="button" @click="submitBulkOrder()" :disabled="bulkSubmitting || bulkValidation.errors.length > 0 || bulkRows.length < minOrderQty || !!bulkPhoneError"
+                                class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 disabled:opacity-45 disabled:cursor-not-allowed font-black text-white text-xs sm:text-sm shadow-xl shadow-violet-600/25 transition cursor-pointer">
+                            <span x-show="!bulkSubmitting">Confirm Order &amp; Proceed &rarr;</span>
+                            <span x-show="bulkSubmitting">Submitting Roster &amp; Artwork...</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Admin gets <strong>All .AI Files (.ZIP)</strong> + <strong>300 DPI Transparent PNGs</strong> + <strong>Summary_Roster.xlsx</strong> automatically.
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" x-show="bulkTab === 'roster'" @click="bulkTab = 'preview'; $nextTick(() => renderAllBulkPreviews())" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition cursor-pointer">
+                        Preview All Mockups &rarr;
+                    </button>
+                    <button type="button" x-show="bulkTab === 'preview'" @click="bulkTab = 'order'; validateBulkRows(); $nextTick(() => renderBulkOrderThumb());" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer">
+                        Proceed to Order &rarr;
+                    </button>
+                    <button type="button" @click="bulkModalOpen = false" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs transition cursor-pointer">
+                        Back to Canvas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 @push('scripts')
@@ -2246,6 +2816,36 @@ function editorApp() {
         show3DModal: false,
         showCostModal: false,
         showSavedDesignsModal: false,
+        bulkModalOpen: false,
+        bulkTab: 'roster',
+        bulkRows: [],
+        bulkValidation: { errors: [], warnings: [], sizeCounts: {}, totalQty: 0, badRowIdx: new Set(), dupRowIdx: new Set() },
+        bulkSubmitting: false,
+        bulkErrorMsg: '',
+        bulkHasNamePlaceholder: false,
+        bulkHasNumberPlaceholder: false,
+        bulkAutoOverlay: true,
+        bulkAutoNameColor: '#FFFFFF',
+        bulkAutoOutlineColor: '#0F172A',
+        bulkAutoNameSize: 34,
+        bulkAutoNumSize: 112,
+        bulkPhoneTouched: false,
+        bulkPricingRules: @json(\App\Services\CustomOrderPricing::liveRules()),
+        bulkProductPrices: @json(\App\Models\Product::pluck('base_price', 'id')),
+        bulkCouponCode: '',
+        bulkCouponApplied: false,
+        bulkCouponLoading: false,
+        bulkCouponMessage: '',
+        bulkCouponDiscount: 0,
+        bulkOrderForm: {
+            full_name: @json(Auth::user()->name ?? ''),
+            phone: @json(Auth::user()->phone ?? ''),
+            university: @json(Auth::user()?->university?->name ?? 'Northern University Bangladesh (NUB)'),
+            hall_or_hostel: '',
+            city: 'Dhaka',
+            delivery_zone: 'campus',
+            notes: '',
+        },
         savedDesignsList: @json($formattedSavedDesigns ?? []),
         minOrderQty: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
         costQty: {{ max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)) }},
@@ -2610,6 +3210,15 @@ function editorApp() {
 
                 this.recalculateCost();
                 setTimeout(() => this.refreshAllSectionsBoard(), 350);
+
+                // Auto-open Bulk Roster modal when opened via /bulk-customize redirect (/editor?bulk=1)
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('bulk') === '1') {
+                    if (!['jersey', 'tshirt', 'hoodie'].includes(this.garmentType)) {
+                        this.switchGarmentType('tshirt', true);
+                    }
+                    setTimeout(() => this.openBulkModal(), 260);
+                }
             };
 
             this.$nextTick(() => {
@@ -2721,8 +3330,15 @@ function editorApp() {
             ];
         },
 
+        get isBulkSupported() {
+            return ['jersey', 'tshirt', 'hoodie'].includes(this.garmentType);
+        },
+
         switchGarmentType(type, silent = false) {
             this.garmentType = type;
+            if (!['jersey', 'tshirt', 'hoodie'].includes(type) && this.bulkModalOpen) {
+                this.bulkModalOpen = false;
+            }
             if (!['jersey', 'tshirt'].includes(type) && (this.activeView === 'left_sleeve' || this.activeView === 'right_sleeve')) {
                 this.activeView = 'front';
                 if (this.editor) this.editor.switchView('front');
@@ -4888,6 +5504,454 @@ function editorApp() {
         async proceedToBulkOrder() {
             this.showCostModal = false;
             await this.proceedToOrder(this.costQty);
+        },
+
+        /* ==================== BULK NAME & NUMBER ROSTER ENGINE ==================== */
+        syncBulkPlaceholderFlags() {
+            if (!this.editor) return;
+            const cfg = this.editor.exportDesignJSON();
+            const backObjs = cfg?.back_canvas?.objects || [];
+            let hasName = false;
+            let hasNum = false;
+            for (const o of backObjs) {
+                if (typeof o?.text === 'string') {
+                    if (o.text.includes('{NAME}')) hasName = true;
+                    if (o.text.includes('{00}') || o.text.includes('{NUMBER}')) hasNum = true;
+                }
+            }
+            this.bulkHasNamePlaceholder = hasName;
+            this.bulkHasNumberPlaceholder = hasNum;
+        },
+
+        openBulkModal() {
+            if (!this.isBulkSupported) {
+                this.bulkModalOpen = false;
+                window.showToast?.('warning', 'Bulk Name & Number orders are only available for Jersey, Hoodie, and T-Shirt.');
+                return;
+            }
+            this.syncBulkPlaceholderFlags();
+            this.validateBulkRows();
+            this.bulkModalOpen = true;
+            if (this.bulkTab === 'preview' && this.bulkRows.length > 0) {
+                this.$nextTick(() => this.renderAllBulkPreviews());
+            }
+        },
+
+        async insertBulkPlaceholder(token) {
+            if (!this.editor || !this.editor.canvas || !window.fabric) return;
+            await this.switchView('back');
+            await new Promise((r) => setTimeout(r, 80));
+
+            const c = this.editor.canvas;
+            const isName = token === '{NAME}';
+            const obj = new window.fabric.IText(token, {
+                left: c.width / 2,
+                top: isName ? Math.round(c.height * 0.24) : Math.round(c.height * 0.56),
+                originX: 'center',
+                originY: 'center',
+                fontFamily: "'Oswald', 'Noto Sans Bengali', sans-serif",
+                fontWeight: 'bold',
+                fontSize: isName ? 34 : 112,
+                fill: '#FFFFFF',
+                stroke: '#0F172A',
+                strokeWidth: isName ? 1.5 : 3,
+                paintFirst: 'stroke',
+                textAlign: 'center',
+                name: isName ? 'Dynamic {NAME}' : 'Dynamic {00} (Number)',
+            });
+            c.add(obj);
+            if (typeof this.editor.setControlCorners === 'function') this.editor.setControlCorners(obj);
+            obj.setCoords();
+            c.setActiveObject(obj);
+            c.calcOffset();
+            c.renderAll();
+            if (typeof this.editor.pushHistory === 'function') this.editor.pushHistory();
+            if (typeof this.editor.updateLayers === 'function') this.editor.updateLayers();
+            if (typeof this.editor.checkBounds === 'function') this.editor.checkBounds();
+            if (typeof this.editor.handleSelection === 'function') this.editor.handleSelection(obj);
+            this.syncBulkPlaceholderFlags();
+            this.bulkModalOpen = false;
+            window.showToast?.('success', `Added ${token} on Back canvas! Drag, resize, rotate or style it freely.`);
+        },
+
+        validateBulkRows() {
+            const BP = window.BulkPersonalization;
+            if (!BP) return;
+            this.bulkValidation = BP.validateRoster(this.bulkRows);
+            this.bulkErrorMsg = '';
+        },
+
+        downloadBulkTemplate() {
+            window.BulkPersonalization?.downloadExcelTemplate(this.bulkRows.length ? this.bulkRows : null);
+        },
+
+        async onBulkExcelUpload(evt) {
+            const file = evt?.target?.files?.[0];
+            if (!file || !window.BulkPersonalization) return;
+            try {
+                const parsed = await window.BulkPersonalization.parseRosterFile(file);
+                if (!parsed.length) {
+                    window.showToast?.('error', 'No valid rows found in file. Use columns: SL, Name, Number, Size.');
+                    return;
+                }
+                this.bulkRows = parsed;
+                this.validateBulkRows();
+                window.showToast?.('success', `Loaded ${parsed.length} roster rows from ${file.name}`);
+            } catch (e) {
+                window.showToast?.('error', 'Failed to read file: ' + (e.message || e));
+            } finally {
+                evt.target.value = '';
+            }
+        },
+
+        addBulkRow() {
+            this.bulkRows.push({ sl: String(this.bulkRows.length + 1), name: '', number: '', size: 'L' });
+            this.validateBulkRows();
+        },
+
+        deleteBulkRow(idx) {
+            this.bulkRows.splice(idx, 1);
+            this.validateBulkRows();
+        },
+
+        get bulkNormalizedPhone() {
+            return String(this.bulkOrderForm.phone || '').trim().replace(/[\s\-]+/g, '');
+        },
+
+        get bulkPhoneError() {
+            const p = this.bulkNormalizedPhone;
+            if (!p) return 'Phone number is required.';
+            if (p.startsWith('+8801')) {
+                return /^\+8801[3-9]\d{8}$/.test(p) ? '' : `Numbers starting with +8801 must be 14 characters (currently ${p.length}).`;
+            }
+            if (p.startsWith('01')) {
+                return /^01[3-9]\d{8}$/.test(p) ? '' : `Numbers starting with 01 must be exactly 11 digits (currently ${p.length}).`;
+            }
+            return 'Enter a valid BD number: 01XXXXXXXXX (11 digits) or +8801XXXXXXXXX (14 chars).';
+        },
+
+        get bulkHasFrontArt() {
+            if (!this.editor) return false;
+            const cfg = this.editor.exportDesignJSON();
+            return Array.isArray(cfg?.front_canvas?.objects) && cfg.front_canvas.objects.length > 0;
+        },
+
+        get bulkComputedPricing() {
+            const qty = Math.max(1, this.bulkRows.length || this.minOrderQty || 20);
+            const basePlain = parseFloat(this.bulkProductPrices?.[this.productId] ?? 0);
+            const fab = (this.allMaterials || []).find((m) => m.id == this.selectedFabricId);
+            const fabricAddon = parseFloat(fab?.additional_cost ?? 0);
+            const baseUnit = basePlain + fabricAddon;
+            const r = this.bulkPricingRules || {};
+            const tiers = Array.isArray(r.bulk_tiers) ? [...r.bulk_tiers].sort((a, b) => b.min - a.min) : [];
+            let discountPct = 0;
+            for (const t of tiers) {
+                if (t.min > 0 && qty >= t.min) { discountPct = Math.max(0, Math.min(80, parseFloat(t.discount || 0))); break; }
+            }
+            const discountedGarment = baseUnit * (1 - discountPct / 100);
+            const frontFee = parseFloat(r.front_print_fee ?? 80);
+            const backFee = parseFloat(r.back_print_fee ?? 60);
+            const printUnit = this.bulkHasFrontArt ? (frontFee + backFee) : frontFee;
+            const handlingUnit = parseFloat(r.handling_fee ?? 25);
+            const platformPct = parseFloat(r.platform_fee_percent ?? 5);
+            const subtotalBeforePlatform = (discountedGarment + printUnit + handlingUnit) * qty;
+            const platformFee = subtotalBeforePlatform * (platformPct / 100);
+            const subtotal = subtotalBeforePlatform + platformFee;
+            return { basePlain, fabricAddon, discountPct, discountedGarment, printUnit, handlingUnit, platformPct, platformFee, subtotalBeforePlatform, subtotal, unitPrice: subtotal / qty };
+        },
+
+        get bulkIsFreeShipping() {
+            const r = this.bulkPricingRules || {};
+            return !!r.free_shipping_enabled || (this.bulkComputedPricing.subtotalBeforePlatform >= parseFloat(r.free_shipping_threshold ?? 30000));
+        },
+
+        get bulkDeliveryFee() {
+            if (this.bulkIsFreeShipping) return 0;
+            const r = this.bulkPricingRules || {};
+            if (this.bulkOrderForm.delivery_zone === 'campus') return parseFloat(r.shipping_campus_dhaka ?? 50);
+            if (this.bulkOrderForm.delivery_zone === 'outside_dhaka') return parseFloat(r.shipping_outside_dhaka ?? 150);
+            return parseFloat(r.shipping_inside_dhaka ?? 75);
+        },
+
+        get bulkZoneLabel() {
+            if (this.bulkOrderForm.delivery_zone === 'campus') return 'Campus Delivery';
+            if (this.bulkOrderForm.delivery_zone === 'outside_dhaka') return 'Outside Dhaka';
+            return 'Inside Dhaka';
+        },
+
+        get bulkGrandTotal() {
+            return Math.max(0, this.bulkComputedPricing.subtotal - (this.bulkCouponDiscount || 0) + this.bulkDeliveryFee);
+        },
+
+        async applyBulkCoupon() {
+            const code = (this.bulkCouponCode || '').trim().toUpperCase();
+            if (!code) return;
+            this.bulkCouponLoading = true;
+            this.bulkCouponMessage = '';
+            try {
+                const res = await fetch("{{ route('orders.validate-coupon') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ code, subtotal: this.bulkComputedPricing.subtotal }),
+                });
+                const data = await res.json();
+                if (data.valid) {
+                    this.bulkCouponApplied = true;
+                    this.bulkCouponDiscount = parseFloat(data.discount || 0);
+                    this.bulkCouponMessage = data.message || `Coupon applied (-BDT ${this.bulkCouponDiscount.toFixed(2)})`;
+                } else {
+                    this.bulkCouponApplied = false;
+                    this.bulkCouponDiscount = 0;
+                    this.bulkCouponMessage = data.message || 'Invalid coupon code.';
+                }
+            } catch (e) {
+                this.bulkCouponMessage = 'Failed to validate coupon.';
+            } finally {
+                this.bulkCouponLoading = false;
+            }
+        },
+
+        removeBulkCoupon() {
+            this.bulkCouponCode = '';
+            this.bulkCouponApplied = false;
+            this.bulkCouponDiscount = 0;
+            this.bulkCouponMessage = '';
+        },
+
+        buildBulkDesignPayload() {
+            const full = this.editor ? this.editor.exportDesignJSON() : {};
+            const gConfs = this.layoutConfigs[this.garmentType] || this.layoutConfigs.tshirt;
+            const fBox = gConfs.front || this.layoutConfigs.tshirt.front;
+            const bBox = gConfs.back || this.layoutConfigs.tshirt.back;
+            const fW = this.editor?.viewsData?.front?.width || fBox.width || 300;
+            const fH = this.editor?.viewsData?.front?.height || fBox.height || 400;
+            const bW = this.editor?.viewsData?.back?.width || bBox.width || 300;
+            const bH = this.editor?.viewsData?.back?.height || bBox.height || 400;
+
+            return {
+                mode: 'editor_2d_bulk',
+                productType: this.garmentType || 'tshirt',
+                printWidthIn: 12,
+                printHeightIn: 16,
+                canvasWidth: bW,
+                canvasHeight: bH,
+                colorMode: this.colorMode,
+                productColor: this.productColor,
+                productColorSecondary: this.productColorSecondary,
+                gradientAngle: this.gradientAngle,
+                jerseyPattern: this.jerseyPattern,
+                jerseyAccentColor: this.jerseyAccentColor,
+                garmentFrontSvg: this.getGarmentSvgString(this.garmentType, 'front', this.productColor),
+                garmentBackSvg: this.getGarmentSvgString(this.garmentType, 'back', this.productColor),
+                frontPrintBox: { left: fBox.left, top: fBox.top, width: fBox.width, height: fBox.height },
+                backPrintBox: { left: bBox.left, top: bBox.top, width: bBox.width, height: bBox.height },
+                fabricFrontJson: full.front_canvas || null,
+                fabricBackJson: full.back_canvas || null,
+                fabricFrontWidth: fW,
+                fabricFrontHeight: fH,
+                fabricBackWidth: bW,
+                fabricBackHeight: bH,
+                autoOverlay: !!this.bulkAutoOverlay,
+                autoNameColor: this.bulkAutoNameColor || '#FFFFFF',
+                autoOutlineColor: this.bulkAutoOutlineColor || '#0F172A',
+                autoNameSize: Number(this.bulkAutoNameSize) || 34,
+                autoNumSize: Number(this.bulkAutoNumSize) || 112,
+                staticLayers: [],
+                frontStaticLayers: [],
+            };
+        },
+
+        async buildBulkSleeveOverlays(side = 'front') {
+            if (!(this.garmentType === 'jersey' || this.garmentType === 'tshirt' || this.garmentType === 'hoodie')) return [];
+            const lUrl = this.sheetLeftSleevePreview;
+            const rUrl = this.sheetRightSleevePreview;
+            const [lImg, rImg] = await Promise.all([
+                lUrl ? this.loadImage(lUrl) : Promise.resolve(null),
+                rUrl ? this.loadImage(rUrl) : Promise.resolve(null),
+            ]);
+            const isHoodie = this.garmentType === 'hoodie';
+            const lx = isHoodie ? 98 : 112;
+            const rx = isHoodie ? 522 : 508;
+            const sy = isHoodie ? 255 : 185;
+            const deg = isHoodie ? 15 : 26;
+            const out = [];
+            if (side === 'front') {
+                if (lImg) out.push({ img: lImg, cx: lx, cy: sy, deg: -deg, w: 76, h: 44 });
+                if (rImg) out.push({ img: rImg, cx: rx, cy: sy, deg: deg, w: 76, h: 44 });
+            } else {
+                if (rImg) out.push({ img: rImg, cx: lx, cy: sy, deg: -deg, w: 76, h: 44 });
+                if (lImg) out.push({ img: lImg, cx: rx, cy: sy, deg: deg, w: 76, h: 44 });
+            }
+            return out;
+        },
+
+        async renderBulkOrderThumb() {
+            const BP = window.BulkPersonalization;
+            const el = document.getElementById('bulk-order-summary-front');
+            if (!BP || !el) return;
+            const design = this.buildBulkDesignPayload();
+            const fSvgImg = await this.loadSvgImage(design.garmentFrontSvg);
+            const fSleeves = await this.buildBulkSleeveOverlays('front');
+            const artCache = await BP.preloadArtworkCache(design);
+            await BP.renderMockupPreview(el, null, this.productColor, design, this.bulkRows[0] || {}, artCache, { side: 'front', includeDynamic: false, exactBaseImg: fSvgImg, sleeveOverlays: fSleeves });
+        },
+
+        async renderAllBulkPreviews() {
+            this.syncBulkPlaceholderFlags();
+            const BP = window.BulkPersonalization;
+            if (!BP || this.bulkRows.length === 0) return;
+            await BP.ensureBulkFontsLoaded();
+            const design = this.buildBulkDesignPayload();
+            const [fSvgImg, bSvgImg, fSleeves, bSleeves, artCache] = await Promise.all([
+                this.loadSvgImage(design.garmentFrontSvg),
+                this.loadSvgImage(design.garmentBackSvg),
+                this.buildBulkSleeveOverlays('front'),
+                this.buildBulkSleeveOverlays('back'),
+                BP.preloadArtworkCache(design),
+            ]);
+
+            const frontEl = document.getElementById('bulk-editor-preview-front');
+            if (frontEl) {
+                await BP.renderMockupPreview(frontEl, null, this.productColor, design, this.bulkRows[0] || {}, artCache, { side: 'front', includeDynamic: false, exactBaseImg: fSvgImg, sleeveOverlays: fSleeves });
+            }
+            for (let i = 0; i < this.bulkRows.length; i++) {
+                const el = document.getElementById('bulk-editor-preview-' + i);
+                if (el) {
+                    await BP.renderMockupPreview(el, null, this.productColor, design, this.bulkRows[i], artCache, { side: 'back', includeDynamic: true, exactBaseImg: bSvgImg, sleeveOverlays: bSleeves });
+                }
+            }
+        },
+
+        async exportBulkLightSheet() {
+            const BP = window.BulkPersonalization;
+            if (!BP) return;
+            await BP.ensureBulkFontsLoaded();
+            const design = this.buildBulkDesignPayload();
+            const [fSvgImg, bSvgImg, fSleeves, bSleeves, artCache] = await Promise.all([
+                this.loadSvgImage(design.garmentFrontSvg),
+                this.loadSvgImage(design.garmentBackSvg),
+                this.buildBulkSleeveOverlays('front'),
+                this.buildBulkSleeveOverlays('back'),
+                BP.preloadArtworkCache(design),
+            ]);
+            const sample = this.bulkRows[0] || { name: 'SAMPLE', number: '07' };
+            const W = 1600, H = 980;
+            const out = document.createElement('canvas'); out.width = W; out.height = H;
+            const ctx = out.getContext('2d');
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '800 32px "Space Grotesk", "Noto Sans Bengali", sans-serif';
+            ctx.fillText(this.designTitle || 'CampusDrop Bulk', 64, 68);
+            ctx.fillStyle = '#64748B';
+            ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(`Front & Back Mockup Sheet  •  ${this.cmykLabel(this.productColor).short} (${(this.productColor || '').toUpperCase()})  •  Sample: ${sample.name} (#${sample.number})`, 64, 102);
+
+            const cF = document.createElement('canvas'); cF.width = 680; cF.height = 800;
+            const cB = document.createElement('canvas'); cB.width = 680; cB.height = 800;
+            await BP.renderMockupPreview(cF, null, this.productColor, design, sample, artCache, { side: 'front', includeDynamic: false, exactBaseImg: fSvgImg, sleeveOverlays: fSleeves });
+            await BP.renderMockupPreview(cB, null, this.productColor, design, sample, artCache, { side: 'back', includeDynamic: true, exactBaseImg: bSvgImg, sleeveOverlays: bSleeves });
+            ctx.drawImage(cF, 64, 134); ctx.drawImage(cB, 856, 134);
+            ctx.fillStyle = '#4F46E5'; ctx.font = '800 18px "Space Grotesk", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('FRONT VIEW', 404, 958);
+            ctx.fillText('BACK VIEW (EXACT 2D STUDIO + DYNAMIC {NAME}/{00})', 1196, 958);
+
+            const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.94));
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url;
+            a.download = `${(this.designTitle || 'CampusDrop_Bulk').replace(/[^a-zA-Z0-9_-]/g, '_')}_Front_Back_Light.jpg`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            window.showToast?.('success', 'Exported exact 2D Studio Front & Back light JPG sheet!');
+        },
+
+        async submitBulkOrder() {
+            this.validateBulkRows();
+            this.bulkPhoneTouched = true;
+            this.bulkErrorMsg = '';
+            if (this.bulkValidation.errors.length > 0) {
+                this.bulkErrorMsg = 'Please fix roster errors in Tab 1 first.';
+                return;
+            }
+            if (this.bulkRows.length < this.minOrderQty) {
+                this.bulkErrorMsg = `Minimum bulk order quantity is ${this.minOrderQty} pcs.`;
+                return;
+            }
+            if (this.bulkPhoneError) {
+                this.bulkErrorMsg = this.bulkPhoneError;
+                window.showToast?.('error', this.bulkPhoneError);
+                return;
+            }
+
+            this.bulkSubmitting = true;
+            try {
+                const BP = window.BulkPersonalization;
+                const design = this.buildBulkDesignPayload();
+                const [fSvgImg, bSvgImg, fSleeves, bSleeves, artCache] = await Promise.all([
+                    this.loadSvgImage(design.garmentFrontSvg),
+                    this.loadSvgImage(design.garmentBackSvg),
+                    this.buildBulkSleeveOverlays('front'),
+                    this.buildBulkSleeveOverlays('back'),
+                    BP.preloadArtworkCache(design),
+                ]);
+
+                const cF = document.createElement('canvas'); cF.width = 480; cF.height = 560;
+                const cB = document.createElement('canvas'); cB.width = 480; cB.height = 560;
+                await BP.renderMockupPreview(cF, null, this.productColor, design, this.bulkRows[0], artCache, { side: 'front', includeDynamic: false, exactBaseImg: fSvgImg, sleeveOverlays: fSleeves });
+                await BP.renderMockupPreview(cB, null, this.productColor, design, this.bulkRows[0], artCache, { side: 'back', includeDynamic: true, exactBaseImg: bSvgImg, sleeveOverlays: bSleeves });
+
+                const frontArtPng = this.editor?.getViewArtworkAsync ? await this.editor.getViewArtworkAsync('front', 'png', 2) : null;
+                const backArtPng = this.editor?.getViewArtworkAsync ? await this.editor.getViewArtworkAsync('back', 'png', 2) : null;
+
+                const res = await fetch("{{ route('bulk-customize.order') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        product_id: this.productId,
+                        fabric_id: this.selectedFabricId || null,
+                        title: this.designTitle || 'CampusDrop Bulk Order',
+                        color: this.productColor || '#0F172A',
+                        design_json: JSON.stringify(design),
+                        artwork_preview: cB.toDataURL('image/png'),
+                        front_preview: cF.toDataURL('image/png'),
+                        front_art_png: frontArtPng,
+                        back_art_png: backArtPng,
+                        print_width_in: 12,
+                        print_height_in: 16,
+                        rows: this.bulkRows,
+                        ...this.bulkOrderForm,
+                        phone: this.bulkNormalizedPhone,
+                        coupon_code: this.bulkCouponApplied ? this.bulkCouponCode.trim().toUpperCase() : null,
+                    }),
+                });
+
+                const data = await res.json();
+                if (res.status === 401 && data.redirect) {
+                    window.location.href = data.redirect;
+                    return;
+                }
+                if (!res.ok || !data.success) {
+                    const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+                    this.bulkErrorMsg = firstErr || data.message || 'Could not place bulk order.';
+                    window.showToast?.('error', this.bulkErrorMsg);
+                    return;
+                }
+
+                window.showToast?.('success', data.message || 'Bulk group order confirmed!');
+                window.location.href = data.redirect || '/orders';
+            } catch (err) {
+                this.bulkErrorMsg = 'Network error: ' + (err.message || err);
+                window.showToast?.('error', this.bulkErrorMsg);
+            } finally {
+                this.bulkSubmitting = false;
+            }
         }
     };
 }

@@ -51,19 +51,65 @@ class AiPrintFileGenerator
     public static function specFromOrderItem(OrderItem $item): array
     {
         $data = is_array($item->customization_data) ? $item->customization_data : [];
+        $isBulkRoster = ($data['type'] ?? '') === 'bulk_name_number';
         $cust = null;
-        if (!empty($data['customization_id'])) {
+        if (!$isBulkRoster && !empty($data['customization_id'])) {
             $cust = Customization::find($data['customization_id']);
         }
 
         // Fallback: match the buyer's customization created for the same product around/before this order item
-        if (!$cust && !empty($data) && $item->order) {
+        // (NEVER run for bulk_name_number orders, otherwise it leaks an unrelated old Customization!)
+        if (!$isBulkRoster && !$cust && !empty($data) && $item->order) {
             $custQuery = Customization::where('user_id', $item->order->user_id)
                 ->where('product_id', $item->product_id);
             if ($item->created_at) {
                 $custQuery->where('created_at', '<=', $item->created_at->copy()->addMinutes(5));
             }
             $cust = $custQuery->latest()->first();
+        }
+
+        if ($isBulkRoster) {
+            $prod = $item->product;
+            $baseHex = ColorConverter::resolveHex($data['product_color'] ?? $data['color'] ?? $item->color, '#0F172A');
+            $garmentType = match ($prod?->default_model_type ?? '') {
+                'tote' => 'bag',
+                'jersey', 'tshirt', 'hoodie', 'cap' => $prod->default_model_type,
+                default => 'tshirt',
+            };
+            $frontArt = self::isValidImageSource($data['preview_front_transparent'] ?? null)
+                ? $data['preview_front_transparent']
+                : (self::isValidImageSource($data['preview_front'] ?? null) ? $data['preview_front'] : null);
+            $backArt = self::isValidImageSource($data['preview_back_transparent'] ?? null)
+                ? $data['preview_back_transparent']
+                : (self::isValidImageSource($data['preview_back'] ?? null) ? $data['preview_back'] : null);
+
+            return [
+                'title' => $item->display_title,
+                'garment_type' => $garmentType,
+                'garment_size' => $item->size ?: 'MIXED',
+                'fabric_name' => $item->fabric_name ?: 'Standard Campus Grade',
+                'color_mode' => 'solid',
+                'product_color' => $baseHex,
+                'product_color_secondary' => $baseHex,
+                'gradient_angle' => 'vertical',
+                'jersey_pattern' => 'solid',
+                'jersey_accent_color' => $baseHex,
+                'pattern_scale' => 1.0,
+                'pattern_opacity' => 0.0,
+                'collar_style' => $garmentType === 'hoodie' ? 'hood' : 'crew',
+                'collar_color' => $baseHex,
+                'cuff_color' => $baseHex,
+                'sleeve_stripe' => false,
+                'sleeve_text' => '',
+                'front_canvas' => [],
+                'back_canvas' => [],
+                'left_sleeve_canvas' => [],
+                'right_sleeve_canvas' => [],
+                'preview_front' => $frontArt,
+                'preview_back' => $backArt,
+                'preview_left_sleeve' => null,
+                'preview_right_sleeve' => null,
+            ];
         }
 
         $custCfg = ($cust && is_array($cust->config_json)) ? $cust->config_json : [];

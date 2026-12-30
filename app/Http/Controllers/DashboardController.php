@@ -289,7 +289,7 @@ class DashboardController extends Controller
      */
     public function adminOrderDetail(Order $order)
     {
-        $order->load(['items.product', 'items.design', 'user', 'supplier', 'shipment', 'statusHistories.user']);
+        $order->load(['items.product', 'items.design', 'bulkRosters.product', 'user', 'supplier', 'shipment', 'statusHistories.user']);
         $suppliers = Supplier::where('is_verified', true)->get();
 
         return view('admin.order-show', compact('order', 'suppliers'));

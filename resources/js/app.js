@@ -10,6 +10,7 @@ import { initHero3D } from './hero-3d.js';
 import { initHomeSnow3D } from './snow-3d.js';
 import { Customizer3D, READY_THEMES } from './customizer-3d.js';
 import { CampusDropEditor } from './editor-2d.js';
+import { BulkPersonalization } from './bulk-personalization.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -26,6 +27,7 @@ window.initHomeSnow3D = initHomeSnow3D;
 window.Customizer3D = Customizer3D;
 window.READY_THEMES = READY_THEMES;
 window.CampusDropEditor = CampusDropEditor;
+window.BulkPersonalization = BulkPersonalization;
 
 // Compact Bottom-Right Toast Notification Engine (Whole Website)
 window.showToast = (icon, title) => {

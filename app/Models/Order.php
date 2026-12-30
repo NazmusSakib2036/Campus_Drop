@@ -118,6 +118,11 @@ class Order extends Model
         return $this->hasMany(Refund::class);
     }
 
+    public function bulkRosters(): HasMany
+    {
+        return $this->hasMany(BulkPersonalizationRoster::class);
+    }
+
     public function getFormattedStatusAttribute(): string
     {
         return ucwords(str_replace('_', ' ', $this->status));

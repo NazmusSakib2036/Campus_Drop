@@ -56,6 +56,27 @@
         <!-- LEFT COLUMN: Line Items, Lifecycle & Timeline (8 Cols) -->
         <div class="lg:col-span-8 space-y-6">
 
+            @if($order->bulkRosters->isNotEmpty())
+                @php $br = $order->bulkRosters->first(); @endphp
+                <div class="bg-emerald-50 dark:bg-emerald-500/10 p-5 rounded-2xl border border-emerald-200 dark:border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider">Bulk Name &amp; Number</span>
+                            <span class="text-xs font-bold text-emerald-900 dark:text-emerald-200">{{ $br->total_quantity }} Personalized Pieces</span>
+                        </div>
+                        <div class="text-xs text-emerald-800 dark:text-emerald-300 flex flex-wrap gap-2">
+                            @foreach(($br->size_breakdown_json ?? []) as $sz => $cnt)
+                                <span class="px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/60 border border-emerald-200 dark:border-emerald-500/30 font-mono font-bold text-[11px]">{{ $sz }}: {{ $cnt }}</span>
+                            @endforeach
+                        </div>
+                    </div>
+                    <a href="{{ route('admin.orders.bulk-roster', $order->id) }}"
+                       class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-sm transition shrink-0 text-center">
+                        📦 Open Roster &amp; Export 300 DPI ZIP &rarr;
+                    </a>
+                </div>
+            @endif
+
             <!-- Ordered Merchandise Artwork & Specs -->
             <div class="bg-white dark:bg-[#111827] p-6 rounded-2xl border border-slate-200 dark:border-slate-800/90 shadow-xs space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
@@ -117,40 +138,56 @@
 
                                 <!-- Adobe Illustrator (.ai) Production Actions -->
                                 @php
+                                    $isBulkItem = ($item->customization_data['type'] ?? '') === 'bulk_name_number';
                                     $aiPreviewRoute = route('admin.orders.items.ai-preview', ['order' => $order->id, 'item' => $item->id]);
                                     $aiDownloadRoute = route('admin.orders.items.ai-download', ['order' => $order->id, 'item' => $item->id]);
                                 @endphp
-                                <div class="pt-1.5 flex flex-wrap items-center gap-2">
-                                    <button type="button"
-                                            @click="aiPreviewModal = '{{ $aiPreviewRoute }}'; aiDownloadUrl = '{{ $aiDownloadRoute }}'; aiTitle = {{ Js::from($item->display_title) }};"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-bold transition cursor-pointer">
-                                        <span>👁️</span>
-                                        <span>Direct View (.AI Sheet)</span>
-                                    </button>
-                                    <a href="{{ $aiDownloadRoute }}"
-                                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold shadow-xs transition">
-                                        <span>⬇️</span>
-                                        <span>Download .AI</span>
-                                    </a>
-                                    <a href="{{ route('admin.orders.items.png-download', ['order' => $order->id, 'item' => $item->id, 'side' => 'front']) }}"
-                                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-xs transition">
-                                        <span>⬇️</span>
-                                        <span>PNG (Front)</span>
-                                    </a>
-                                    <a href="{{ route('admin.orders.items.png-download', ['order' => $order->id, 'item' => $item->id, 'side' => 'back']) }}"
-                                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold transition">
-                                        <span>⬇️</span>
-                                        <span>PNG (Back)</span>
-                                    </a>
-                                    <a href="{{ route('admin.orders.print-pack', $order->id) }}"
-                                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold shadow-xs transition">
-                                        <span>📦</span>
-                                        <span>Full .ZIP Pack</span>
-                                    </a>
-                                    @if($item->ai_file_url)
-                                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-bold">.AI Archived</span>
-                                    @endif
-                                </div>
+                                @if($isBulkItem && $order->bulkRosters->isNotEmpty())
+                                    <div class="pt-1.5 flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('admin.orders.bulk-roster', $order->id) }}"
+                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold shadow-xs transition">
+                                            <span>📄</span>
+                                            <span>Download All Individual .AI Files (.ZIP)</span>
+                                        </a>
+                                        <a href="{{ route('admin.orders.bulk-roster', $order->id) }}"
+                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-xs transition">
+                                            <span>📦</span>
+                                            <span>All .AI + 300 DPI PNG + Excel (.ZIP)</span>
+                                        </a>
+                                    </div>
+                                @else
+                                    <div class="pt-1.5 flex flex-wrap items-center gap-2">
+                                        <button type="button"
+                                                @click="aiPreviewModal = '{{ $aiPreviewRoute }}'; aiDownloadUrl = '{{ $aiDownloadRoute }}'; aiTitle = {{ Js::from($item->display_title) }};"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-bold transition cursor-pointer">
+                                            <span>👁️</span>
+                                            <span>Direct View (.AI Sheet)</span>
+                                        </button>
+                                        <a href="{{ $aiDownloadRoute }}"
+                                           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold shadow-xs transition">
+                                            <span>⬇️</span>
+                                            <span>Download .AI</span>
+                                        </a>
+                                        <a href="{{ route('admin.orders.items.png-download', ['order' => $order->id, 'item' => $item->id, 'side' => 'front']) }}"
+                                           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-xs transition">
+                                            <span>⬇️</span>
+                                            <span>PNG (Front)</span>
+                                        </a>
+                                        <a href="{{ route('admin.orders.items.png-download', ['order' => $order->id, 'item' => $item->id, 'side' => 'back']) }}"
+                                           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold transition">
+                                            <span>⬇️</span>
+                                            <span>PNG (Back)</span>
+                                        </a>
+                                        <a href="{{ route('admin.orders.print-pack', $order->id) }}"
+                                           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold shadow-xs transition">
+                                            <span>📦</span>
+                                            <span>Full .ZIP Pack</span>
+                                        </a>
+                                        @if($item->ai_file_url)
+                                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-bold">.AI Archived</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
                         </div>
 

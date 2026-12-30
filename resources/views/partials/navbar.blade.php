@@ -85,6 +85,20 @@
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Prompt-to-merch crests, logos & vector art</p>
                                 </div>
                             </a>
+
+                            <!-- Bulk Name & Number Studio -->
+                            <a href="{{ route('bulk-customize.index') }}" class="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition group">
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black text-xs shadow-md shrink-0">
+                                    #07
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-bold text-slate-900 dark:text-white text-xs group-hover:text-emerald-600 dark:group-hover:text-emerald-300 flex items-center justify-between">
+                                        <span>Bulk Name &amp; Number</span>
+                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-black">EXCEL+ZIP</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Back roster print @ 300 DPI + Bangla support</p>
+                                </div>
+                            </a>
                         </div>
 
                         <!-- Instant Bulk Quote Callout -->

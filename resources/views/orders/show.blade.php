@@ -227,8 +227,11 @@
                 <div class="bg-white dark:bg-[#0D1320] p-6 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4 text-center shadow-sm">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400 block">Garment Authenticity QR</span>
 
+                    @php
+                        $orderQrSrc = $order->qr_code_url ?: app(\App\Services\QrCodeService::class)->generateForOrder($order->order_number, 'CD-' . $order->id);
+                    @endphp
                     <div class="p-4 rounded-2xl bg-white inline-block shadow-sm border border-slate-200">
-                        <img src="{{ $order->qr_code_url }}" alt="Order QR" class="w-36 h-36 mx-auto">
+                        <img src="{{ $orderQrSrc }}" alt="Order QR" class="w-36 h-36 mx-auto">
                     </div>
 
                     <div class="text-xs text-slate-600 dark:text-slate-400">

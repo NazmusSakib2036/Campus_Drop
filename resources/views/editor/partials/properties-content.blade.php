@@ -34,6 +34,11 @@
                         <select x-model="selectedProps.fontFamily" @change="updateTextProperty('fontFamily', selectedProps.fontFamily)" class="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-medium">
                             <option value="'Space Grotesk', sans-serif">Space Grotesk</option>
                             <option value="'Plus Jakarta Sans', sans-serif">Jakarta Sans</option>
+                            <option value="'Oswald', sans-serif">Oswald (Jersey Bold)</option>
+                            <option value="'Bebas Neue', sans-serif">Bebas Neue (Athletic)</option>
+                            <option value="'Anton', sans-serif">Anton (Display Heavy)</option>
+                            <option value="'Noto Sans Bengali', 'Hind Siliguri', sans-serif">বাংলা — Noto Sans Bengali</option>
+                            <option value="'Hind Siliguri', 'Noto Sans Bengali', sans-serif">বাংলা — Hind Siliguri</option>
                             <option value="'Courier New', monospace">Monospace</option>
                             <option value="'Times New Roman', serif">Varsity Serif</option>
                             <option value="Impact, sans-serif">Streetwear Impact</option>

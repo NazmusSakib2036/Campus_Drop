@@ -73,6 +73,10 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
     Route::post('/customizer/save', [CustomizerController::class, 'save'])->name('customizer.save');
 });
 
+// 4b. Bulk Name & Number Customization Studio (T-shirts & Hoodies)
+Route::get('/bulk-customize', [\App\Http\Controllers\BulkPersonalizationController::class, 'index'])->name('bulk-customize.index');
+Route::post('/bulk-customize/order', [\App\Http\Controllers\BulkPersonalizationController::class, 'storeOrder'])->name('bulk-customize.order')->middleware(['auth', 'email.verified']);
+
 // 5. AI Design Studio
 Route::get('/ai-studio', [AiStudioController::class, 'index'])->name('ai-studio.index');
 Route::post('/api/ai-studio/generate', [AiStudioController::class, 'generate'])->name('api.ai-studio.generate');
@@ -175,6 +179,7 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
         Route::post('/orders/bulk-print-pack', [DashboardController::class, 'downloadBulkOrderPrintPack'])->name('orders.bulk-print-pack');
         Route::get('/orders/{order}', [DashboardController::class, 'adminOrderDetail'])->name('orders.show');
         Route::get('/orders/{order}/print-pack', [DashboardController::class, 'downloadOrderPrintPack'])->name('orders.print-pack');
+        Route::get('/orders/{order}/bulk-roster', [\App\Http\Controllers\BulkPersonalizationController::class, 'adminRosterView'])->name('orders.bulk-roster');
         Route::get('/orders/{order}/items/{item}/ai-download', [DashboardController::class, 'downloadOrderItemAi'])->name('orders.items.ai-download');
         Route::get('/orders/{order}/items/{item}/png-download', [DashboardController::class, 'downloadOrderItemPng'])->name('orders.items.png-download');
         Route::get('/orders/{order}/items/{item}/ai-preview', [DashboardController::class, 'previewOrderItemAi'])->name('orders.items.ai-preview');

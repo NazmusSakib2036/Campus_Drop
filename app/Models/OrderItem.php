@@ -106,6 +106,22 @@ class OrderItem extends Model
 
     public function getFrontMockupUrlAttribute(): string
     {
+        if (($this->customization_data['type'] ?? '') === 'bulk_name_number') {
+            if (!empty($this->customization_data['mockup_front'])) {
+                return $this->formatImageUrl($this->customization_data['mockup_front']);
+            }
+            if (!empty($this->customization_data['mockup_back'])) {
+                return $this->formatImageUrl($this->customization_data['mockup_back']);
+            }
+            if (!empty($this->customization_data['preview_front'])) {
+                return $this->formatImageUrl($this->customization_data['preview_front']);
+            }
+            $roster = $this->order?->bulkRosters?->first();
+            if ($roster && !empty($roster->artwork_preview)) {
+                return $this->formatImageUrl($roster->artwork_preview);
+            }
+            return $this->product?->featured_image_url ?? ($this->product?->featured_image ?? '');
+        }
         if (!empty($this->customization_data)) {
             $spec = \App\Services\AiPrintFileGenerator::specFromOrderItem($this);
             return \App\Services\AiPrintFileGenerator::frontMockupDataUri($spec);
