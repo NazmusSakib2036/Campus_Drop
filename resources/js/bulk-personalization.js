@@ -420,8 +420,18 @@ export async function renderDesignLayersToCtx(ctx, design, row, targetW, targetH
             });
         }
 
+        // Disable Fabric object caching on every cloned object (prevents Brave/Chromium SVG slice/ghost bugs!)
+        cloned.objects = (cloned.objects || []).map((o) => {
+            if (o && typeof o === 'object') {
+                o.objectCaching = false;
+                o.noScaleCache = true;
+            }
+            return o;
+        });
+
         const offEl = document.createElement('canvas');
-        const renderScale = Math.min(scale, 12); // sharp native vector rasterization up to true 300 DPI!
+        // Always render at >= 2x inside Fabric (never < 1x zoom!) then downsample crisply
+        const renderScale = Math.max(2, Math.min(scale, 8));
         offEl.width = Math.max(1, Math.round(srcW * renderScale));
         offEl.height = Math.max(1, Math.round(srcH * renderScale));
         const sc = new window.fabric.StaticCanvas(offEl, {
@@ -434,6 +444,11 @@ export async function renderDesignLayersToCtx(ctx, design, row, targetW, targetH
         sc.setZoom(renderScale);
         await new Promise((resolve) => {
             sc.loadFromJSON(cloned, () => {
+                sc.getObjects().forEach((obj) => {
+                    obj.objectCaching = false;
+                    obj.noScaleCache = true;
+                    obj.dirty = true;
+                });
                 sc.renderAll();
                 resolve();
             });
@@ -444,6 +459,8 @@ export async function renderDesignLayersToCtx(ctx, design, row, targetW, targetH
         const ox = (targetW - drawW) / 2;
         const oy = (targetH - drawH) / 2;
         ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(offEl, ox, oy, drawW, drawH);
         ctx.restore();
         try { sc.dispose(); } catch (_) {}

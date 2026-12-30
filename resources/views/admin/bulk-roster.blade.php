@@ -109,7 +109,7 @@
         <h3 class="text-sm font-black text-slate-900 dark:text-white">Front Master &amp; Back Mockup Preview Grid</h3>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5">
             <div class="rounded-xl border-2 border-violet-400/70 overflow-hidden bg-violet-50/50 dark:bg-violet-500/10">
-                <canvas id="admin-grid-front" width="260" height="325" class="w-full aspect-[4/5] object-contain"></canvas>
+                <canvas id="admin-grid-front" width="520" height="650" class="w-full aspect-[4/5] object-contain"></canvas>
                 <div class="p-2 text-center">
                     <div class="text-[11px] font-black text-violet-700 dark:text-violet-300">FRONT MASTER</div>
                     <div class="text-[10px] font-mono text-slate-500">Included if designed</div>
@@ -117,7 +117,7 @@
             </div>
             <template x-for="(r, idx) in rows" :key="'ag-' + idx">
                 <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950">
-                    <canvas :id="'admin-grid-' + idx" width="260" height="325" class="w-full aspect-[4/5] object-contain"></canvas>
+                    <canvas :id="'admin-grid-' + idx" width="520" height="650" class="w-full aspect-[4/5] object-contain"></canvas>
                     <div class="p-2 text-center">
                         <div class="text-[11px] font-bold truncate" x-text="r.name"></div>
                         <div class="text-[10px] font-mono text-slate-500" x-text="'#' + r.sl + ' • No ' + r.number + ' • ' + r.size"></div>

@@ -1273,9 +1273,15 @@ export class CampusDropEditor {
                 backgroundColor: 'transparent',
                 width: viewW,
                 height: viewH,
+                enableRetinaScaling: false,
             });
 
             offscreenFabric.loadFromJSON(viewJson, () => {
+                offscreenFabric.getObjects().forEach((obj) => {
+                    obj.objectCaching = false;
+                    obj.noScaleCache = true;
+                    obj.dirty = true;
+                });
                 offscreenFabric.renderAll();
                 const dataUrl = offscreenFabric.toDataURL({
                     format: format === 'jpg' ? 'jpeg' : 'png',
@@ -1348,7 +1354,9 @@ export class CampusDropEditor {
                 const offEl = document.createElement('canvas');
                 offEl.width = vw;
                 offEl.height = vh;
-                const offCanvas = new window.fabric.StaticCanvas(offEl, { width: vw, height: vh, backgroundColor: 'transparent' });
+                const offCanvas = new window.fabric.StaticCanvas(offEl, { width: vw, height: vh, backgroundColor: 'transparent', enableRetinaScaling: false });
+                img.objectCaching = false;
+                img.noScaleCache = true;
                 offCanvas.add(img);
                 offCanvas.renderAll();
                 this.viewsData[view].json = offCanvas.toJSON(['id', 'name', 'locked', 'lockMovementX', 'lockMovementY', 'lockRotation', 'lockScalingX', 'lockScalingY']);
