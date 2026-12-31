@@ -1,62 +1,41 @@
-# CampusDrop Research Paper — Update & Audit Change Report
+# CampusDrop Paper Change Report (Final Revision — Commit `2dba565`)
 
-**Date:** December 29, 2026  
-**Audited Commit:** `c24d616df187abd2f27bb0f584c9b3341399ddf9` (`feat: add email settings management and secure password reset via OTP`)  
-**Uncommitted Working-Tree Fixes (Phase 1 stabilization, not pushed):**
-- `database/seeders/DatabaseSeeder.php` — registered `SettingsAndFabricsSeeder::class` and `EmailSystemSeeder::class` so fresh installs seed all fabrics, settings, email rules, and EN/BN templates.
-- `tests/Feature/AdminControlCenterTest.php` — added `email_verified_at => now()` to seeded admin/customer fixtures and replaced stale `'PROFESSIONAL LEFT SIDEBAR'` comment assertion with actual sidebar markup/nav checks.  
-*(Note: The idempotent `University::firstOrCreate(['slug' => 'nub'], ...)` and `email_verified_at` updates in `CampusDropSeeder.php` were already present in commit `c24d616`.)*
+**Audited Commit:** `2dba565` (clean working tree)  
+**Environment:** PHP `8.4.27`, Laravel `12.70.2`, SQLite `3` (isolated disposable DB), MiKTeX `pdflatex` + `bibtex`
 
-**Test Environment:** PHP `8.4.27`, Laravel `12.70.2`, isolated disposable SQLite 3 database (`fresh_test.sqlite`). Live MySQL database was **never** touched.
+## What Changed vs. Previous Revision (`c24d616`)
+1. **Added Embedded Bulk Name & Number Roster Section (Section 4.3):**
+   - Embedded inside 2D Studio Pro (`/editor?bulk=1`, `/bulk-customize` redirects there), restricted to **jersey**, **hoodie**, and **T-shirt** (UI hiding + server-side HTTP 422 rejection of caps and tote bags).
+   - Dynamic draggable `{NAME}` / `{00}` Fabric.js `IText` placeholders (backward compatible with `{NUMBER}`), automatic live preview overlay controls, exact `getGarmentSvgString()` silhouettes, Bangla (`Noto Sans Bengali`, `Hind Siliguri`) conjunct rendering, long-name auto-shrink, SheetJS `.xlsx`/`.csv` import & text-formatted template export, leading-zero preservation (`"07"`), non-blocking duplicate-number warnings, and checkout-parity Tab 3 with live BD phone verification and coupon validation.
+   - Export pipeline via `JSZip` + `jsPDF`: **PDF-backed `.ai` sheets** (opening natively in Adobe Illustrator), **300 DPI full-garment PNGs** (`1860 × 2040 px`, injected `pHYs` chunk), and `Summary_Roster.xlsx`.
+   - Documented fix for Fabric.js `objectCaching` / `< 1×` zoom SVG slicing bug (`objectCaching = false`, `noScaleCache = true`, `renderScale >= 2`, HiDPI `520×650` admin grid canvases).
+2. **Added AI Credit Cap, Pricing Policy & `BangladeshPhone` Rule:**
+   - `AiCredit::DEFAULT_CREDITS = 2` (`2026_12_30_000001_update_ai_credits_default_to_two.php`), disabled `/pricing` self-checkout with admin contact modal, cleaned AI Studio provenance tags (`AiDesignService.php`: `861 LOC`).
+   - Added `app/Rules/BangladeshPhone.php` (`01[3-9]\d{8}` 11 digits or `\+8801[3-9]\d{8}` 14 chars).
+   - Added admin-only `.json` export gating, light-theme exports, QR fallback, `specFromOrderItem()` isolation for `bulk_name_number` items, `AuthController::redirectForRole()` OAuth guard, `DynamicMailConfigurator` personal-SMTP fallback, and idempotent MySQL 8+/MariaDB 10.3+ SQL patches (`database/campusdrop_all_updates_2026_12_31.sql`, updated `database/campusdrop_full_idempotent.sql`).
+3. **Updated Exact Codebase Counts (Table 2 & Figure 1):**
+   - Controllers: `16 -> 17` (`BulkPersonalizationController`)
+   - Models: `47 -> 48` (`BulkPersonalizationRoster`)
+   - Services: `21` (unchanged)
+   - Migrations: `24 -> 26`
+   - Tables: `55 -> 56` (`bulk_personalization_rosters`)
+   - Routes: `173 -> 176`
+   - Validation Rules: `0 -> 1` (`BangladeshPhone`)
+   - LOC updates: `editor/index.blade.php` (`5,960`), `editor-2d.js` (`1,396`), `bulk-personalization.js` (`1,501`), `customizer-3d.js` (`1,983`), `AiDesignService.php` (`861`), `AiPrintFileGenerator.php` (`2,524`).
+   - Workspace dev `.ai` files: `319`.
+4. **Updated Exact Fresh-Install PHPUnit Results (Section 5.3 & Figure 4):**
+   - Ran `php artisan migrate --seed --force && php artisan test` on a fresh disposable SQLite database.
+   - All **26 migrations** and **3 seeders** ran cleanly.
+   - **20 suites (17 Feature, 3 Unit): 85 tests total — 85 passed, 0 failed (`969 assertions`, `10.50 s`).**
+   - Aligned stale export-menu UI string assertion in `tests/Feature/EditorWorkflowTest.php:253` (`'Adobe Illustrator Print'` -> `'Illustrator Print Pack'`).
+5. **Rebuilt All Deliverables:**
+   - `paper/main.tex` + `paper/references.bib` + `paper/main.bbl` (compiled cleanly with **0 errors, 0 warnings**).
+   - `paper/CampusDrop_arXiv_Paper.pdf` (`paper/main.pdf` copy, **9 pages, 2,169,144 bytes**).
+   - `paper/CampusDrop_arXiv_Paper.docx` (matching content, tables, equations, and figures).
+   - `paper/CampusDrop_arXiv_submission.zip` (clean arXiv source archive containing only `main.tex`, `references.bib`, `main.bbl`, and `figures/*.png`).
 
----
-
-## 1. Deliverables Status
-
-| Deliverable | Path | Status | Notes |
-|---|---|---|---|
-| LaTeX source | `paper/main.tex` | **Updated & checked** | 12/12 citations matched; 0 forbidden headers; all numbers verified by command output. |
-| Bibliography | `paper/references.bib` | **Updated & verified** | Corrected `piller2005mass` year (2004 → 2005) and `huynh2022laravel` author order. |
-| High-DPI figures | `paper/figures/fig1_architecture.png`, `fig3_pricing_curves.png`, `fig4_test_results.png` | **Regenerated (300 DPI)** | Visually inspected via `read_file`; zero overlaps, legible printed typography. `fig2_editor_studio.png` retained with explicit caption note on pre-unification screenshot pricing. |
-| DOCX manuscript | `paper/CampusDrop_arXiv_Paper.docx` | **Generated & verified** | Real Heading 1/2 styles, booktabs-style tables, equation blocks, 4 embedded figures, 12 references, no preprint banner. |
-| Native LaTeX PDF | `paper/main.pdf` & `paper/CampusDrop_arXiv_Paper.pdf` | **Compiled & visually inspected (8 pages)** | Compiled natively via **MiKTeX 25.12** (`pdflatex` → `bibtex` → `pdflatex` → `pdflatex`, exit code 0, **0 BibTeX warnings**, **0 LaTeX errors**, **2,132,977 bytes**). Fixed Equation (2) & (5) wrapping, Table 1 & 2 column widths, and `\path{}` breaking on `resources/views/editor/index.blade.php`. All 8 pages visually checked. |
-
----
-
-## 2. Key Changes Made & Supporting Evidence
-
-| Area | Previous Paper | Updated Paper | Evidence |
-|---|---|---|---|
-| Repository inventory | 14 controllers, 39 models, 11 services, 17 migrations, 47 tables, 136 routes | **16 controllers, 47 models, 21 services, 24 migrations, 55 tables, 173 routes, 3 mailables, 2 jobs, 3 form requests** | Direct file counts & `php artisan route:list --json` + SQLite table inspection. |
-| Line counts | `editor/index.blade.php` 4,784; `editor-2d.js` 1,337; `customizer-3d.js` 1,896; `AiPrintFileGenerator` 1,674 | **4,884 / 1,388 / 1,983 / 2,209** (`AiDesignService` 791, `CustomOrderPricing` 169, `PricingService` 92) | Direct PowerShell line counts. |
-| Database row counts | Live/old MySQL counts (`customizations: 137`, `orders: 61`, etc.) | Explicitly labeled **isolated seeded development/test DB** (`universities: 5`, `users: 12`, `products: 7`, `product_materials: 28`, `orders: 5`, `settings: 23`, `email_event_rules: 15`, `email_templates: 30`, `activity_logs: 19`) | Direct PDO query on `fresh_test.sqlite`. |
-| Pricing model & equations | `PricingService` vs `EditorController::calculateCost()` | **`CustomOrderPricing` unified engine** (plain direct vs. custom MOQ=20: Jersey `289.80`, Tote `234.94`, Tee `409.50`, Hoodie `609.00`, Cap `409.50`) + **residual legacy `PricingService`** comparison (max gap **BDT 110.10/unit** at Q=50 vs. excl. fee, using seeded `discount_tier_10_29=12%`) | Direct PHP execution of `CustomOrderPricing::calculate()` and `PricingService::calculateBreakdown()`. |
-| Automated tests | 45 passed, 4 failed (468 assertions, 21.00 s) | **77 passed, 0 failed across 18 suites (875 assertions, 9.82 s)** | Fresh `php artisan test --no-ansi` against isolated `fresh_test.sqlite`. |
-| New verified features added | Not described in earlier draft | 3D→2D state transfer & cap silhouette parity, MOQ admin control, custom checkout & `/track/{token}`, admin print-pack export, email verification OTP, GD image CAPTCHA, Google OAuth + role selection, password reset OTP (`ShouldBeEncrypted` job), account suspension middleware, activity logs, EN/BN email notification system + pure-PHP white PDF invoice, supplier assignment/reassignment/cancellation alerts | Audited source files & Feature tests. |
-| References corrected | `piller2004mass` (year 2004); `nguyen2022laravel` wrong author order | **`piller2005mass`** (year **2005**, DOI `10.1007/s10696-005-5170-x`); **`huynh2022laravel`** (`Huynh, Thanh Son and Tran, Duc Tung and Vu, Quoc Hung and Nguyen, Luong Anh Tuan`, DOI `10.24018/ejece.2022.6.4.448`) | Verified against publisher pages/DOIs via web search. |
-| Header cleanup | Earlier HTML/PDF draft had preview banner | Removed any `"ARXIV PREPRINT PREVIEW | TARGET CATEGORY"` wording from DOCX & LaTeX. | Automated text check on `main.tex` and `CampusDrop_arXiv_Paper.docx`. |
-
----
-
-## 3. Exact Compile Commands for Native LaTeX PDF
-
-To produce the final PDF from the updated LaTeX source (locally after installing MiKTeX/TeX Live, or by uploading `paper/main.tex`, `paper/references.bib`, and `paper/figures/*.png` to Overleaf):
-
-```bash
-cd paper
-pdflatex main.tex
-bibtex main
-pdflatex main.tex
-pdflatex main.tex
-```
-
----
-
-## 4. Items Still Unverified / Requiring Manual Check
-
-1. **Physical print-color / `.ai` compatibility** — Adobe Illustrator, CorelDRAW, and Inkscape import tests and CIE ΔE measurements on real fabric have not been performed.
-2. **Live external integrations** — automated tests use `Mail::fake()`, `Queue::fake()`, and mocked Socialite; live SMTP deliverability (SPF/DKIM/DMARC), production Google OAuth callback URIs, and live Gemini API quota behavior should be verified in the target deployment environment.
-3. **Physical book metadata** — `pine1993mass` ISBN `978-0875843728` should be double-checked against the publisher record before final arXiv submission.
-4. **Pre-unification screenshot (`fig2_editor_studio.png`)** — displays the older pre-unification price label (`৳523.11 / unit`); this is explicitly disclosed in the Figure 2 caption. Optionally recapture a live Light Mode screenshot after running `CustomOrderPricing` if desired.
-5. **DOCX visual layout check in Microsoft Word / LibreOffice** — structure, headings, tables, embedded media, and text were verified programmatically via `python-docx` and `zipfile`, but LibreOffice/Word page-rendering tools were unavailable to visually inspect page breaks.
-6. **Minor LaTeX log notice** — one tiny `Overfull \hbox (6.25pt)` remains in the bullet list paragraph on page 3 (long monospace service class name), with zero visible clipping on page 3.
+## Still Unverified Manually
+- Empirical usability (SUS) study, mobile WebGL FPS benchmarks, and HTTP concurrency testing.
+- Real ICC-profiled textile color calibration / CIE $\Delta E_{2000}$ measurements.
+- Physical print-shop test print of exported `.ai` and 300 DPI PNG files across Illustrator/CorelDRAW/Inkscape.
+- Live production payment gateways (bKash, Nagad, SSLCommerz), courier webhooks, and DNS email authentication (SPF/DKIM/DMARC).

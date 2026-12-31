@@ -250,7 +250,7 @@ class EditorWorkflowTest extends TestCase
         $editorRes->assertStatus(200);
         $editorRes->assertSee('All Sections');
         $editorRes->assertSee('Primary Body CMYK Code');
-        $editorRes->assertSee('Adobe Illustrator Print');
+        $editorRes->assertSee('Illustrator Print Pack');
         $editorRes->assertSee('getFlatSectionSvgString');
         $editorRes->assertSee('cdShardsPat');
         $editorRes->assertSee('capBodyClip');
