@@ -154,6 +154,7 @@ class CommercialController extends Controller
      */
     public function submitBulkQuote(Request $request)
     {
+        $minOrderQty = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20));
         $validated = $request->validate([
             'contact_name' => 'required|string|max:120',
             'phone' => ['required', 'string', 'max:25', new \App\Rules\BangladeshPhone()],
@@ -162,7 +163,7 @@ class CommercialController extends Controller
             'organization_name' => 'required|string|max:150',
             'product_type' => 'required|in:hoodie,jersey,tshirt,cap,tote,combo',
             'fabric_preference' => 'nullable|string|max:120',
-            'quantity' => 'required|integer|min:15|max:5000',
+            'quantity' => "required|integer|min:{$minOrderQty}|max:5000",
             'event_date' => 'nullable|date',
             'notes' => 'nullable|string|max:1500',
         ]);

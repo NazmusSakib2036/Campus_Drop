@@ -107,7 +107,7 @@
         <div class="text-center text-xs text-slate-500 dark:text-slate-400">
             Don't have an account yet?
             <a href="{{ route('register') }}" class="font-bold text-violet-600 dark:text-violet-400 hover:text-violet-500 dark:hover:text-violet-300 ml-1">
-                Create Account (Free 25 AI Credits)
+                Create Account (Free {{ \App\Models\AiCredit::DEFAULT_CREDITS }} AI Credits)
             </a>
         </div>
     </div>

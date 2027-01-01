@@ -96,6 +96,7 @@
                 <div class="relative aspect-square rounded-3xl overflow-hidden glass-panel border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 group shadow-lg flex items-center justify-center p-4">
                     <img :src="selectedImage" :alt="selectedTitle"
                          @click="lightboxOpen = true"
+                         onerror="this.onerror=null; this.src='{{ $product->fallback_image_url }}';"
                          class="w-full h-full object-contain cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]">
                     
                     <!-- View Badge -->
@@ -139,7 +140,7 @@
                             :class="selectedImage === '{{ $gItem['url'] }}' ? 'border-violet-500 bg-violet-50/50 dark:bg-violet-950/20 shadow-sm' : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 bg-white dark:bg-slate-900/60 opacity-80 hover:opacity-100'">
                         
                         <div class="w-14 h-14 rounded-xl overflow-hidden bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shrink-0 p-1 flex items-center justify-center">
-                            <img src="{{ $gItem['url'] }}" alt="{{ $gItem['title'] }}" class="w-full h-full object-contain">
+                            <img src="{{ $gItem['url'] }}" alt="{{ $gItem['title'] }}" onerror="this.onerror=null; this.src='{{ $product->fallback_image_url }}';" class="w-full h-full object-contain">
                         </div>
 
                         <div class="min-w-0">

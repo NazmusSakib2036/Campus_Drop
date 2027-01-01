@@ -323,10 +323,10 @@
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-2 transition shrink-0">
+                    <a href="{{ route('login') }}" class="hidden sm:inline-flex text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-2 transition shrink-0">
                         Sign In
                     </a>
-                    <a href="{{ route('register') }}" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 shadow-md shadow-violet-600/30 transition hover:scale-105 active:scale-95 shrink-0">
+                    <a href="{{ route('register') }}" class="hidden sm:inline-flex px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 shadow-md shadow-violet-600/30 transition hover:scale-105 active:scale-95 shrink-0">
                         Get Started
                     </a>
                 @endauth

@@ -71,8 +71,9 @@
                     </div>
 
                     <!-- Min Bulk MOQ & Rating -->
+                    @php $catalogMoq = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
                     <div class="flex items-center justify-between text-xs pt-3 mt-3 border-t border-slate-200 dark:border-slate-800/80 text-slate-500 dark:text-slate-400">
-                        <span>Bulk MOQ: <strong class="text-slate-900 dark:text-white">{{ $product->min_bulk_quantity }} pcs</strong></span>
+                        <span>Min Order (MOQ): <strong class="text-slate-900 dark:text-white">{{ $catalogMoq }} pcs</strong></span>
                         <span class="text-amber-500 dark:text-amber-400 font-bold">★ {{ $product->average_rating }}</span>
                     </div>
                 </div>

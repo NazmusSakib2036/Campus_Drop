@@ -341,7 +341,7 @@ class CampusDropSeeder extends Seeder
             'base_price' => 500.00,
             'default_model_type' => 'hoodie',
             'is_customizable' => true,
-            'min_bulk_quantity' => 15,
+            'min_bulk_quantity' => 20,
             'featured_image' => ProductMockupGenerator::defaultImagePath('hoodie'),
             'gallery_images' => [
                 ProductMockupGenerator::saveGeneratedMockup('hoodie', 'back', ['garment_color' => '#0F172A', 'back_text' => 'AERODROP', 'back_text_color' => '#38BDF8']),
@@ -388,7 +388,7 @@ class CampusDropSeeder extends Seeder
             'base_price' => 180.00,
             'default_model_type' => 'jersey',
             'is_customizable' => true,
-            'min_bulk_quantity' => 10,
+            'min_bulk_quantity' => 20,
             'featured_image' => ProductMockupGenerator::defaultImagePath('jersey'),
             'gallery_images' => [
                 ProductMockupGenerator::saveGeneratedMockup('jersey', 'back', ['garment_color' => '#0F172A', 'back_text' => 'APEX 10', 'back_text_color' => '#22D3EE']),
@@ -410,7 +410,7 @@ class CampusDropSeeder extends Seeder
             'base_price' => 300.00,
             'default_model_type' => 'cap',
             'is_customizable' => true,
-            'min_bulk_quantity' => 25,
+            'min_bulk_quantity' => 20,
             'featured_image' => ProductMockupGenerator::defaultImagePath('cap'),
             'gallery_images' => [
                 ProductMockupGenerator::saveGeneratedMockup('cap', 'back', ['garment_color' => '#1E293B', 'back_text' => 'CAMPUS', 'back_text_color' => '#F59E0B']),
@@ -431,7 +431,7 @@ class CampusDropSeeder extends Seeder
             'base_price' => 125.00,
             'default_model_type' => 'tote',
             'is_customizable' => true,
-            'min_bulk_quantity' => 30,
+            'min_bulk_quantity' => 20,
             'featured_image' => ProductMockupGenerator::defaultImagePath('tote'),
             'gallery_images' => [
                 ProductMockupGenerator::saveGeneratedMockup('tote', 'back', ['garment_color' => '#E2E8F0', 'back_text' => 'CAMPUS', 'back_text_color' => '#0F172A']),

@@ -152,8 +152,8 @@
                             <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">DTF &amp; Fleece Sat.</div>
                         </div>
                         <div class="p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-slate-200/70 dark:border-white/5 backdrop-blur-sm">
-                            <div class="text-xl sm:text-2xl font-black font-display text-emerald-600 dark:text-emerald-400">৳0</div>
-                            <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Campus Batch Del.</div>
+                            <div class="text-xl sm:text-2xl font-black font-display text-emerald-600 dark:text-emerald-400">৳{{ (int) \App\Models\Setting::get('shipping_campus_dhaka', \App\Models\Setting::get('shipping_campus_pickup', 50)) }}</div>
+                            <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Campus Delivery</div>
                         </div>
                     </div>
                 </div>

@@ -18,7 +18,12 @@ class HomeController extends Controller
 {
     public function index()
     {
-        $categories = Category::where('is_active', true)->orderBy('display_order')->get();
+        $categories = Category::where('is_active', true)
+            ->where('slug', 'not like', 'test-%')
+            ->where('slug', 'not like', 'campus-activewear-%')
+            ->where('name', 'not like', '% Test')
+            ->orderBy('display_order')
+            ->get();
 
         $featuredProducts = Product::where('is_active', true)
             ->with(['category', 'variants'])

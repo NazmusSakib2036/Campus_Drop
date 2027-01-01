@@ -3,9 +3,11 @@
 @section('title', 'Bulk & Club Merch Quote Estimator — CampusDrop')
 
 @section('content')
+@php $bulkQuoteMoq = max(1, (int) \App\Models\Setting::get('min_order_quantity', 20)); @endphp
 <div class="min-h-screen bg-slate-50 dark:bg-slate-950 py-12" x-data="{
     productType: 'hoodie',
-    quantity: 60,
+    quantity: Math.max(60, {{ $bulkQuoteMoq }}),
+    minQty: {{ $bulkQuoteMoq }},
     basePrices: { hoodie: 1150, jersey: 580, tshirt: 450, cap: 360, tote: 320, combo: 1650 },
     get discountRate() {
         if (this.quantity >= 100) return 0.25;
@@ -17,7 +19,7 @@
         return Math.round(base * (1 - this.discountRate));
     },
     get estimatedTotal() {
-        return this.estimatedUnit * (parseInt(this.quantity) || 15);
+        return this.estimatedUnit * (parseInt(this.quantity) || this.minQty);
     }
 }">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -25,7 +27,7 @@
         <div class="max-w-2xl space-y-2">
             <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Club & Batch Procurement</span>
             <h1 class="text-3xl sm:text-4xl font-display font-black text-slate-900 dark:text-white">Instant Bulk Merchandise Quote</h1>
-            <p class="text-sm text-slate-600 dark:text-slate-400">Ordering Rag Day hoodies, departmental jerseys, or orientation tees for 15 to 5,000 students? Get instant tier pricing and lock factory capacity.</p>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Ordering Rag Day hoodies, departmental jerseys, or orientation tees for {{ $bulkQuoteMoq }} to 5,000 students? Get instant tier pricing and lock factory capacity.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -71,8 +73,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">Estimated Quantity (Min 15) *</label>
-                        <input type="number" name="quantity" x-model="quantity" min="15" max="5000" required
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">Estimated Quantity (Min {{ $bulkQuoteMoq }}) *</label>
+                        <input type="number" name="quantity" x-model="quantity" min="{{ $bulkQuoteMoq }}" max="5000" required
                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold">
                     </div>
                     <div>
@@ -130,7 +132,7 @@
                     </div>
 
                     <div class="text-[11px] text-slate-500 dark:text-slate-400 pt-2">
-                        • 15–49 pcs: <strong>10% off</strong> &bull; 50–99 pcs: <strong>18% off</strong> &bull; 100+ pcs: <strong>25% off</strong>
+                        • {{ $bulkQuoteMoq }}–49 pcs: <strong>10% off</strong> &bull; 50–99 pcs: <strong>18% off</strong> &bull; 100+ pcs: <strong>25% off</strong>
                     </div>
                 </div>
 
